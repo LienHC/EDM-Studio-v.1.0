@@ -1,0 +1,11 @@
+bottle==0.13.5
+cffi==2.1.1
+clr_loader==0.3.1
+et_xmlfile==2.0.0
+openpyxl==3.1.5
+proxy_tools==0.1.0
+pycparser==3.12
+pythonnet==3.2.1
+pywebview==6.2.1
+typing_extensions==4.16.0
+XlsxWriter==3.3.1

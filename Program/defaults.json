@@ -1,0 +1,22 @@
+{
+  "measurement": {
+    "rows": [
+      {
+        "tno": 500,
+        "unit": "uA",
+        "name": "ISB example"
+      },
+      {
+        "tno": 501,
+        "unit": "",
+        "name": "Fail count example"
+      },
+      {
+        "tno": 502,
+        "unit": "",
+        "name": "Minimum voltage example"
+      }
+    ],
+    "wafer_order": []
+  }
+}

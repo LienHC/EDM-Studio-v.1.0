@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><title>Reach 說明</title><style>
+*{box-sizing:border-box}body{margin:0;width:1500px;padding:40px 52px;background:#fff;color:#1c2b39;font:20px/1.5 "Microsoft JhengHei",sans-serif}
+h1{font-size:34px;margin:0 0 4px}h2{font-size:25px;margin:34px 0 6px;padding-left:12px;border-left:6px solid #2f6690}
+p{margin:4px 0}.s{color:#56687a;font-size:18px}svg{display:block;font-family:"Microsoft JhengHei",sans-serif}
+table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #b8c4ce;padding:9px 12px;text-align:center}th{background:#eef3f7}td:last-child{text-align:left}
+i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-1px}</style>
+<h1>Reach 是什麼？</h1><p class="s">一片 wafer 有很多顆 Chip，但圖上一片只畫一條線。Reach 決定這條線要涵蓋多少 % 的 Chip。</p>
+<h2>1　先把 64 顆 Chip 的 0 bit Vmin 由低排到高，再看 Reach 排到第幾顆</h2><p class="s">一個點是一顆 Chip，越右邊 Vmin 越高（越差）。Reach 90% ＝ 64 × 90% ＝ 57.6，取第 58 顆。</p><div id="a"></div>
+<h2>2　0 bit 到 10 bit 各做一次，把點連起來，就是圖上的那條線</h2><p class="s">同一片 wafer，只改 Reach：設得越高，算進越多差的 Chip，線只會往上或持平。</p><div id="b"></div>
+<h2>3　該設多少？</h2><table><tr><th>Reach</th><th>取第幾顆（64 顆）</th><th>0 bit 的電壓</th><th>適合看</th></tr><tr><td><i style="background:#2a78d6"></i><b>50%</b></td><td>第 32 顆</td><td>0.64 V</td><td>中間那顆 Chip，整片的一般水準</td></tr><tr><td><i style="background:#d97a1c"></i><b>90%</b>（預設）</td><td>第 58 顆</td><td>0.72 V</td><td>平常比較 wafer。最差的 6 顆不看，不會被少數異常 Chip 帶歪</td></tr><tr><td><i style="background:#a3123f"></i><b>100%</b></td><td>第 64 顆</td><td>1.20 V</td><td>最差的那顆 Chip，要整片都涵蓋時用</td></tr></table>
+<p class="s" style="margin-top:18px">數值取自模擬 demo lot FAX001 #02，Scan0。Reach 不會改變每顆 Chip 本身的 Vmin。電壓單位 V，≤0.56 表示測到最低電壓時 Fail Bit 仍不足 n 個，或完全沒有 Fail。</p>
+<script>const D={"order": [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6], "line": {"50": [3, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0], "90": [5, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3], "100": [6, 6, 6, 5, 5, 5, 5, 4, 4, 4, 4]}},T=['≤0.56','0.56','0.60','0.64','0.68','0.72','1.20','>1.20'],C={50:'#2a78d6',90:'#d97a1c',100:'#a3123f'},ink='#1c2b39';
+function plot(id,h,ranks){let o='';const y=r=>44+(ranks.length-1-ranks.indexOf(r))*(h-104)/(ranks.length-1);
+ for(const r of ranks)o+=`<line x1="90" x2="1220" y1="${y(r)}" y2="${y(r)}" stroke="#e3e9ee"/><text x="78" y="${y(r)+6}" text-anchor="end" font-size="17" fill="#56687a">${T[r]}</text>`;
+ o+='<text x="0" y="16" font-size="16" fill="#56687a">Vmin (V)</text>';
+ return {y,add:s=>o+=s,end:()=>document.getElementById(id).innerHTML=`<svg width="1396" height="${h}">${o}</svg>`};}
+{const p=plot('a',380,[0,1,2,3,4,5,6].filter(r=>r>=Math.min(...D.order))),x=i=>112+(i-1)*17.2,B=330;
+ D.order.forEach((r,i)=>p.add(`<circle cx="${x(i+1)}" cy="${p.y(r)}" r="6" fill="#9db0bf"/>`));
+ for(const [k,n] of [[50,32],[90,58],[100,64]]){const r=D.order[n-1];p.add(`<line x1="${x(n)}" x2="${x(n)}" y1="${p.y(r)}" y2="${B}" stroke="${C[k]}" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${x(n)}" cy="${p.y(r)}" r="10" fill="${C[k]}" stroke="#fff" stroke-width="2"/>`);
+  const side=k===100;p.add(`<text x="${x(n)+(side?-18:-16)}" y="${p.y(r)+(side?7:-12)}" text-anchor="end" font-size="20" font-weight="700" fill="${ink}">Reach ${k}% → ${T[r]} V</text>`);
+  p.add(`<text x="${x(n)}" y="${B+24}" text-anchor="middle" font-size="17" font-weight="700" fill="${ink}">第 ${n} 顆</text>`);}
+ p.add(`<text x="${x(1)}" y="${B+24}" text-anchor="middle" font-size="17" fill="#56687a">第 1 顆</text>`);p.end();}
+{const p=plot('b',400,[0,1,2,3,4,5,6]),x=b=>140+b*104,B=340;
+ for(let b=0;b<11;b++)p.add(`<text x="${x(b)}" y="${B+26}" text-anchor="middle" font-size="17" fill="#56687a">${b}</text>`);
+ p.add(`<text x="${x(5)}" y="${B+54}" text-anchor="middle" font-size="18" fill="${ink}">Allowed fail bits (n)</text>`);
+ for(const k of [50,100,90]){const L=D.line[k];p.add(`<path d="${L.map((r,b)=>(b?'L':'M')+x(b)+' '+p.y(r)).join('')}" fill="none" stroke="${C[k]}" stroke-width="${k===90?4:2.5}" stroke-linejoin="round"/>`);
+  L.forEach((r,b)=>p.add(`<circle cx="${x(b)}" cy="${p.y(r)}" r="${b?6:10}" fill="${C[k]}" stroke="#fff" stroke-width="2"/>`));
+  p.add(`<text x="${x(10)+18}" y="${p.y(L[10])+7}" font-size="19" font-weight="700" fill="${ink}">Reach ${k}%${k===90?'（預設）':''}</text>`);}
+ p.end();}</script></html>

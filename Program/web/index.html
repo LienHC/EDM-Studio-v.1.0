@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>EDM Studio</title>
+<!-- APP_STYLE -->
+</head>
+<body data-page="import">
+<aside id="workspace-sidebar" class="sidebar">
+  <button class="brand" type="button" data-page="import" aria-label="EDM Studio">
+    <svg width="36" height="36" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="logo-ground" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#6fd6ff"/><stop offset=".52" stop-color="#2f7bff"/><stop offset="1" stop-color="#4a35e0"/></linearGradient><radialGradient id="logo-light" cx=".3" cy=".05" r=".8"><stop stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="logo-glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient><linearGradient id="logo-edge" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#fff" stop-opacity=".18"/><stop offset=".62" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient><linearGradient id="logo-lit" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd36a"/><stop offset="1" stop-color="#ff9a2e"/></linearGradient><filter id="logo-lift" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#0a1560" flood-opacity=".34"/></filter></defs><path d="M254.0 128.0L254.0 159.6L253.9 169.6L253.8 177.0L253.6 182.9L253.4 188.0L253.1 192.5L252.8 196.5L252.4 200.2L252.0 203.6L251.5 206.8L251.0 209.7L250.4 212.5L249.7 215.1L249.1 217.5L248.3 219.9L247.5 222.1L246.7 224.2L245.8 226.2L244.8 228.1L243.8 229.9L242.7 231.6L241.5 233.2L240.3 234.8L239.0 236.3L237.7 237.7L236.3 239.0L234.8 240.3L233.2 241.5L231.6 242.7L229.9 243.8L228.1 244.8L226.2 245.8L224.2 246.7L222.1 247.5L219.9 248.3L217.5 249.1L215.1 249.7L212.5 250.4L209.7 251.0L206.8 251.5L203.6 252.0L200.2 252.4L196.5 252.8L192.5 253.1L188.0 253.4L182.9 253.6L177.0 253.8L169.6 253.9L159.6 254.0L128.0 254.0L96.4 254.0L86.4 253.9L79.0 253.8L73.1 253.6L68.0 253.4L63.5 253.1L59.5 252.8L55.8 252.4L52.4 252.0L49.2 251.5L46.3 251.0L43.5 250.4L40.9 249.7L38.5 249.1L36.1 248.3L33.9 247.5L31.8 246.7L29.8 245.8L27.9 244.8L26.1 243.8L24.4 242.7L22.8 241.5L21.2 240.3L19.7 239.0L18.3 237.7L17.0 236.3L15.7 234.8L14.5 233.2L13.3 231.6L12.2 229.9L11.2 228.1L10.2 226.2L9.3 224.2L8.5 222.1L7.7 219.9L6.9 217.5L6.3 215.1L5.6 212.5L5.0 209.7L4.5 206.8L4.0 203.6L3.6 200.2L3.2 196.5L2.9 192.5L2.6 188.0L2.4 182.9L2.2 177.0L2.1 169.6L2.0 159.6L2.0 128.0L2.0 96.4L2.1 86.4L2.2 79.0L2.4 73.1L2.6 68.0L2.9 63.5L3.2 59.5L3.6 55.8L4.0 52.4L4.5 49.2L5.0 46.3L5.6 43.5L6.3 40.9L6.9 38.5L7.7 36.1L8.5 33.9L9.3 31.8L10.2 29.8L11.2 27.9L12.2 26.1L13.3 24.4L14.5 22.8L15.7 21.2L17.0 19.7L18.3 18.3L19.7 17.0L21.2 15.7L22.8 14.5L24.4 13.3L26.1 12.2L27.9 11.2L29.8 10.2L31.8 9.3L33.9 8.5L36.1 7.7L38.5 6.9L40.9 6.3L43.5 5.6L46.3 5.0L49.2 4.5L52.4 4.0L55.8 3.6L59.5 3.2L63.5 2.9L68.0 2.6L73.1 2.4L79.0 2.2L86.4 2.1L96.4 2.0L128.0 2.0L159.6 2.0L169.6 2.1L177.0 2.2L182.9 2.4L188.0 2.6L192.5 2.9L196.5 3.2L200.2 3.6L203.6 4.0L206.8 4.5L209.7 5.0L212.5 5.6L215.1 6.3L217.5 6.9L219.9 7.7L222.1 8.5L224.2 9.3L226.2 10.2L228.1 11.2L229.9 12.2L231.6 13.3L233.2 14.5L234.8 15.7L236.3 17.0L237.7 18.3L239.0 19.7L240.3 21.2L241.5 22.8L242.7 24.4L243.8 26.1L244.8 27.9L245.8 29.8L246.7 31.8L247.5 33.9L248.3 36.1L249.1 38.5L249.7 40.9L250.4 43.5L251.0 46.3L251.5 49.2L252.0 52.4L252.4 55.8L252.8 59.5L253.1 63.5L253.4 68.0L253.6 73.1L253.8 79.0L253.9 86.4L254.0 96.4Z" fill="url(#logo-ground)"/><path d="M254.0 128.0L254.0 159.6L253.9 169.6L253.8 177.0L253.6 182.9L253.4 188.0L253.1 192.5L252.8 196.5L252.4 200.2L252.0 203.6L251.5 206.8L251.0 209.7L250.4 212.5L249.7 215.1L249.1 217.5L248.3 219.9L247.5 222.1L246.7 224.2L245.8 226.2L244.8 228.1L243.8 229.9L242.7 231.6L241.5 233.2L240.3 234.8L239.0 236.3L237.7 237.7L236.3 239.0L234.8 240.3L233.2 241.5L231.6 242.7L229.9 243.8L228.1 244.8L226.2 245.8L224.2 246.7L222.1 247.5L219.9 248.3L217.5 249.1L215.1 249.7L212.5 250.4L209.7 251.0L206.8 251.5L203.6 252.0L200.2 252.4L196.5 252.8L192.5 253.1L188.0 253.4L182.9 253.6L177.0 253.8L169.6 253.9L159.6 254.0L128.0 254.0L96.4 254.0L86.4 253.9L79.0 253.8L73.1 253.6L68.0 253.4L63.5 253.1L59.5 252.8L55.8 252.4L52.4 252.0L49.2 251.5L46.3 251.0L43.5 250.4L40.9 249.7L38.5 249.1L36.1 248.3L33.9 247.5L31.8 246.7L29.8 245.8L27.9 244.8L26.1 243.8L24.4 242.7L22.8 241.5L21.2 240.3L19.7 239.0L18.3 237.7L17.0 236.3L15.7 234.8L14.5 233.2L13.3 231.6L12.2 229.9L11.2 228.1L10.2 226.2L9.3 224.2L8.5 222.1L7.7 219.9L6.9 217.5L6.3 215.1L5.6 212.5L5.0 209.7L4.5 206.8L4.0 203.6L3.6 200.2L3.2 196.5L2.9 192.5L2.6 188.0L2.4 182.9L2.2 177.0L2.1 169.6L2.0 159.6L2.0 128.0L2.0 96.4L2.1 86.4L2.2 79.0L2.4 73.1L2.6 68.0L2.9 63.5L3.2 59.5L3.6 55.8L4.0 52.4L4.5 49.2L5.0 46.3L5.6 43.5L6.3 40.9L6.9 38.5L7.7 36.1L8.5 33.9L9.3 31.8L10.2 29.8L11.2 27.9L12.2 26.1L13.3 24.4L14.5 22.8L15.7 21.2L17.0 19.7L18.3 18.3L19.7 17.0L21.2 15.7L22.8 14.5L24.4 13.3L26.1 12.2L27.9 11.2L29.8 10.2L31.8 9.3L33.9 8.5L36.1 7.7L38.5 6.9L40.9 6.3L43.5 5.6L46.3 5.0L49.2 4.5L52.4 4.0L55.8 3.6L59.5 3.2L63.5 2.9L68.0 2.6L73.1 2.4L79.0 2.2L86.4 2.1L96.4 2.0L128.0 2.0L159.6 2.0L169.6 2.1L177.0 2.2L182.9 2.4L188.0 2.6L192.5 2.9L196.5 3.2L200.2 3.6L203.6 4.0L206.8 4.5L209.7 5.0L212.5 5.6L215.1 6.3L217.5 6.9L219.9 7.7L222.1 8.5L224.2 9.3L226.2 10.2L228.1 11.2L229.9 12.2L231.6 13.3L233.2 14.5L234.8 15.7L236.3 17.0L237.7 18.3L239.0 19.7L240.3 21.2L241.5 22.8L242.7 24.4L243.8 26.1L244.8 27.9L245.8 29.8L246.7 31.8L247.5 33.9L248.3 36.1L249.1 38.5L249.7 40.9L250.4 43.5L251.0 46.3L251.5 49.2L252.0 52.4L252.4 55.8L252.8 59.5L253.1 63.5L253.4 68.0L253.6 73.1L253.8 79.0L253.9 86.4L254.0 96.4Z" fill="url(#logo-light)"/><circle cx="128" cy="128" r="106" fill="url(#logo-glass)"/><circle cx="128" cy="128" r="104" fill="none" stroke="url(#logo-edge)" stroke-width="6"/><g><rect x="77.5" y="41.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.91" style="--n:1"/><rect x="113.5" y="41.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.86" style="--n:2"/><rect x="149.5" y="41.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.80" style="--n:3"/><rect x="41.5" y="77.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.91" style="--n:1"/><rect x="77.5" y="77.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.86" style="--n:2"/><rect x="113.5" y="77.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.80" style="--n:3"/><rect x="149.5" y="77.5" width="29" height="29" rx="8.7" fill="url(#logo-lit)" style="--n:4"/><rect x="185.5" y="77.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.69" style="--n:5"/><rect x="41.5" y="113.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.86" style="--n:2"/><rect x="77.5" y="113.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.80" style="--n:3"/><rect x="113.5" y="113.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.74" style="--n:4"/><rect x="149.5" y="113.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.69" style="--n:5"/><rect x="185.5" y="113.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.63" style="--n:6"/><rect x="41.5" y="149.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.80" style="--n:3"/><rect x="77.5" y="149.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.74" style="--n:4"/><rect x="113.5" y="149.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.69" style="--n:5"/><rect x="149.5" y="149.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.63" style="--n:6"/><rect x="185.5" y="149.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.58" style="--n:7"/><rect x="77.5" y="185.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.69" style="--n:5"/><rect x="113.5" y="185.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.63" style="--n:6"/><rect x="149.5" y="185.5" width="29" height="29" rx="8.7" fill="#fff" fill-opacity="0.58" style="--n:7"/></g></svg>
+    <span><strong>EDM Studio</strong></span>
+  </button>
+  <nav aria-label="Workspace">
+    <button class="nav" data-page="import" title="Raw Data" aria-label="Raw Data"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><b>Raw Data</b></button>
+    <button class="nav" data-page="yield" data-group="wafer" title="Wafer Analysis" aria-label="Wafer Analysis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></svg><b>Wafer Analysis</b></button>
+    <button class="nav" data-page="vmin" data-group="bits" title="Vmin &amp; Fail Bits" aria-label="Vmin &amp; Fail Bits"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3v17h17M7 7h5v5h5v5h4"/></svg><b>Vmin &amp; Fail Bits</b></button>
+    <button class="nav" data-page="split" title="Split Analysis" aria-label="Split Analysis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-7L5 7V3M12 14l7-7V3M2.5 5.5 5 3l2.5 2.5M16.5 5.5 19 3l2.5 2.5"/></svg><b>Split Analysis</b></button>
+    <button class="nav nav-foot" data-page="settings" title="Setting" aria-label="Setting"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h5m4 0h7M4 17h10m4 0h2M9 4v6h4V4zM14 14v6h4v-6z"/></svg><b>Setting</b></button>
+    <button class="nav" data-page="guide" title="Guide" aria-label="Guide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 4.8 7 4.3 3.5 4.5v14c3.5-.2 6.5.3 8.5 2 2-1.7 5-2.2 8.5-2v-14C17 4.3 14 4.8 12 6.5zM12 6.5v14"/></svg><b>Guide</b></button>
+  </nav>
+  <div class="aside-foot"><i></i> v{{VERSION}}</div>
+</aside>
+<main>
+<header class="top"><button id="sidebar-toggle" class="quiet" aria-controls="workspace-sidebar" aria-expanded="true" title="Collapse sidebar">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16m7-11-3 3 3 3"/></svg>
+</button><span id="breadcrumb">Raw Data</span><div id="page-tabs" class="chips" role="group" aria-label="Pages" hidden></div><button type="button" id="help" title="Guide to this page" aria-label="Guide to this page">?</button></header>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<div id="work" hidden><b id="work-text" role="status"></b><span id="work-count"></span><div id="work-bar" role="progressbar" aria-labelledby="work-text" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<section class="page" id="page-import">
+  <div class="heading"><h1>Raw Data</h1></div>
+  <section class="card import-card">
+    <div class="import-head" id="flow-step">
+      <div><h2>1 · Test Flow</h2><p id="flow-summary">Ver.EA · No workbook loaded</p></div>
+      <div class="actions"><button id="raw-flow" class="secondary">Open Flow folder</button><button id="raw-review" class="quiet">View Flow files</button></div>
+    </div>
+    <div class="import-head"><div><h2>2 · Raw Data</h2><p id="file-count">No files selected</p></div>
+      <div class="actions"><details class="raw-demos"><summary>Examples</summary><button id="week-demo" class="quiet">FAX000 Function demo</button><button id="measurement-demo" class="quiet">Measurement demo</button></details><button id="pick-folder" class="secondary">Select folder</button><button id="pick-full" class="primary">Select files</button></div>
+    </div>
+    <div id="full-files" class="file-list"></div>
+    <div class="import-footer">
+      <label>3 · Output <select id="raw-output"><option value="weekly">Function Excel · all wafers</option><option value="measurement">Measurement Excel</option><option value="archive">Lot Database only</option></select></label>
+      <button class="quiet" id="pick-plan">Wafer plan CSV (optional)</button>
+      <button class="quiet" id="clear-plan" hidden>Clear</button>
+      <button id="run-weekly" class="primary">Build database &amp; report</button>
+      <label id="plots-option"><input id="measurement-plots" type="checkbox"> Include box plots</label>
+      <button id="run-measurement" class="primary">Generate reports</button>
+      <button id="run-lot-archive" class="primary" hidden>Save to library</button>
+    </div>
+    <p id="output-help"></p>
+  </section>
+  <div id="measurement-results"></div>
+</section>
+<section class="page" id="page-yield" hidden>
+  <div class="heading map-heading"><h1>Yield Table</h1></div>
+  <section class="card picker" aria-label="Lots and wafers">
+    <div class="picker-fields">
+      <label>Flow / Stage <select id="yt-scope"></select></label>
+      <span id="yt-switch" class="chips"><button type="button" id="yt-bl1" aria-pressed="true">BL=1</button><button type="button" id="yt-bl0" aria-pressed="false">BL=0</button></span>
+    </div>
+    <div class="picker-row"><b>Lots</b><button type="button" id="yt-allLots"></button><button type="button" id="yt-clearLots"></button>
+      <div class="picker-list" id="yt-lots" role="group" aria-label="Lots"></div><span class="picker-count" id="yt-count">0 lots · 0 wafers</span></div>
+    <div id="yt-picks" class="picker-rows" role="group" aria-label="Wafers"></div>
+  </section>
+<div id="yt-empty" hidden></div><section id="yt-table" hidden aria-labelledby="yt-table-title">
+  <div class="yt-table-head"><h3 id="yt-table-title">Yield Summary</h3><button type="button" id="yt-table-more"></button></div>
+  <div class="scroll"><table id="yt-yield"></table></div>
+</section><section id="yt-first-fail" hidden aria-labelledby="yt-first-fail-title">
+  <div class="yt-summary-heading">
+    <div class="yt-table-head"><h3 id="yt-first-fail-title">First Fail Summary · BL=1 vs. BL=0</h3><button type="button" id="yt-first-fail-more"></button></div>
+    <p id="yt-first-fail-count"></p>
+  </div>
+  <div class="yt-summary-grid">
+    <div><table id="yt-fail-items"></table></div>
+    <div><table id="yt-fail-voltages"></table></div>
+  </div>
+  <div class="yt-summary-grid yt-chart-grid">
+    <figure>
+      <figcaption>First Fails by Pattern</figcaption>
+      <div class="yt-chart-scroll" id="yt-pattern-chart"></div>
+    </figure>
+    <figure>
+      <figcaption>First Fails by Voltage</figcaption>
+      <div class="yt-chart-scroll" id="yt-voltage-chart"></div>
+    </figure>
+  </div>
+</section>
+<div id="yt-map-bar" hidden></div><section id="yt-find" class="yt-find" hidden aria-label="Find similar fails"></section><div id="yt-maps"></div>
+<div id="yt-map-tip" role="tooltip" hidden></div>
+</section>
+<section class="page" id="page-vmin" hidden>
+  <div class="heading map-heading"><h1>Vmin info.</h1></div>
+  <section class="card picker" aria-label="Lots and wafers">
+    <div class="picker-fields">
+      <label>Flow / Stage <select id="vm-scope"></select></label>
+      <label>Vmin(FBC1) = <input type="number" id="vm-bits" value="0" min="0" max="1000000" step="1"> bit</label>
+    </div>
+    <div class="picker-row"><b>Lots</b><button type="button" id="vm-all-lots"></button><button type="button" id="vm-clear-lots"></button>
+      <div class="picker-list" id="vm-lots" role="group" aria-label="Lots"></div><span class="picker-count" id="vm-selection-count">0 lots · 0 wafers</span></div>
+    <div id="vm-wafers" class="picker-rows" role="group" aria-label="Wafers"></div>
+  </section>
+  <div class="vm-monitor-grid">
+    <section class="card vm-monitor-zone">
+      <h3>Available Monitors</h3><div id="vm-available" class="vm-drop"></div>
+    </section>
+    <section class="card vm-monitor-zone">
+      <h3>Selected Monitors</h3><div id="vm-selected" class="vm-drop"></div>
+    </section>
+    <section class="card vm-monitor-zone">
+      <h3>Available Failure Types</h3><div id="vm-types-available" class="vm-drop"></div>
+    </section>
+    <section class="card vm-monitor-zone">
+      <h3>Selected Failure Types</h3><div id="vm-types-selected" class="vm-drop"></div>
+    </section>
+  </div>
+  <p id="vm-types-note" class="hint" hidden></p>
+  <p id="vm-status" role="status"></p>
+  <div id="vm-map-legend" class="vm-legend" hidden>
+    <span><i class="vm-no-fail-key"></i> <span id="vm-no-fail-text"></span></span>
+    <span><i class="vm-missing-key"></i> — Missing or over the limit</span>
+    <span>? Address list incomplete</span>
+    <span>≤ Lowest step or below</span>
+  </div>
+  <div id="vm-graphs" class="vm-graphs" hidden>
+    <section class="card"><h3>By Wafer · Chip Vmin</h3><label>Wafer <select id="vm-wafer-hist"></select></label><div id="vm-chip-histogram"></div></section>
+    <section class="card"><h3>By Chip · BLK Vmin</h3><p id="vm-block-label"></p><div id="vm-block-histogram"></div></section>
+  </div>
+  <div id="vm-box-tools" class="vm-row" hidden><b>Box Plot</b><button type="button" id="vm-box-export">Export Excel</button></div>
+  <div id="vm-boxes"></div>
+  <div id="vm-map-tools" class="vm-row" hidden><b>Wafer Maps</b></div>
+  <section class="card zone-card" id="vm-zone-card" hidden>
+    <div class="zone-tools"></div>
+    <div class="zone-wafer" hidden></div>
+  </section>
+  <div id="vm-maps"></div>
+  <div id="vm-detail" class="vm-detail" hidden>
+    <section class="card vm-audit-card" id="vm-check">
+      <div class="vm-map-heading"><h3>Chip Vmin Check</h3><span class="vm-jumps"><button type="button" class="secondary" id="vm-back" hidden>← Back</button><button type="button" class="secondary" id="vm-to-blocks" hidden>BLK Vmin Map ↓</button></span><label><input type="checkbox" id="vm-audit-all"> Show all addresses</label></div>
+      <p id="vm-audit-label"></p><div id="vm-audit"></div>
+    </section>
+    <section class="card vm-block-card" id="vm-block-card"><div class="vm-map-heading"><h3>BLK Vmin Map</h3><span class="vm-jumps"><button type="button" class="secondary" id="vm-to-check" hidden>↑ Chip Vmin Check</button></span></div><p id="vm-focus"></p>
+      <div id="vm-blocks"></div><p id="vm-block-status"></p>
+      <div id="vm-block-audit" aria-live="polite"></div>
+    </section>
+  </div>
+</section>
+<div id="vm-tip" role="tooltip" hidden></div>
+<section class="page vm-view" id="page-split" hidden>
+  <div class="heading map-heading"><h1>Split Analysis</h1></div>
+  <div class="split-work">
+    <aside class="card" id="split-parts">
+      <div id="split-parts-main">
+      <div class="split-heading"><h3>Parts</h3><h4>Layers and recipes</h4><button type="button" id="split-fold-all"></button></div>
+      <div id="split-tree"></div>
+      <div class="split-heading"><h4>Lots</h4><button type="button" id="split-fold-lots"></button></div>
+      <div id="split-lot-row"><div id="split-lots" class="split-chips"></div>
+      <form id="split-new"><input id="split-new-lot" type="text" maxlength="24" placeholder="Other Lot ID" aria-label="Other Lot ID" spellcheck="false" autocomplete="off"><button type="submit" class="secondary">Add</button></form></div>
+      </div>
+      <div id="split-trash"><b>Drop here to remove</b><span>Undo brings it back</span></div>
+    </aside>
+    <section class="card" id="split-card">
+      <div class="vm-map-heading"><h3>Split Table</h3><span class="vm-exports"><button type="button" id="split-compact"></button><button type="button" id="split-undo" title="Ctrl+Z">Undo</button><button type="button" id="split-redo" title="Ctrl+Y">Redo</button><button type="button" id="split-export">Export Excel</button></span></div>
+      <div id="split-bar"></div>
+      <div id="split-modules"></div>
+      <button type="button" id="split-add-layer" class="split-new">+ Add layer</button>
+      <p id="split-status" role="status"></p><p id="split-copied" role="status"></p>
+    </section>
+  </div>
+  <datalist id="split-layers"></datalist><datalist id="split-values"></datalist>
+  <section class="card" id="split-cmp-card" hidden>
+    <div class="split-cmp-head"><h3>Compare Conditions</h3><div id="split-cmp-measure" class="chips" role="group" aria-label="Reading to compare"></div></div>
+    <div class="vm-toolbar">
+      <label>Flow / Stage <select id="split-cmp-scope"></select></label>
+      <span id="split-all-tools" class="vm-exports" hidden></span>
+      <label><span id="split-cmp-item-name">Monitor</span> <select id="split-cmp-monitor"></select></label>
+      <label><span id="split-cmp-bits-name">Vmin(FBC1) =</span> <input type="number" id="split-cmp-bits" value="0" min="0" max="1000000" step="1"> bit</label>
+      <button type="button" id="split-cmp-add" class="quiet" title="Show this reading as a column of All Readings">+ All Readings</button>
+    </div>
+    <div id="split-all-view" hidden>
+      <div id="split-all-picked" role="group" aria-label="Readings in the table"></div>
+      <p id="split-all-status" role="status"></p>
+      <div id="split-all-body" hidden>
+        <div class="split-scroll"><div id="split-all-table"></div></div>
+        <div id="split-all-joint"></div>
+        <p id="split-all-note" class="hint"></p>
+        <div id="split-all-relations">
+          <div id="split-all-pairs"></div>
+          <div id="split-all-scatter">
+            <div class="vm-toolbar"><label>Color by <select id="split-all-layer"></select></label><label><input type="checkbox" id="split-all-level" checked> Take out Lot differences</label><span id="split-all-scatter-tools" class="vm-exports"></span></div>
+            <div id="split-all-chart" class="split-scroll split-cmp-chart"></div>
+          </div>
+        </div>
+      </div>
+      <div id="recipe-tree" hidden>
+        <p id="recipe-tree-status" role="status"></p>
+        <div id="recipe-tree-parts" hidden>
+          <div class="vm-toolbar"><label><input type="checkbox" id="recipe-tree-worse" checked> Only what gets worse</label>
+            <button type="button" id="recipe-tree-open-all" class="quiet">Open all</button><button type="button" id="recipe-tree-close-all" class="quiet">Close all</button>
+            <span id="recipe-tree-tools" class="vm-exports"></span></div>
+          <div id="recipe-tree-view" class="tree-scroll-x"><div id="recipe-tree-canvas"></div></div>
+          <section id="recipe-tree-detail" aria-live="polite" hidden><h3 id="recipe-tree-path"></h3><p id="recipe-tree-about"></p><div id="recipe-tree-body"></div></section>
+        </div>
+      </div>
+    </div>
+    <p id="split-cmp-status" role="status"></p>
+    <p id="split-cmp-left" class="hint" hidden></p>
+    <div id="split-cmp-body" hidden>
+      <p id="split-cmp-impact-none" class="hint" hidden></p>
+      <section id="split-cmp-impact" class="split-impact">
+        <div class="split-cmp-head"><h4><button type="button" id="split-cmp-rank-fold" class="split-panel-toggle" aria-expanded="true" title="Show or hide the ranking"><span class="split-panel-arrow">▸</span>Impact Ranking</button></h4><span id="split-cmp-impact-tools" class="vm-exports"></span></div>
+        <div id="split-cmp-impact-view">
+          <div id="split-cmp-lead" class="split-lead"></div>
+          <div id="split-cmp-rank-body" class="split-panel-body">
+            <div id="split-cmp-share"></div>
+            <div id="split-cmp-rank" class="split-rank"></div>
+            <div id="split-cmp-joint"></div>
+            <div class="split-matters"><label>Difference that matters <input type="number" id="split-cmp-matters" min="0" step="any"> <span id="split-cmp-matters-unit"></span></label></div>
+            <p id="split-cmp-impact-note" class="hint"></p>
+          </div>
+        </div>
+      </section>
+      <div class="split-cmp-head split-layer-head"><h4>Key Layers</h4><button type="button" id="split-cmp-fold-all" class="quiet"></button></div>
+      <div id="split-cmp-panels" class="split-panels"></div>
+    </div>
+  </section>
+</section>
+<section class="page vm-view" id="page-fbm" hidden>
+  <div class="heading map-heading"><h1>FBM info.</h1></div>
+  <section class="card picker" aria-label="Lots and wafers">
+    <div class="picker-fields">
+      <label>Flow / Stage <select id="fbm-scope"></select></label>
+      <label>Index <select id="fbm-index"><option value="address">Address items</option><option value="all">All items</option></select></label>
+      <label>Item <select id="fbm-monitor"></select></label>
+    </div>
+    <div class="picker-row"><b>Lots</b><button type="button" id="fbm-all-lots"></button><button type="button" id="fbm-clear-lots"></button>
+      <div class="picker-list" id="fbm-lots" role="group" aria-label="Lots"></div><span class="picker-count" id="fbm-selection-count">0 lots · 0 wafers</span></div>
+    <div id="fbm-wafers" class="picker-rows" role="group" aria-label="Wafers"></div>
+  </section>
+  <section class="card fbm-card" id="fbm-types-card">
+    <div class="vm-map-heading"><div><h3>Failure Types</h3><p id="fbm-limits"></p></div>
+      <span class="vm-exports"><button type="button" data-page="settings">Edit in Setting</button><button type="button" id="fbm-fold" aria-controls="fbm-explain"></button></span></div>
+    <div id="fbm-explain">
+      <div id="fbm-types"></div>
+    </div>
+  </section>
+  <p id="fbm-status" role="status"></p>
+  <div id="fbm-result" hidden>
+    <section class="card fbm-card">
+      <div class="vm-map-heading"><h3>Failure Types by Voltage</h3><span id="fbm-table-tools" class="vm-exports"></span></div>
+      <div class="vm-row fbm-options" id="fbm-count"></div>
+      <div id="fbm-table" class="fbm-scroll"></div>
+      <p id="fbm-note"></p>
+    </section>
+    <div class="vm-row fbm-options" id="fbm-map-tools"><b>Wafer Maps</b></div>
+    <div id="fbm-legend" class="vm-legend"></div>
+    <div id="fbm-maps" class="vm-similar-maps"></div>
+    <section class="card fbm-card" id="fbm-chip" hidden>
+      <div class="vm-map-heading"><div><h3>Chip Failure Types</h3><p id="fbm-chip-label"></p></div><span id="fbm-chip-tools" class="vm-exports"></span></div>
+      <div id="fbm-chip-table" class="fbm-scroll"></div>
+      <p id="fbm-chip-note"></p>
+      <div class="vm-row fbm-options" id="fbm-look"></div>
+      <div class="fbm-detail">
+        <div class="fbm-left"><h3 id="fbm-list-title">Failures</h3><div class="vm-row fbm-options" id="fbm-change" role="group" aria-label="Change the failure type"></div><div id="fbm-list" class="fbm-scroll fbm-list"></div><button type="button" id="fbm-more" hidden></button></div>
+        <div class="fbm-right">
+          <div><div class="vm-map-heading"><h3 id="fbm-view-title">Bit map</h3><span id="fbm-view-tools" class="vm-exports"></span></div><div id="fbm-view"></div><div id="fbm-zoom" role="group" aria-label="Bit map zoom"><button type="button" class="secondary" id="fbm-zoom-out" title="Zoom out" aria-label="Zoom out">−</button><span id="fbm-zoom-text" role="status"></span><button type="button" class="secondary" id="fbm-zoom-in" title="Zoom in" aria-label="Zoom in">+</button><button type="button" class="secondary" id="fbm-zoom-fit" title="Show the selected failure with its nearest bits">Fit</button></div></div>
+          <div><div class="vm-map-heading"><h3 id="fbm-block-title">BLK Map</h3><span id="fbm-block-tools" class="vm-exports"></span></div><div id="fbm-block"></div></div>
+          <div class="fbm-chip-map"><div class="vm-map-heading"><h3>Chip Map</h3><label>BLK <select id="fbm-worst"></select></label><span id="fbm-spread-tools" class="vm-exports"></span></div>
+            <p id="fbm-spread-label"></p><div id="fbm-spread"></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+<section class="page vm-view" id="page-correlation" hidden>
+  <div class="heading map-heading"><h1>Correlation</h1></div>
+  <section class="card picker" aria-label="Lots and wafers">
+    <div class="picker-fields"><label>Flow / Stage <select id="cor-scope"></select></label></div>
+    <div class="picker-row"><b>Lots</b><button type="button" id="cor-all-lots"></button><button type="button" id="cor-clear-lots"></button>
+      <div class="picker-list" id="cor-lots" role="group" aria-label="Lots"></div><span class="picker-count" id="cor-selection-count">0 lots · 0 wafers</span></div>
+    <div id="cor-wafers" class="picker-rows" role="group" aria-label="Wafers"></div>
+  </section>
+  <div class="cor-boxes">
+    <section class="card vm-monitor-zone"><h3>Available</h3><div id="cor-box-available" class="vm-drop"></div></section>
+    <section class="card vm-monitor-zone"><h3>Function</h3><div id="cor-box-function" class="vm-drop"></div></section>
+    <section class="card vm-monitor-zone"><h3>Monitor A <small>top left</small></h3><div id="cor-box-a" class="vm-drop"></div></section>
+    <section class="card vm-monitor-zone"><h3>Monitor B <small>top right</small></h3><div id="cor-box-b" class="vm-drop"></div></section>
+  </div>
+  <div class="vm-row fbm-options cor-tools"><button type="button" id="cor-swap" title="Exchange the two Monitor boxes">Swap A and B</button><button type="button" id="cor-default" title="Scan and March in R-Low pBL and W-Low pBL, usual Hard Fail Stop Sign">Default</button><label title="Last Hard Fail test. BLKs that fail up to here are left out, Scan starts after it.">Hard Fail Stop Sign <select id="cor-stop"></select></label></div>
+  <p id="cor-status" role="status"></p>
+  <div id="cor-result" hidden>
+    <div class="vm-row fbm-options" id="cor-map-tools"><b>Function Fail Address in the Monitor</b></div>
+    <div id="cor-legend" class="vm-legend"></div>
+    <div id="cor-maps" class="vm-similar-maps"></div>
+    <section class="card fbm-card" id="cor-chip" hidden>
+      <div class="vm-map-heading"><div><h3>Chip Fail Addresses</h3><p id="cor-chip-label"></p></div><span id="cor-chip-tools" class="vm-exports"></span></div>
+      <div class="vm-row fbm-options" id="cor-look"></div>
+      <div id="cor-list" class="fbm-scroll fbm-list"></div>
+      <button type="button" id="cor-more" class="secondary" hidden></button>
+      <p id="cor-chip-note"></p>
+    </section>
+    <section class="card fbm-card">
+      <div class="vm-map-heading"><h3>Fail Type Summary</h3><span id="cor-table-tools" class="vm-exports"></span></div>
+      <div id="cor-table" class="fbm-scroll"></div>
+      <p id="cor-note"></p>
+    </section>
+  </div>
+</section>
+<section class="page vm-view" id="page-tree" hidden>
+  <div class="heading map-heading"><h1>Fail Tree</h1></div>
+  <section class="card picker" aria-label="Lots and wafers">
+    <div class="picker-fields"><label>Flow / Stage <select id="tree-scope"></select></label></div>
+    <div class="picker-row"><b>Lots</b><button type="button" id="tree-all-lots"></button><button type="button" id="tree-clear-lots"></button>
+      <div class="picker-list" id="tree-lots" role="group" aria-label="Lots"></div><span class="picker-count" id="tree-selection-count">0 lots · 0 wafers</span></div>
+    <div id="tree-wafers" class="picker-rows" role="group" aria-label="Wafers"></div>
+  </section>
+  <section class="card tree-card">
+    <div class="vm-map-heading"><div class="tree-title"><h3>Fail Tree</h3>
+      <span id="tree-view" class="chips" role="group" aria-label="View"><button type="button" data-view="fails">Fails</button><button type="button" data-view="chain">Data Chain</button><button type="button" data-view="loss">Yield Loss</button><button type="button" data-view="flow">Test Flow</button><button type="button" data-view="logic">Logic</button></span>
+      <button type="button" id="tree-open-all" class="quiet">Open all</button><button type="button" id="tree-close-all" class="quiet">Close all</button>
+      <button type="button" id="tree-add-rule" class="secondary" hidden>+ Rule</button></div>
+      <span class="vm-exports" id="tree-tools"><span id="tree-images"></span></span></div>
+    <p id="tree-status" role="status"></p>
+    <div id="tree-tree-view" class="tree-scroll-x" hidden><div id="tree-canvas"></div></div>
+    <div id="tree-loss-view" class="tree-loss" hidden></div>
+    <div id="tree-chain-view" class="tree-chain" hidden></div>
+    <div id="tree-rules-view" class="fbm-scroll" hidden><div id="tree-rules"></div></div>
+  </section>
+  <section class="card tree-card" id="tree-detail" aria-live="polite" hidden>
+    <div class="vm-map-heading"><div><h3 id="tree-path"></h3><p id="tree-about"></p></div></div>
+    <div id="tree-body"></div>
+  </section>
+  <dialog id="tree-rule"><form id="tree-rule-form"></form></dialog>
+</section>
+<section class="page vm-view" id="page-report" hidden>
+  <div class="heading map-heading"><h1>Report</h1></div>
+  <section class="card picker" aria-label="Lots and wafers">
+    <div class="picker-fields"><label>Flow / Stage <select id="report-scope"></select></label></div>
+    <div class="picker-row"><b>Lots</b><button type="button" id="report-all-lots"></button><button type="button" id="report-clear-lots"></button>
+      <div class="picker-list" id="report-lots" role="group" aria-label="Lots"></div><span class="picker-count" id="report-selection-count">0 lots · 0 wafers</span></div>
+    <div id="report-wafers" class="picker-rows" role="group" aria-label="Wafers"></div>
+  </section>
+  <section class="card tree-card">
+    <div class="vm-map-heading"><div class="tree-title"><h3>PowerPoint Report</h3></div></div>
+    <div class="report-form">
+      <label class="report-title">Title <input type="text" id="report-title" maxlength="90" placeholder="SRAM Wafer Report" autocomplete="off"></label>
+      <div id="report-sections" class="report-sections" role="group" aria-label="Content of the report"></div>
+      <div class="report-run"><button type="button" id="report-create" class="primary" disabled>Create PowerPoint</button><p id="report-status" role="status"></p></div>
+    </div>
+    <div id="report-result" aria-live="polite" hidden><h3>Findings on the summary slide</h3><ol id="report-findings"></ol><p id="report-path"></p></div>
+  </section>
+</section>
+<section class="page" id="page-analysis" hidden>
+  <div class="heading map-heading"><h1>Similar Wafers</h1></div>
+  <section class="card an-head" id="an-head" hidden></section>
+  <div id="an-view" aria-live="polite"></div>
+</section>
+<section class="page" id="page-maps" hidden>
+  <div class="heading map-heading"><h1>Wafer Maps</h1></div>
+  <div id="db-map">
+  <section class="card picker" aria-label="Lots and wafers">
+    <div class="picker-fields">
+      <label>Version <select id="db-version"></select></label>
+      <label hidden>Stage <select id="db-stage"></select></label>
+      <label>Measurement <select id="db-item" title="VDD / VDDC / VDDIT"></select></label>
+      <label hidden>Unit <select id="db-unit"></select></label>
+      <label>Scale <select id="db-scale"><option value="linear">Linear</option><option value="log">Log</option></select></label>
+      <label>Colors <select id="db-colors"><option>5</option><option selected>7</option><option>9</option></select></label>
+      <label><input id="db-values" type="checkbox" checked> Show values</label>
+    </div>
+    <div class="picker-row"><b>Lots</b><button type="button" id="db-all"></button><button type="button" id="db-none"></button>
+      <div class="picker-list" id="db-lots" role="group" aria-label="Lots"></div><span class="picker-count" id="db-count">0 lots · 0 wafers</span></div>
+    <div id="db-picks" class="picker-rows" role="group" aria-label="Wafers"></div>
+  </section>
+    <p id="db-warning" class="tab-note" hidden></p>
+    <div id="db-key"></div>
+    <section class="card zone-card">
+      <div class="zone-tools"></div>
+      <div class="zone-wafer" hidden></div>
+    </section>
+    <section id="db-view" aria-live="polite"></section>
+  </div>
+</section>
+<section class="page lot-page" id="page-lot" hidden>
+  <div class="heading"><h1>Lot Database</h1></div>
+  <div id="library-results"></div>
+  <p class="card empty" id="lot-empty">Choose Raw Data to start your Lot library.</p>
+  <div id="lot-workspace" hidden>
+  <section class="card picker" aria-label="Lots and wafers">
+    <div class="picker-fields">
+      <label id="lot-step-label" hidden>Stage <select id="lot-step"></select></label>
+      <label>Output <select id="lot-kind"><option value="">All outputs</option><option value="PIN">Pin voltage (mV)</option><option>CURRENT</option><option value="FBC">FBC</option><option>VMIN</option><option>FBC by BLK</option></select></label>
+      <label>Group <select id="lot-group"></select></label>
+      <label>TNO Index <select id="lot-series"></select></label>
+      <label id="lot-pin-label" hidden>Pin <select id="lot-pin"></select></label>
+      <label id="lot-blk-label" hidden>Block <select id="lot-blk"></select></label>
+      <span id="lot-chart-updating" role="status" hidden>Updating chart…</span>
+    </div>
+    <div class="picker-row"><b>Lots</b><button type="button" id="lot-all-lots"></button><button type="button" id="lot-no-lots"></button>
+      <div class="picker-list" id="lot-cards" role="group" aria-label="Lots"></div><span class="picker-count" id="lot-wafer-count">0 lots · 0 wafers</span></div>
+    <div id="lot-wafer-cards" class="picker-rows" role="group" aria-label="Wafers"></div>
+  </section>
+    <div id="lot-result" aria-live="polite"></div>
+    <details class="card lot-source-list">
+      <summary>Saved outputs</summary>
+      <div id="lot-outputs"></div>
+    </details>
+    <details class="card lot-source-list">
+      <summary>Raw Data sources</summary>
+      <div id="lot-sources"></div>
+    </details>
+  </div>
+</section>
+<section class="page" id="page-settings" hidden>
+  <div class="heading"><h1>Setting</h1></div>
+  <section class="card">
+    <div class="flow-head"><div><h2>Test Flow</h2><p id="flow-folder-path"></p></div><button id="open-flow-folder" class="secondary">Open Flow folder</button></div>
+    <div class="table-scroll"><table><thead><tr><th>Version</th><th>File</th><th>TNOs</th><th>Groups</th><th>Status</th></tr></thead><tbody id="flow-files"></tbody></table></div>
+  </section>
+  <section class="card">
+    <div class="flow-head"><div><h2>Address Failure Type</h2></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Type</th><th>Limit</th></tr></thead><tbody id="failure-limits"></tbody></table></div>
+  </section>
+  <section class="card">
+    <div class="flow-head"><div><h2>Display</h2></div><label><input id="effects" type="checkbox">Animations and glass effect</label></div>
+    <div class="flow-head"><div><h2>Lots and wafers</h2></div><label><input id="link-pages" type="checkbox">Same choice on all pages</label></div>
+  </section>
+</section>
+<section class="page" id="page-guide" hidden>
+  <div class="heading"><h1>Guide</h1></div>
+  <div class="card picker guide-find">
+    <input id="guide-search" type="search" placeholder="Search the Guide" aria-label="Search the Guide" spellcheck="false" autocomplete="off"><span id="guide-count" role="status"></span><div id="guide-language" class="chips" role="group" aria-label="Language"></div>
+    <div id="guide-pages" class="chips"></div>
+  </div>
+  <div id="guide-view"></div>
+</section>
+</main>
+<!-- APP_SCRIPT -->
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><title>BLK Vmin 判斷邏輯</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1500px;padding:44px 52px;background:#fff;color:#1c2b39;font:20px/1.5 "Microsoft JhengHei",sans-serif}
+h1{font-size:34px;margin:0 0 4px}h2{font-size:25px;margin:38px 0 12px;padding-left:12px;border-left:6px solid #2f6690}
+p{margin:4px 0}.s{color:#56687a;font-size:18px}
+.flow{display:grid;grid-template-columns:1fr 60px 300px;row-gap:0;align-items:center}
+.q{border:2px solid #2f6690;border-radius:10px;padding:12px 18px;background:#f4f8fb}.q b{color:#2f6690}
+.y{text-align:center;color:#2f6690;font-weight:700}.y:after{content:" →"}
+.n{grid-column:1/4;padding:5px 0 5px 40px;color:#56687a;font-size:18px}
+.r{border-radius:10px;padding:12px;text-align:center;font-weight:700;border:1px solid #9aa9b5}
+.v{background:#ffe0b0}.g{background:#d9e1e7}.b{background:#cceeff}.l{background:#fff3dd}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #b8c4ce;padding:9px 10px;text-align:center}th{background:#eef3f7}
+td.left{text-align:left}.dot{display:inline-block;width:17px;height:17px;border-radius:50%;margin:0 2px;border:2px solid #b3372f;vertical-align:middle}.f{background:#b3372f}
+.two{display:grid;grid-template-columns:1fr 1.7fr;gap:26px}
+.zero{margin-top:18px;border:2px solid #2f6690;border-radius:10px;padding:12px 18px}.zero b{color:#2f6690}.zero table{margin-top:8px}
+</style>
+<h1>BLK Vmin 判斷邏輯（Vmin(FBC1) = n bit）</h1>
+<p class="s">n = 最多允許幾個 Fail Bit，累計不超過 n 就算通過。Fail 過的 Bit 在更低電壓一律視為 Fail。資料能證明才顯示結果，不能證明就顯示灰色 ＊。每個 TNO 最多輸出 1,000 筆 Address，從 BLK0 開始。</p>
+<h2>1　每個 BLK 從最高電壓開始，逐階往下判斷</h2>
+<p class="s">已記錄 = ASC 有輸出的 Address（不重複，累計）　　未記錄 = 該 BLK 的 FBC − 已輸出筆數（累計）</p>
+<div class="flow">
+<div class="q"><b>問題 1</b>　已記錄 ≥ n？（第 n 個 Fail 出現了，0 bit 看第 1 個）</div><div class="y">是</div><div class="r v">停在這階或往左一階 ※</div>
+<div class="n">↓ 否</div>
+<div class="q"><b>問題 2</b>　已記錄 + 未記錄 ≥ n？（可能出現了，但沒有記錄可以證明）</div><div class="y">是</div><div class="r g">＊　無法推測</div>
+<div class="n">↓ 否：換下一個較低電壓，回到問題 1。全部電壓都測完，才到問題 3</div>
+<div class="q"><b>問題 3</b>　整段掃描完全沒有 Fail？</div><div class="y">是</div><div class="r b">淺藍色　無 Fail</div>
+<div class="n">↓ 否：有 Fail，但一直不足 n 個</div>
+<div></div><div></div><div class="r l">≤ 最低電壓</div>
+</div>
+<div class="zero"><b>※ 停在這階或往左一階</b>　這階剛好 n 個 → 停在這階。這階超過 n 個 → 往左（高電壓）一階。未記錄的 Fail 會影響這個判斷時顯示 ＊。例：
+<table><tr><th>電壓<th>新增 Fail<th>累計 Fail<th>0 bit<th>1 bit<th>2 bit<th>3 bit<th>4～9 bit<th>10 bit</tr>
+<tr><td>0.90 V<td>0<td>0<td class="v" rowspan="4">0.90<td class="v" rowspan="4">0.90<td class="v" rowspan="4">0.90<td class="v" rowspan="4">0.81<td class="v" rowspan="4">0.765<td class="v" rowspan="4">0.72</tr>
+<tr><td>0.81 V<td>3<td>3</tr><tr><td>0.765 V<td>1<td>4</tr><tr><td>0.72 V<td>6<td>10</tr></table>
+<p class="s">在最高電壓就超過 n 個時，左邊沒有電壓，顯示 —。例：1.20 V 與 0.72 V 都是同 1 個 Fail，0.68 V 起共 2 個，則 0 bit 為 —，1 bit 為 1.20，2 bit 為 0.68。</p></div>
+<h2>2　實例：FAX000 #16　X14 Y10　Scan0　0.56 V（TNO 250）</h2>
+<p class="s">FBC 1,009，只輸出 1,000 筆，最後一筆落在 BLK254。　<i class="dot f"></i>已記錄　<i class="dot"></i>未記錄</p>
+<table><tr><th>BLK</th><th>FBC</th><th style="width:270px">Fail Bit</th><th>0 bit</th><th>1 bit</th><th>3 bit</th><th>6 bit</th><th>7 bit</th><th>10 bit</th><th>11 bit</th></tr>
+<tr><td>253</td><td>3</td><td class="left" id="a"></td><td class="v">0.60</td><td class="v">0.60<td class="v">0.56<td class="l">≤0.56<td class="l">≤0.56<td class="l">≤0.56<td class="l">≤0.56</tr>
+<tr><td>254</td><td>10</td><td class="left" id="b"></td><td class="v">0.60</td><td class="v">0.60<td class="v">0.60<td class="g">＊<td class="g">＊<td class="g">＊<td class="l">≤0.56</tr>
+<tr><td>255</td><td>5</td><td class="left" id="c"></td><td class="g">＊</td><td class="g">＊<td class="g">＊<td class="l">≤0.56<td class="l">≤0.56<td class="l">≤0.56<td class="l">≤0.56</tr></table>
+<p class="s" style="margin-top:12px">BLK255 一筆都沒記錄到，但 FBC 只有 5。0 到 5 bit 無法推測，6 bit 以上可以證明不足，所以顯示 ≤0.56。</p>
+<h2>3　1,000 筆用完後，後面的 BLK 不一定是灰色</h2>
+<div class="two"><div><p><b>#16　X16 Y10　BLK152</b></p><table><tr><th>FBC<th>結果</tr><tr><td>每一階都是 0<td class="b">無 Fail</tr></table><p class="s">前後的 BLK 有未記錄的 Fail，但這個 BLK 的 FBC 證明它沒有。</p></div>
+<div><p><b>#16　X17 Y10　BLK255</b></p><table><tr><th>電壓<th>FBC<th>已記錄<th>0 bit<th>1 bit<th>2 bit<th>3 bit<th>10 bit</tr>
+<tr><td>0.60 V<td>2<td>2<td class="v" rowspan="2">0.64<td class="v" rowspan="2">0.64<td class="v" rowspan="2">0.60<td class="g" rowspan="2">＊<td class="l" rowspan="2">≤0.56</tr><tr><td>0.56 V<td>7<td>0</tr></table>
+<p class="s">0.60 V 的 2 個都有記錄：超過 0 個和 1 個，所以 0、1 bit 往左到 0.64；剛好 2 個，所以 2 bit 停在 0.60。3 bit 要看 0.56 V，那裡沒有記錄。最多 2 + 7 = 9 個，所以 10 bit 確定不足。</p></div></div>
+<p class="s" style="margin-top:26px">數值取自 2026-12-24 確認的規則對模擬 demo lot FAX000 #16 的實際計算結果，尚未用量產 ASC 驗證。電壓單位 V。</p>
+<script>for(const[i,r,t]of[["a",3,3],["b",6,10],["c",0,5]])for(let k=0;k<t;k++){const d=document.createElement("i");d.className="dot"+(k<r?" f":"");document.getElementById(i).append(d)}</script></html>

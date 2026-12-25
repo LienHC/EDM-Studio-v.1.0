@@ -1,0 +1,455 @@
+/* Liquid glass look. Loaded after the other style sheets, which sit in a cascade layer, so a plain
+   selector here wins over any of theirs. theme.json holds the changed colors of those sheets.
+   Glass carries what floats above the page: sidebar, title, menus, buttons. Tables and charts lie on solid white. */
+:root {--nav:transparent;
+  --face:"Segoe UI Variable Display","Segoe UI","Microsoft JhengHei",sans-serif;
+  /* A spring that passes its goal a little and comes back. */
+  --spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1);
+  --ease:cubic-bezier(.2,.8,.2,1)}
+/* Every page is all light or all dark. Pictures and Excel files are always light: see theme.js. */
+:root {color-scheme:light;
+  --ink:#1d1d25;--muted:#5b5d6c;--border:#e2e3ea;--page:#eef0f5;--paper:#fff;--solid:#fff;--pane:#ffffff8c;--hover:#ffffff99;--track:#7878801f;--tint:#fff;
+  --glass:linear-gradient(160deg,#ffffffb8,#ffffff73 45%,#ffffff94);
+  --edge:inset 0 1px 1px #fff,inset 1px 0 1px #ffffffb3,inset 0 -1px 1px #ffffff80,inset 0 0 0 1px #ffffff66;
+  --lift:0 1px 2px #1d1d2512,0 10px 30px #1d1d251a;--rim:0 0 0 1px #1d1d250d,0 6px 22px #1d1d250f;
+  /* light colors */}
+:root.dark {color-scheme:dark;
+  --ink:#f1f1f5;--muted:#a9abb8;--border:#33333b;--page:#000;--paper:#17171b;--solid:#1c1c21;--pane:#ffffff12;--hover:#ffffff1f;--track:#78788047;--tint:#17171b;
+  --glass:linear-gradient(160deg,#ffffff21,#ffffff0f 45%,#ffffff17);
+  --edge:inset 0 1px 1px #ffffff40,inset 1px 0 1px #ffffff1f,inset 0 -1px 1px #ffffff14,inset 0 0 0 1px #ffffff14;
+  --lift:0 1px 2px #0006,0 12px 34px #0007;--rim:0 0 0 1px #ffffff14,0 8px 26px #0005;
+  /* dark colors */}
+@property --glow {syntax:"<color>";inherits:false;initial-value:#2f62d9}
+
+/* One tint per page, from the colors silicon dioxide shows as it grows thicker. */
+.nav[data-page=import],body[data-page=import] {--film:#8a5a44}
+.nav[data-page=lot],body[data-page=lot] {--film:#6d4bc4}
+.nav[data-page=yield],body[data-page=yield] {--film:#2f62d9}
+.nav[data-page=tree],body[data-page=tree] {--film:#9b2f3f}
+.nav[data-page=report],body[data-page=report] {--film:#7a4a9e}
+.nav[data-page=maps],body[data-page=maps] {--film:#1a76b0}
+.nav[data-page=vmin],body[data-page=vmin] {--film:#9c6a00}
+.nav[data-page=fbm],body[data-page=fbm] {--film:#bf4a22}
+.nav[data-page=correlation],body[data-page=correlation] {--film:#13795b}
+.nav[data-page=split],body[data-page=split] {--film:#c02a7a}
+.nav[data-page=analysis],body[data-page=analysis] {--film:#0b7d86}
+.nav[data-page=guide],body[data-page=guide] {--film:#5a5fd6}
+.nav[data-page=settings],body[data-page=settings] {--film:#4d7a24}
+body {--accent:var(--film)}
+body,.nav {--mark:var(--film)}
+.dark :is(body,.nav) {--mark:color-mix(in oklab,var(--film) 55%,#fff)}
+
+/* Soft light behind the glass, in the tint of the page. */
+body {color:var(--ink);background:var(--page)}
+body::before {content:"";position:fixed;inset:0;z-index:-1;--glow:var(--film);transition:--glow .7s var(--ease);background:
+  radial-gradient(58vw 62vh at -4% 4%,color-mix(in oklab,var(--glow) 44%,transparent),transparent 72%),
+  radial-gradient(52vw 40vh at 78% -10%,color-mix(in oklab,var(--glow) 30%,transparent),transparent 74%),
+  radial-gradient(46vw 60vh at 2% 108%,color-mix(in oklab,var(--glow) 26%,#7fb2ff66),transparent 70%)}
+
+.dark body::before {opacity:.42}
+
+/* Sidebar */
+@media (min-width:701px) {
+  body {grid-template-columns:190px minmax(0,1fr)}
+  body.rail {grid-template-columns:78px minmax(0,1fr)}
+  .sidebar {top:10px;height:calc(100vh - 20px);margin:10px 0 10px 8px}
+}
+.sidebar {padding:16px 10px 14px;border-radius:28px;color:var(--ink);background:var(--glass);backdrop-filter:blur(26px) saturate(190%);box-shadow:var(--edge),var(--lift)}
+.brand {color:var(--ink);border-radius:16px}
+.brand strong {color:var(--ink);font:700 18px/1.1 var(--face);letter-spacing:-.2px}
+.brand svg {flex:none;filter:drop-shadow(0 3px 7px #2b3fd655);transition:transform .5s var(--spring)}
+.brand:hover svg {transform:scale(1.07)}
+.brand:active svg {transform:scale(.94)}
+/* The dies of the logo light up one diagonal after the other. */
+.brand svg g rect {transform-box:fill-box;transform-origin:center;animation:logo-die .7s var(--spring) calc(var(--n)*65ms + .15s) backwards}
+.brand:hover svg g rect {animation-name:logo-wave;animation-delay:calc(var(--n)*50ms)}
+@keyframes logo-die {from {transform:scale(0);opacity:0}}
+@keyframes logo-wave {45% {transform:scale(.62)}}
+.calm .brand svg g rect,.calm .brand:hover svg g rect {animation:none}
+nav {position:relative;gap:4px;isolation:isolate}
+.sidebar .nav {color:var(--ink);font:500 14.5px/1.25 var(--face);padding:11px;border-radius:16px;background:none;transition:color .25s,background-color .25s}
+.sidebar .nav b {font-weight:550}
+.sidebar .nav svg {color:var(--mark);transition:color .25s,transform .5s var(--spring)}
+.sidebar .nav:hover:not(.selected) {background:var(--hover);color:var(--ink)}
+.sidebar .nav:hover svg {transform:scale(1.12)}
+.sidebar .nav.selected {color:#fff;anchor-name:--here}
+.sidebar .nav.selected svg {color:#fff}
+/* The drop of tinted glass glides to the chosen page. */
+nav::before {content:"";position:absolute;z-index:-1;position-anchor:--here;inset:anchor(top) anchor(right) anchor(bottom) anchor(left);border-radius:16px;
+  background:linear-gradient(170deg,color-mix(in oklab,var(--film) 82%,#fff),var(--film) 55%);
+  box-shadow:inset 0 1px 1px #ffffff8c,inset 0 -1px 1px #ffffff40,0 4px 12px color-mix(in srgb,var(--film) 36%,transparent);
+  transition:top .62s var(--spring),bottom .62s var(--spring),background-color .4s}
+@supports not (anchor-name:--here) {nav::before {display:none} .sidebar .nav.selected {background:var(--film)}}
+/* Setting and Guide stand at the lower end. */
+.sidebar {display:flex;flex-direction:column}
+.sidebar nav {flex:1;grid-auto-rows:min-content;align-content:start}
+@media (min-width:701px) {.sidebar nav {grid-template-rows:repeat(4,min-content) 1fr min-content}.sidebar .nav-foot {align-self:end}}
+.aside-foot {color:var(--muted);white-space:nowrap}
+/* Folded, the icons keep their place and only the names go. */
+.sidebar {overflow-x:clip}
+.sidebar nav,.sidebar .nav {min-width:0}
+.sidebar nav {grid-template-columns:minmax(0,1fr)}
+.sidebar .nav b {min-width:0;overflow:hidden}
+.sidebar .nav,.rail .sidebar .nav {padding:11px 15px;gap:9px;white-space:nowrap}
+.sidebar .brand,.rail .sidebar .brand {padding:0 7px;white-space:nowrap}
+.sidebar :is(.brand span,.nav b,.aside-foot) {transition:opacity .26s}
+.rail .sidebar :is(.brand span,.nav b,.aside-foot) {opacity:0}
+.aside-foot i {background:var(--film)}
+
+/* Title: a floating bar, 6 px below the edge and as high as the sticky headings of the pages expect. */
+.top {top:6px;min-height:44px;height:44px;margin:6px 8px 0;padding:0 8px;border:0;border-radius:22px;background:var(--glass);backdrop-filter:blur(22px) saturate(190%);box-shadow:var(--edge),var(--lift)}
+.top span {color:var(--ink);font:680 19px/1 var(--face);letter-spacing:-.25px}
+/* The pages of one entry of the sidebar. */
+#page-tabs {margin:0 auto 0 14px;min-width:0;height:32px;padding:0;box-sizing:border-box;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#page-tabs[hidden] {display:none}
+#page-tabs button {height:32px;padding:0 14px;border-radius:99px;font:600 13.5px/1 var(--face);white-space:nowrap}
+#breadcrumb {white-space:nowrap}
+#breadcrumb:has(+#page-tabs:not([hidden])) {margin-right:0}
+@media (max-width:900px) {#breadcrumb:has(+#page-tabs:not([hidden])) {display:none}#page-tabs {margin-left:4px}}
+#sidebar-toggle {color:var(--ink);padding:6px;border-radius:99px}
+#sidebar-toggle:hover {background:var(--hover)}
+#sidebar-toggle svg {transition:transform .5s var(--spring)}
+.heading h1 {position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.heading {margin:0}
+.page {max-width:none;padding:14px 14px 20px}
+#page-import,#page-settings {max-width:1500px;margin:0}
+
+/* Sheets */
+.card,:is(#page-vmin,.vm-view) :is(.vm-map-card,.vm-block-card,.vm-audit-card,.vm-box-card),:is(#page-vmin,.vm-view) .vm-graphs .card,
+#page-yield :is(section,article),.wm-tile,.wm-key,.lot-plot,#split-card,#split-parts,#split-cmp-card,:is(#page-fbm,#page-correlation) .fbm-card,.zone-ref .wm-tile {border:0;border-radius:22px;box-shadow:var(--rim)}
+#page-settings .card,.import-card {overflow:clip}
+#split-parts {z-index:9;background:var(--pane);backdrop-filter:blur(22px) saturate(180%);box-shadow:var(--edge),var(--lift)}
+#page-yield article {border-top:0}
+:is(.vm-chart-frame,.vm-audit-frame,.vm-box-frame,.vm-curve-frame,.lot-plot-wide,.lot-plot-scroll,.file-list,.fbm-list,.yt-find-scroll,#vm-blocks) {border-radius:16px}
+#yt-first-fail :is(.yt-summary-grid>div,figure) {border-radius:16px}
+.lot-plot-wide .lot-plot-scroll {border-radius:0}
+:is(#page-vmin,.vm-view) .vm-drop {border-radius:16px;padding:7px}
+#page-fbm #fbm-types button,#fbm-flow li {border-radius:16px}
+:is(#page-vmin,.vm-view) .vm-plane .vm-cell {border-radius:5px}
+:is(#page-vmin,.vm-view) .vm-blk-grid .vm-cell {border-radius:6px}
+.split-table .split-corner>div,.split-table .split-lot>div {border-radius:14px}
+.split-branch {border-radius:18px}
+.map-menu {padding:6px;border:0;border-radius:18px;background:color-mix(in srgb,var(--solid) 80%,transparent);backdrop-filter:blur(24px) saturate(190%);box-shadow:var(--edge),0 14px 44px #1d1d2538;transform-origin:0 0;animation:pop .34s var(--spring)}
+.map-menu button {border-radius:12px}
+.map-menu button:is(:hover,:focus-visible) {background:var(--film);color:#fff}
+dialog {border:0;border-radius:26px;box-shadow:0 30px 80px #1d1d2547}
+dialog[open] {animation:pop .4s var(--spring)}
+#vm-tip,#lot-tip,#yt-map-tip {border-radius:14px}
+
+h2,h3,.an-title strong,.vm-similar-bar strong,.wm-tile-head strong {font-family:var(--face);font-weight:650;letter-spacing:-.2px;color:var(--ink)}
+:is(.card,.vm-view,#page-vmin) :is(h2,h3),.lot-chart-heading h3,#yt-table h3,#yt-first-fail h3 {font-size:17px}
+
+/* Controls: capsules that give way when pressed. */
+button {transition:transform .4s var(--spring),background-color .2s,border-color .2s,color .2s,box-shadow .2s}
+button:active:enabled:not([data-die],.vm-cell,.wm-grip,.nav) {transform:scale(.95)}
+:is(.primary,.secondary,.quiet,.chart-export-actions button,.wm-sheet-actions button,.vm-exports button,.zone-tools button,.zone-sets button,.zone-actions button,.zone-similar button,
+  .pick,.pick-icon,.vm-row button,.vm-range-tools button,.vm-drop button,.better-switch,#split-bar button,.split-new,.split-fold,.split-heading button,.fbm-options button,.yt-table-head button,.yt-find button),
+#page-yield button:not(.wm-grip,.yt-sort),.wafer-strip.wafer-strip.wafer-strip>button {border-radius:99px}
+.pill {border:0;border-radius:99px;padding:4px 11px;white-space:nowrap;font-weight:650;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--tint))}
+:is(select,input:not([type=checkbox],[type=radio],[type=range],[type=color])):not(.split-input,.split-name) {border-radius:12px;transition:border-color .2s,box-shadow .2s}
+:is(select,input,textarea):focus-visible:not(.split-input) {outline:0;border-color:var(--film);box-shadow:0 0 0 4px color-mix(in srgb,var(--film) 22%,transparent)}
+:is(button,summary,[tabindex]):focus-visible {outline-color:var(--film)}
+.primary {background:linear-gradient(170deg,color-mix(in oklab,var(--film) 84%,#fff),var(--film) 60%);color:#fff;box-shadow:inset 0 1px 1px #ffffff80,0 4px 14px color-mix(in srgb,var(--film) 34%,transparent)}
+.primary:hover:enabled {background:color-mix(in srgb,var(--film) 88%,#000)}
+.chips button.active,.vm-range-tools button.active,#page-yield #yt-switch button[aria-pressed=true] {background:var(--film);border-color:var(--film);color:#fff}
+#vm-box-tools,:is(#page-fbm,#page-correlation) .fbm-options {--accent:var(--film)}
+
+/* Segmented switch */
+.chips,#page-yield #yt-switch {gap:2px;padding:3px;border-radius:99px;background:var(--track);box-shadow:inset 0 1px 2px #1d1d2514}
+.lot-plot .toolbar .chips {padding:3px;border:0;border-radius:99px;margin-right:8px}
+.chips button,#page-yield #yt-switch button {border-color:transparent;background:none}
+.chips button:hover:not(.active),#page-yield #yt-switch button:hover:not([aria-pressed=true]) {background:var(--hover);border-color:transparent}
+
+/* Check boxes slide. */
+input[type=checkbox] {appearance:none;flex:none;position:relative;width:36px;height:21px;margin:0;padding:0;border:0;border-radius:99px;background:#78788040;cursor:pointer;transition:background-color .28s}
+input[type=checkbox]::before {content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:99px;background:#fff;box-shadow:0 2px 5px #1d1d2540;transition:transform .46s var(--spring),width .2s}
+input[type=checkbox]:active::before {width:20px}
+input[type=checkbox]:checked {background:var(--film)}
+input[type=checkbox]:checked::before {transform:translateX(15px)}
+input[type=checkbox]:checked:active::before {transform:translateX(12px)}
+input[type=checkbox]:disabled {opacity:.45}
+input[type=range] {appearance:none;height:20px;border:0;background:none}
+input[type=range]::-webkit-slider-runnable-track {height:5px;border-radius:9px;background:#78788040}
+input[type=range]::-webkit-slider-thumb {appearance:none;width:26px;height:17px;margin-top:-6px;border-radius:99px;background:#fff;box-shadow:0 0 0 1px #1d1d2514,0 2px 7px #1d1d2540;transition:transform .3s var(--spring)}
+input[type=range]:active::-webkit-slider-thumb {transform:scale(1.18)}
+
+.flow-ok {color:#1f7a3d}
+#notice {border-left:0;border-radius:18px;padding:9px 16px;background:#dff2e4;color:#1c4a2b;animation:drop .5s var(--spring)}
+#notice.failure {background:#fbe3df;color:#8a1f17}
+tr[aria-selected=true] :is(th,td),#page-yield .yt-find tr[aria-selected=true] td,.lot-picked tr.here td {background:color-mix(in srgb,var(--film) 22%,var(--paper))}
+.fbm-table thead th.fbm-now {background:var(--film)}
+.fbm-table td.fbm-now {background:color-mix(in srgb,var(--film) 14%,var(--paper))}
+
+/* A page comes in once when it is opened. Its content then stands still. */
+.page:not([hidden]) {animation:enter .5s var(--ease)}
+@keyframes enter {from {opacity:0;transform:translateY(14px)}}
+@keyframes pop {from {opacity:0;transform:scale(.86)}}
+@keyframes drop {from {opacity:0;transform:translateY(-12px)}}
+.calm :is(.page,.map-menu,dialog,#notice) {animation:none!important}
+.calm :is(*,*::before,*::after),.calm body::before {transition:none!important}
+@media (prefers-reduced-transparency:reduce) {.sidebar,.top,.map-menu,#split-parts {background:var(--solid);backdrop-filter:none}}
+@media (max-width:700px) {.top span {font-size:17px}}
+
+/* Lot colors lighten as text on the dark ground. */
+.dark .pill {color:color-mix(in oklab,var(--accent) 45%,#fff)}
+.dark #notice {background:#1f3a29;color:#c9efd6}
+.dark #notice.failure {background:#4a211d;color:#ffd5cf}
+.dark :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=color])) {background-color:#ffffff14;color:var(--ink);border-color:#ffffff26}
+.dark option {background:#22222a;color:#f1f1f5}
+
+/* Select all and clear: one round tinted mark, one grey. */
+.pick-icon.pick-icon.pick-icon[aria-label] {width:30px;height:30px;border:0;border-radius:99px;background:var(--track);color:var(--ink)}
+.pick-icon.pick-icon.pick-icon[aria-label]:hover {background:color-mix(in srgb,var(--track),var(--ink) 14%)}
+.pick-icon.pick-icon.pick-icon[aria-label^="Select all"] {background:linear-gradient(170deg,color-mix(in oklab,var(--film) 80%,#fff),var(--film) 60%);color:#fff;box-shadow:inset 0 1px 1px #ffffff80}
+.pick-icon.pick-icon.pick-icon[aria-label^="Select all"]:hover {filter:brightness(1.1)}
+.pick-icon svg {stroke-width:2}
+.pick-icon[aria-label^="Select all"] path {d:path("M8 3.9a4.1 4.1 0 1 0 0 8.2a4.1 4.1 0 1 0 0-8.2z")}
+.pick-icon[aria-label^="Clear"] path {d:path("M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6")}
+
+/* Light and dark */
+#look {margin-left:auto;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:99px;background:none;color:var(--ink)}
+#look:hover {background:var(--hover)}
+#look svg {transition:transform .6s var(--spring)}
+#look circle,#look g {transition:transform .6s var(--spring),opacity .25s;transform-origin:12px 12px}
+.dark #look g {transform:scale(.4) rotate(-60deg);opacity:0}
+.dark #look .moon {opacity:1;transform:none}
+#look .moon {opacity:0;transform:rotate(50deg) scale(.5);transform-origin:12px 12px;transition:transform .6s var(--spring),opacity .25s}
+.still,.still *,.still *::before,.still *::after {transition:none!important}
+::view-transition-old(root),::view-transition-new(root) {animation-duration:.35s}
+
+/* The last corners. */
+.fbm-table:not(.fbm-list *) {border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.fbm-table:not(.fbm-list *) :is(th,td) {border-width:0 1px 1px 0}
+.fbm-table:not(.fbm-list *) tr>:last-child {border-right:0}
+.fbm-table:not(.fbm-list *) tbody tr:last-child>* {border-bottom:0}
+#fbm-types svg {border-radius:8px}
+.fbm-scroll {border-radius:14px}
+.wm-tile .wm-plane,.vm-audit-frame {border-radius:14px}
+.wm-tile {transition:box-shadow .3s}
+.wm-tile:hover {box-shadow:0 0 0 1px #1d1d2514,0 12px 30px #1d1d2524}
+
+/* The chosen part of a switch glides too. */
+@supports (anchor-scope:--part) {
+  .chips,#page-yield #yt-switch {position:relative;isolation:isolate;anchor-scope:--part}
+  .chips button.active,#page-yield #yt-switch button[aria-pressed=true] {anchor-name:--part;background:none;border-color:transparent}
+  .chips:has(.active)::before,#page-yield #yt-switch::before {content:"";position:absolute;z-index:-1;position-anchor:--part;inset:anchor(top) anchor(right) anchor(bottom) anchor(left);border-radius:99px;background:var(--film);
+    box-shadow:inset 0 1px 1px #ffffff73;transition:left .5s var(--spring),right .5s var(--spring)}
+}
+.fbm-table:not(.fbm-list *) .fbm-group>* {border-top:1px solid #a4a5b8}
+.fbm-table:not(.fbm-list *) .fbm-sum>* {border-top:2px solid #a4a5b8}
+
+/* Split Analysis */
+.split-scroll:has(>.split-table) {border-radius:14px}
+.split-cmp-chart {border-radius:16px}
+.split-result {border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.split-result :is(th,td) {border-width:0 1px 1px 0}
+.split-result tr>:last-child {border-right:0}
+.split-result tbody tr:last-child>* {border-bottom:0}
+.split-result tbody th span {border-radius:99px}
+#split-trash {border-radius:18px}
+.dark .split-chip:is(.split-lot-chip,.split-lot) {color:#fff}
+.dark #split-trash {background:#ff6b5e1a;border-color:#ff8a7e80;color:#ffb3aa}
+.dark #split-trash.split-hot {background:#ff6b5e47}
+
+/* Lot Database: the chart takes the room, its texts share one line. */
+.lot-plot .toolbar {padding:8px 12px;gap:6px 14px}
+.lot-chart-heading {align-items:center;padding:8px 14px 2px;gap:10px}
+.lot-chart-heading>div:first-child {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;min-width:0;flex:1}
+.lot-chart-subtitle {margin:0;font-size:12.5px}
+.lot-chart-subtitle~.lot-chart-subtitle {display:none}
+.lot-plot .chart-legend {padding-block:2px 4px}
+.lot-summary-table>summary {padding:6px 14px 9px;color:var(--muted);font-size:12.5px;cursor:pointer}
+/* Two charts share the rows of one grid, so both start and end at the same height. */
+.lot-split:not(.stacked) {display:grid;grid-template-columns:calc((100% - 20px)*var(--split)) 20px minmax(0,1fr);grid-template-rows:repeat(7,auto)}
+.lot-split:not(.stacked)>* {grid-row:1/-1}
+.lot-split:not(.stacked)>.lot-split-bar {contain:size}
+.lot-split:not(.stacked)>.lot-plot {display:grid;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);row-gap:0}
+.lot-split:not(.stacked)>.lot-plot>.lot-plot-wide {grid-row:4}
+
+/* Folding */
+:root {interpolate-size:allow-keywords}
+details::details-content {height:0;overflow:clip;transition:height .42s var(--ease),content-visibility .42s allow-discrete}
+details[open]::details-content {height:auto}
+:is(#fbm-explain,.split-panel-body) {overflow:clip;transition:height .5s var(--ease),opacity .35s,display .5s allow-discrete}
+:is(#fbm-explain,.split-panel-body)[hidden] {height:0;opacity:0}
+@starting-style {:is(#fbm-explain,.split-panel-body):not([hidden]) {height:0;opacity:0}}
+
+/* One picker for the Lots and wafers of every page: fields, Lots, then a row per open Lot. */
+.picker {padding:6px 16px;margin:0 0 12px;background:var(--pane);box-shadow:var(--edge)}
+.picker-fields {display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:6px 0;min-height:30px}
+.picker-fields label {display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}
+.picker-fields select {min-width:72px;max-width:min(100%,620px);text-overflow:ellipsis}
+.picker-row {display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 0;border-top:1px solid var(--border);--accent:var(--film)}
+.picker-row>b:first-child {min-width:74px;font-size:13px;text-align:center}
+.picker-row>b:not(.pill) {text-align:left!important}
+.picker-list {display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:1 1 450px;min-width:0}
+.picker-count {margin-left:auto;font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.picker-fold {margin-left:auto}
+.picker .pick-icon[aria-expanded=false] svg {transform:rotate(180deg)}
+.picker .pick-icon[aria-expanded] svg {transition:transform .3s var(--ease)}
+.picker-folded .picker-list button {color:color-mix(in srgb,var(--accent) 50%,var(--ink));background:color-mix(in srgb,var(--accent) 12%,var(--solid))}
+.picker-rows .pill {user-select:none}
+.picker-rows[aria-busy=true] .picker-list {opacity:.6}
+.pick {border:1px solid var(--border);background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pick:hover {border-color:var(--accent)}
+.pick[aria-pressed=true] {background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* One size for every control: 30 px high, 13 px text. Cells, table headings, cards and maps keep theirs. */
+:is(.page,dialog) button:not(.vm-cell,.wm-grip,.yt-sort,.yt-name,.pick-icon,.nav,[data-die],.lot-title-edit,.chain-step,table button,.split-table button,#fbm-types button,.chips button,svg button) {min-height:30px;padding:0 12px;font:600 13px/1.2 var(--face);font-variant-numeric:tabular-nums}
+:is(.page,dialog) td :is(button.secondary,button.quiet) {min-height:30px;padding:0 12px;font:600 13px/1.2 var(--face)}
+:is(.page,dialog) .chips.chips {min-height:30px;padding:0;align-items:center;box-sizing:border-box}
+:is(.page,dialog) .chips button {min-height:30px;border-radius:99px;padding:0 12px;font:600 13px/1.2 var(--face)}
+:is(.page,dialog) :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=color])):not(.split-table *,.split-input,.split-name,.yt-name-input,.lot-title-input,h3 input) {height:30px;padding:0 10px;font:600 13px/1.2 var(--face);box-sizing:border-box}
+:is(.page,dialog) label {font-size:13px;font-weight:600}
+.page :is(h2,h3) {font-size:17px}
+.page h4 {font-size:14px}
+.pick-icon.pick-icon.pick-icon[aria-label] {min-height:0}
+/* Marks without text, buttons in table headings and folded headings follow the same text size. */
+:is(.page,dialog) :is(.pick-icon.pick-icon.pick-icon[aria-label],.yt-sort,.wm-grip,.vm-range-table button,.fbm-table button,.split-table :is(button,select,.split-name),#fbm-types button) {font-size:13px;font-weight:600}
+#page-yield button.wm-grip,.wm-grip.wm-grip {width:30px;height:30px;min-height:0;padding:0;font:600 13px/30px var(--face);border-radius:7px}
+:is(.page,dialog) summary {display:flex;align-items:center;gap:6px;min-height:30px;padding-block:0;font:600 13px/1.2 var(--face)}
+.page :is(#tree-canvas,#recipe-tree-canvas) button.tree-fold.tree-fold.tree-fold {width:20px;height:20px;min-height:0;padding:0;line-height:1;text-align:center}
+.pill,#page-yield td .pill {font-size:13px;font-weight:600;line-height:17px}
+.picker-row .pill {box-sizing:border-box;height:30px;line-height:22px}
+.split-fold,.lot-title-edit {font-size:13px;font-weight:600}
+/* Inside a table they are 24 px high, so the rows stay low. */
+.page td :is(button.secondary,button.quiet),#page-yield .yt-sort,.fbm-table button,.split-table :is(button.quiet,.split-name),#page-yield td .pill {box-sizing:border-box;height:24px;min-height:0;padding-block:0}
+#page-yield td .pill {display:inline-block;line-height:24px}
+
+/* Guide */
+#help {display:grid;place-items:center;width:32px;height:32px;padding:0;margin-left:auto;border:0;border-radius:99px;background:none;color:var(--ink);font:650 17px/1 var(--face)}
+#help:hover {background:var(--hover)}
+#help+#look {margin-left:0}
+body[data-page=guide] #help {display:none}
+body[data-page=guide] #look {margin-left:auto}
+.guide-find {position:sticky;top:58px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 16px;backdrop-filter:blur(22px) saturate(180%)}
+#guide-search {flex:1 1 260px;max-width:460px}
+#guide-count {font-size:13px;color:var(--muted)}
+#guide-pages {flex-wrap:wrap;border-radius:18px}
+#guide-language {margin-left:auto}
+.guide-section {margin:0 0 22px}
+.guide-head {display:flex;align-items:center;gap:12px;margin:0 4px 8px}
+.guide-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px}
+.guide-list article {content-visibility:auto;contain-intrinsic-size:auto 150px;margin:0;padding:14px 18px}
+.guide-list h3 {margin:0 0 6px;font-size:15px}
+.guide-list p {margin:0 0 7px;font-size:13.5px;line-height:1.55;color:var(--ink);max-width:78ch}
+.guide-wide {grid-column:1/-1}
+#fbm-rules {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:6px 0 0;padding:0;list-style:none}
+#fbm-rules li {display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:13px;color:var(--muted)}
+@media (max-width:1150px) {#fbm-rules {grid-template-columns:repeat(3,minmax(0,1fr))}}
+#fbm-rules b {color:var(--ink)}
+#fbm-rules svg {width:96px;height:96px;border-radius:8px}
+::highlight(guide) {background:#ffd84d;color:#1d1d25}
+
+/* Dark mode: colors with a meaning keep their hue. */
+.dark :is(.lot-plot-scroll svg,.vm-box-frame svg,.vm-curve-frame svg,.vm-chart-frame svg,.split-cmp-chart svg,.chart-legend:not(.wm-key *) i) {filter:brightness(1.35)}
+.dark .median-label {stroke:#17171b}
+.dark .vm-box-below {fill:#2b2413}
+.dark :is(#page-vmin,.vm-view) .vm-cell:not(.vm-light-text) {color:#1d1d25}
+.dark :is(#page-vmin,.vm-view) .vm-cell[data-kind=no-fail],.dark .vm-no-fail-key,.dark :is(i,.vm-cell)[style*="204, 238, 255"] {background:#1f4254!important;color:#d6effb!important}
+.dark :is(#page-vmin,.vm-view) .vm-cell:is([data-kind=missing],[data-kind=upper],[data-kind=uncertain]),.dark .vm-missing-key,.dark :is(i,td,.vm-cell)[style*="217, 225, 231"] {background:#3a3a43!important;color:#d8d9e2!important}
+.dark :is(td,th)[style*=background]:not(.vm-light-text) {color:#1d1d25}
+.dark .vm-audit-table .vm-fail {background:#46211d;color:#ffb9b0}
+.dark .vm-audit-table .vm-pass {background:#1b3020;color:#a4dc8c}
+.dark .vm-audit-table .vm-star,.dark .vm-range-better {color:#7db2ff}
+.dark .vm-audit-table .vm-first-fail>.vm-star {color:#ffe04d}
+.dark .vm-range-worse,.dark #page-yield td.yt-top,.dark :is(.vm-error,.flow-error,.split-error,.fbm-not b) {color:#ff7f86}
+.dark #page-yield :is(td,th).nat {background:#15301f}
+.dark #page-yield :is(td,th).rep {background:#3a2611;color:#ffc48a}
+.dark #page-yield thead tr:first-child .nat {background:#137255}
+.dark #page-yield thead tr:first-child .rep {background:#b7530b;color:#fff}
+.dark #page-yield td:last-child {background:#1a2a47}
+.dark #page-yield tbody tr:hover td {background:#26324a}
+.dark :is(#page-yield td.warn,#page-yield .yt-repair b,#page-yield .yt-soft b,#yt-empty,.yt-warning,.an-warning) {color:#f2ab62!important}
+.dark .wm-stats div:nth-last-child(2) b {color:#c79bef}
+.dark :is(.wm-stats div:last-child b,#page-yield .yt-hard b) {color:#ff7b92}
+.dark #db-warning {background:#33270f;color:#f3cd8d}
+.dark .split-result .split-lower {background:#1a2a47;color:#8fbcff}
+.dark .split-result .split-higher {background:#46211d;color:#ffb9b0}
+.dark .split-result .split-mixed {background:#3a2f12}
+/* All Readings */
+/* A layer spans several rows, and the ground of a later row would cover its name in an exported picture. */
+.page table.split-all tbody tr:nth-child(n) {background:none}
+.page table.split-all tbody tr:nth-child(n)>:not([class]) {background:none}
+.page #split-cmp-card button.split-reading-drop {width:22px;height:22px;padding:0;border:0;border-radius:99px;background:none;box-shadow:none;color:var(--muted);font-size:11px}
+.page #split-cmp-card button.split-reading-drop:hover {background:var(--hover);color:var(--ink)}
+.split-reading {background:#7878801f;color:var(--ink)}
+.page #split-cmp-card button.split-all-open {display:block;width:100%;height:auto;padding:7px 9px;border:0;border-radius:0;background:none;box-shadow:none;color:#fff}
+.page #split-cmp-card button.split-all-open:hover {background:#ffffff24}
+.page #split-cmp-card button.split-pair {width:100%;min-width:62px;height:30px;padding:0 8px;border:0;border-radius:10px;background:#7878801f;box-shadow:none;color:var(--muted);font-size:13px;font-weight:600}
+.page #split-cmp-card button.split-pair[data-related=same] {background:#d5efec;color:#0b5a52}
+.page #split-cmp-card button.split-pair[data-related=opposite] {background:#fdebc4;color:#7a4b00}
+.page #split-cmp-card button.split-pair[aria-pressed=true] {box-shadow:0 0 0 2px var(--film)}
+.dark #split-cmp-card button.split-pair[data-related=same] {background:#12403b;color:#8fe0d5}
+.dark #split-cmp-card button.split-pair[data-related=opposite] {background:#47340f;color:#ffd58a}
+.dark :is(.split-all,.split-pairs) :is(small,caption,tbody th),.dark .split-all .split-unclear {color:var(--muted)}
+.dark .split-all tbody th {color:var(--ink)}
+.dark .split-verdict[data-verdict=better] {background:#1a2a47;color:#8fbcff}
+.dark .split-verdict[data-verdict=worse] {background:#46211d;color:#ffb9b0}
+.dark .split-verdict[data-verdict=trade-off] {background:#3a2f12;color:#ffd58a}
+.dark .split-all :is(.split-lower,.split-higher,.split-verdict) small {color:inherit}
+.split-rank-row[aria-pressed=true] {border-color:color-mix(in srgb,var(--film) 55%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--film) 14%,transparent)}
+.split-rank-row {transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
+.page #split-cmp-card button.split-rank-row {height:auto;min-height:52px;padding:7px 12px;font-weight:500}
+.page #split-cmp-card button:is(.split-panel-head,.split-panel-toggle) {display:flex;align-items:center;gap:9px;height:auto;border:0;background:none;box-shadow:none;color:var(--ink);text-align:left}
+.page #split-cmp-card button.split-panel-head {width:100%;min-height:50px;padding:8px 14px;border-radius:16px;flex-wrap:wrap}
+.page #split-cmp-card button.split-panel-head:hover {background:var(--hover)}
+.page #split-cmp-card button.split-panel-toggle {min-height:30px;padding:0;font-size:15px;font-weight:700}
+.dark .split-panel .split-result {background:none}
+.split-panel-arrow {transition:transform .35s var(--ease)}
+.dark .split-panel-sum [data-result=lower]>b {color:#8fbcff}
+.dark .split-panel-sum [data-result=higher]>b {color:#ff9d93}
+.dark :is(.split-panel-head small,.split-panel-arrow,.split-panel-sum>span:not([data-result=lower],[data-result=higher])>b) {color:var(--muted)}
+.split-rank-row:hover {box-shadow:var(--lift)}
+.dark :is(.split-share i:last-child,.split-share-keys span:last-child i) {background:#4a4b57}
+.dark :is(.split-impact,.split-panel) {background:#ffffff0a}
+.dark .split-rank-row {background:#ffffff0f;color:var(--ink)}
+.dark :is(.split-lead,.split-rank,.split-share-keys) :is(small,.split-rank-number),.dark :is(.split-rank-head,.split-rank-number),.dark .split-lead>span:last-child:not(.split-pill) {color:var(--muted)}
+.dark .split-text-lower {color:#8fbcff}
+.dark .split-text-higher {color:#ff9d93}
+.dark .split-track-range {background:#ffffffb3}
+.dark [data-result=lower] .split-badge {background:#1a2a47;color:#8fbcff}
+.dark [data-result=higher] .split-badge {background:#46211d;color:#ffb9b0}
+.dark .split-branch {background:#ffffff0d}
+/* Recipes keep their hue: their pale color becomes the same hue at night, and so does what is written on it. */
+.dark :is(.split-block,.split-recipe,.split-pill,.split-cmp-chart rect[stroke="#8aa0b2"],.split-float,.split-layer-chip,.split-chip.split-layer,.split-result th>span) {filter:invert(1) hue-rotate(180deg) brightness(1.25);color:#17334b}
+/* Dark categories need an edge on a dark ground. */
+.dark :is(#fbm-explain svg,#fbm-range svg,#fbm-rules svg,#fbm-flow svg) {filter:brightness(1.4)}
+.dark :is(.vm-cell.vm-light-text,.wm-key i,.vm-legend i,#page-fbm td i,#page-fbm b i,#page-correlation :is(td,th) i) {box-shadow:inset 0 0 0 1px #ffffff4d}
+.dark .flow-ok {color:#7ddc9c}
+.zone-letter {paint-order:stroke;stroke:#0007;stroke-width:2.5px}
+.raw-demos button,.raw-demos summary {color:var(--ink)}
+.raw-demos summary {display:inline-flex;align-items:center;height:30px;padding:0 12px;font:600 13px/1.2 var(--face)}
+.dark .brand svg g rect[fill="#fff"] {fill:#fff}
+
+/* Setting: animations and glass turned off. The glass then is a plain tint. */
+.calm :is(.sidebar,.top,.map-menu,#split-parts,.guide-find) {backdrop-filter:none}
+.calm :is(.top,#split-parts,.map-menu,.guide-find) {background:color-mix(in srgb,var(--film) 7%,var(--solid))}
+/* Maps below the window are laid out when they come near it. */
+:is(#db-view,#vm-maps,#fbm-maps,#cor-maps,#an-view) :is(article.wm-tile,article.vm-map-card) {content-visibility:auto;contain-intrinsic-size:auto 480px}
+#fbm-monitor {max-width:min(460px,60vw);text-overflow:ellipsis}
+#split-cmp-card {scroll-margin-top:60px}
+/* Wafers left out of the comparison stay readable under a striped veil. */
+.split-table th.split-masked>div {text-decoration:line-through;background:repeating-linear-gradient(-45deg,#8a8c9940 0 4px,transparent 4px 8px),var(--track);color:var(--muted)}
+.split-table td.split-masked::after {content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(-45deg,#8a8c9947 0 4px,transparent 4px 8px),color-mix(in srgb,var(--solid) 55%,transparent)}
+.split-table button.split-back {margin-left:auto;height:22px;min-width:34px;padding:0 8px;border:0;border-radius:99px;background:#ffffff38;color:#fff;font:700 12px/22px var(--face);cursor:pointer}
+.split-table button.split-back:hover {background:#ffffff5c}
+.split-lot b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* The computer is at work. The bar takes the tint of the page and never covers a click. */
+#work {position:fixed;z-index:65;left:50%;bottom:22px;translate:-50% 0;box-sizing:border-box;width:min(420px,calc(100vw - 32px));display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:baseline;padding:12px 18px 14px;border-radius:20px;pointer-events:none;color:var(--ink);background:var(--solid);box-shadow:var(--edge),var(--lift),var(--rim);animation:work-up .35s var(--ease)}
+#work[hidden] {display:none}
+#work-text {font-size:13px;font-weight:600}
+#work-count {color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#work-bar {grid-column:1/-1;height:6px;border-radius:3px;overflow:hidden;background:var(--track)}
+#work-bar i {display:block;height:100%;border-radius:3px;background:var(--mark);transform-origin:left;transition:transform .4s var(--ease)}
+#work-bar.work-moving i {width:35%;transition:none;animation:work-move 1.5s ease-in-out infinite}
+/* Without animations it takes one step per second. A full bar would look finished. */
+.calm #work-bar.work-moving i {width:25%}
+@keyframes work-up {from {opacity:0;transform:translateY(12px)}}
+@keyframes work-move {from {transform:translateX(-100%)} to {transform:translateX(286%)}}
+
+/* The box plot of the Lot Database inside the card of Vmin info. */
+.vm-range-chips.lot-plot {margin-top:16px;padding:0;border:0;border-radius:0;box-shadow:none;background:none}
+.vm-range-chips .chart-legend {padding-inline:14px}
+.dark .tree-map .tree-hit.tree-hit {color:#17334b}

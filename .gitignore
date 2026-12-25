@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+settings.local.json
+settings.local.tmp
+Database/
+# Folders of earlier versions, moved into Database at the start.
+Lot_Data/
+Chart_Output/
+Address_*/
+*.asc
+!Program/examples/measurement/*.asc
+*.xlsx
+!Program/examples/measurement/General_TNO.xlsx
+*.xlsm
+*.pptx
+Analysis_*/
+!Program/examples/week1/FAX000/W01_WT1.asc
+!Program/examples/week1/FAX000/W01_WT2.asc
+!Program/examples/week1/FAX000/W03_WT1.asc
+!Program/examples/measurement/General_TNO_Ver.EA.xlsx
+
+# Flow files of earlier versions.
+/TNO_Flows/*
+Download/*.zip.tmp
+Download/*Portable.zip
