@@ -51,7 +51,8 @@ body::before {content:"";position:fixed;inset:0;z-index:-1;--glow:var(--film);tr
 /* Sidebar */
 @media (min-width:701px) {
   body {grid-template-columns:190px minmax(0,1fr)}
-  body.rail {grid-template-columns:78px minmax(0,1fr)}
+  .mac body {grid-template-columns:208px minmax(0,1fr)}  /* The font of macOS is wider. */
+  body.rail.rail {grid-template-columns:78px minmax(0,1fr)}
   .sidebar {top:10px;height:calc(100vh - 20px);margin:10px 0 10px 8px}
 }
 .sidebar {padding:16px 10px 14px;border-radius:28px;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);box-shadow:var(--edge),var(--lift)}

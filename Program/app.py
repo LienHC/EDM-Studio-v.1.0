@@ -891,7 +891,11 @@ def main():
     os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (
         '--proxy-server="http://127.0.0.1:9" --proxy-bypass-list="<-loopback>" --host-resolver-rules="MAP * ~NOTFOUND" '
         "--disable-background-networking --disable-component-update --disable-domain-reliability --disable-sync --no-pings")
-    api._window = webview.create_window("EDM Studio", html=desktop_html(), js_api=api,
+    page = desktop_html()
+    if sys.platform != "win32":
+        # pywebview builds its bridge with eval(), which WebKit refuses under the policy of the page. Connections stay refused.
+        page = page.replace("script-src 'unsafe-inline'", "script-src 'unsafe-inline' 'unsafe-eval'", 1)
+    api._window = webview.create_window("EDM Studio", html=page, js_api=api,
                                         width=1440, height=900, min_size=(760, 600), maximized=True)
     webview.start(gui="edgechromium" if sys.platform == "win32" else None, http_server=False, icon=str(HERE / "web" / "studio.ico"))
 

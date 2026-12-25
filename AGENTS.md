@@ -4,7 +4,7 @@
 
 ## 1. 這是什麼
 
-Windows 桌面工具，分析 SRAM 晶圓測試的 ASC 檔。Python 負責計算，介面是 `Program/web` 內的 HTML／JavaScript，由 pywebview（WebView2）顯示。沒有伺服器，也沒有前端框架或建置步驟。
+Windows 與 macOS 桌面工具，分析 SRAM 晶圓測試的 ASC 檔。Python 負責計算，介面是 `Program/web` 內的 HTML／JavaScript，由 pywebview 顯示（Windows 用 WebView2，macOS 用內建的 WebKit）。沒有伺服器，也沒有前端框架或建置步驟。
 
 使用者是 SRAM 數據工程師，在限制網路的環境使用：可以用 pip，不一定能安裝其他軟體，資料必須保密。
 
@@ -23,7 +23,7 @@ Windows 桌面工具，分析 SRAM 晶圓測試的 ASC 檔。Python 負責計算
 
 ## 3. 開始工作
 
-需要 Windows、Python 3.11 以上。`tests/test_guide.py` 另需 Node.js，沒有時會自動略過。
+需要 Windows 或 macOS、Python 3.11 以上。macOS 的指令與下方 Linux 相同。`tests/test_guide.py` 另需 Node.js，沒有時會自動略過。
 
 ```powershell
 git clone https://github.com/LienHC/EDM-Studio-v.1.0.git
@@ -70,6 +70,9 @@ python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt
 
 - 只用合成範例。雲端是外部主機，不得放入真實 ASC、`Database` 或實際 Flow，使用者提供時也先提醒。
 - Windows 專用的功能（`ctypes.windll`、`os.startfile`）只能在函式內使用，並先判斷 `sys.platform`，不得在檔案開頭匯入。
+- macOS 用 `EDM Studio.command` 啟動。pywebview 以 `eval` 建立畫面與 Python 的橋接，WebKit 會依頁面的安全規則擋下，因此 `app.main` 只在 Windows 以外允許 `eval`；`default-src 'none'` 禁止一切連線，不得放寬。程式本身不要使用 `eval`。
+- 快捷鍵同時接受 Ctrl 與 Command。畫面上寫到 Ctrl 的文字要經過 `keyNames()`，在 Mac 上會顯示 ⌘。
+- `tools/check_desktop.py` 開啟真正的視窗，以合成範例操作每一頁、匯出與快捷鍵。推送後 `.github/workflows/check.yml` 會在 macOS 與 Windows 主機執行它與全部測試，改動啟動、視窗或匯出時要確認結果。
 - 發佈前請使用者在 Windows 完成第 7 節第 4 步。雲端無法推送標籤；Release 建不起來時，先推送 `Download` 內的 ZIP，再請使用者建立 Release。
 
 ## 4. 資料流程
@@ -114,7 +117,7 @@ excel_book.py（Excel）、ppt_book.py（PowerPoint）─ Database/Output/<Lot>/
 3. 有介面變更時，用 `tools/preview.py` 檢查亮色與黑色模式。
 4. 同步更新 `web/guide.js` 與 `web/guide-zh.js`（位置與 `**按鈕名稱**` 必須一致）、`docs/user-guide.md`，以及使用者確認的新規則寫入 `rules.md`。
 5. 新增 `.py` 或 `web` 檔案時，加入 `tools/package_release.py` 的清單，否則 ZIP 內會缺檔；新的 `web` 檔還要加入 `app.desktop_html`，並加入 `tests/test_english_interface.py` 的清單。
-6. 主畫面只放 `EDM Studio.cmd`、`Program` 與說明文件。新的設定檔放 `Database/Settings`，輸出經由 `LotDatabase.output_folder`。
+6. 主畫面只放 `EDM Studio.cmd`、`EDM Studio.command`、`Program` 與說明文件。新的設定檔放 `Database/Settings`，輸出經由 `LotDatabase.output_folder`。
 
 ## 7. 發佈新版（以 v1.1 為例）
 

@@ -114,11 +114,11 @@
 
 ## 程式名稱
 
-- 程式名稱為 **EDM Studio**，開啟程式為 `EDM Studio.cmd`。程式、文件、檔名、Release 與提交訊息一律不得出現公司名稱、個人姓名或電子郵件。
+- 程式名稱為 **EDM Studio**，開啟程式在 Windows 為 `EDM Studio.cmd`，在 macOS 為 `EDM Studio.command`。程式、文件、檔名、Release 與提交訊息一律不得出現公司名稱、個人姓名或電子郵件。
 
 ## 資料夾結構（2026-12-25 使用者要求）
 
-- 主畫面只放 `EDM Studio.cmd`、`Program`、`Database`（專案另有 README.md、AGENTS.md、CLAUDE.md、Download）。新檔案一律放進 `Program` 或 `Database`，不得放在主畫面。
+- 主畫面只放 `EDM Studio.cmd`、`EDM Studio.command`（2026-12-25 使用者要求支援 macOS）、`Program`、`Database`（專案另有 README.md、AGENTS.md、CLAUDE.md、Download）。新檔案一律放進 `Program` 或 `Database`，不得放在主畫面。
 - 使用者的所有資料、設定與輸出都在 `Database`，升級時只需剪下貼上這個資料夾。`lot.sqlite3` 為資料庫，`TNO_Flows` 為測試流程，`Settings` 為所有設定，`Output` 為依 Lot 分類的輸出，`Records` 為拒收 ASC 與用過的 Flow，`Cache` 可刪除。新增設定檔放 `Settings`，新增輸出經由 `LotDatabase.output_folder`。
 - 舊版的 `Lot_Data`、`Chart_Output`、`settings.local.json`、`TNO_Flows` 在啟動時由 `data_folder.arrange` 自動搬入，只搬移，不覆蓋、不刪除，並更新資料庫記錄的輸出路徑。只能在 `app.main` 呼叫，不得在 import 時執行，以免測試搬動正式資料。
 - `Database` 內的資料夾名稱（除 `TNO_Flows` 外）是開發時訂的，使用者未指定。

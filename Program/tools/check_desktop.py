@@ -4,6 +4,7 @@ Only the synthetic examples and a new empty data folder are used, so the Databas
 It takes about a minute. Leave the keyboard and mouse alone, because it types into the window.
 """
 from pathlib import Path
+from shutil import which
 import struct
 import subprocess
 import sys
@@ -45,7 +46,7 @@ app.DesktopAPI = CheckAPI
 
 
 def page(code, seconds=30):
-    """Run JavaScript in the window and return its value. The policy of the page forbids eval, so the answer comes over the bridge."""
+    """Run JavaScript in the window and return its value. The answer comes over the bridge, so that is checked too."""
     number = len(ANSWERS)
     done, answer = ANSWERS[number] = (Event(), [])
     WINDOWS[0]._window.run_js(
@@ -74,7 +75,7 @@ def check(name, good, detail=""):
 
 
 def shot(name):
-    if SHOTS and MAC:
+    if SHOTS and which("screencapture"):
         SHOTS.mkdir(parents=True, exist_ok=True)
         subprocess.run(["screencapture", "-x", "-t", "jpg", str(SHOTS / f"{name}.jpg")], check=False)
 
@@ -150,7 +151,13 @@ def check_mac():
     check("Select files opens and can be cancelled", seen == [["asc"]] and value.get("paths") == [], f"{seen} {value}")
 
     # Copy, paste and undo with the Command key, in the Split Table.
-    page("await navigate('split')")
+    page("await navigate('split');$('split-new-lot').value='FAX001';$('split-new').requestSubmit()")
+    time.sleep(.5)
+    page("$('split-add-layer').click()")
+    time.sleep(.5)
+    page("""const cell=document.querySelector('#page-split td[data-column]'),box=cell.getBoundingClientRect();
+        for(const [type,buttons] of [['pointerdown',1],['pointerup',0]])cell.dispatchEvent(new PointerEvent(type,{bubbles:true,clientX:box.left+9,clientY:box.top+9,buttons}))""")
+    time.sleep(.3)
     field = "document.querySelector('.split-input')"
     if page(f"return !!{field}"):
         page("globalThis.keysSeen=[];for(const type of ['keydown','copy','paste'])addEventListener(type,e=>keysSeen.push(type+(e.key??'')),true);"
@@ -175,6 +182,10 @@ def use():
     until("typeof s==='object'&&s.page==='import'")
     page("globalThis.pageErrors=[];addEventListener('error',e=>pageErrors.push(e.message));addEventListener('unhandledrejection',e=>pageErrors.push(String(e.reason)))")
     print(page("return navigator.userAgent"), page("return innerWidth+' x '+innerHeight+' at '+devicePixelRatio"))
+    if sys.platform == "linux":  # WebKitGTK stands in for macOS, with the same engine.
+        page("document.documentElement.classList.add('mac')")
+    cut = page("return [...document.querySelectorAll('.sidebar .nav b')].filter(n=>n.scrollWidth>n.clientWidth).map(n=>n.textContent)")
+    check("The sidebar shows its names", not cut, ", ".join(cut))
     page("$('week-demo').click()")
     until("s.files.length===3")
     page("$('run-lot-archive').click()")
