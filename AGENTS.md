@@ -23,7 +23,7 @@ Windows 與 macOS 桌面工具，分析 SRAM 晶圓測試的 ASC 檔。Python �
 
 ## 3. 開始工作
 
-需要 Windows 或 macOS、Python 3.11 以上。macOS 的指令與下方 Linux 相同。`tests/test_guide.py` 另需 Node.js，沒有時會自動略過。
+需要 Windows 或 macOS、Python 3.11 以上。下方為 Windows 的指令，macOS 見「在 macOS 開發」。`tests/test_guide.py` 另需 Node.js，沒有時會自動略過。
 
 ```powershell
 git clone https://github.com/LienHC/EDM-Studio-v.1.0.git
@@ -56,6 +56,19 @@ print(app.DesktopAPI().request("lot-catalog", {}))
 ```
 
 `request` 失敗時回傳 `{"bridge_error": 說明}`，不會丟出例外。
+
+### 在 macOS 開發
+
+```bash
+git clone https://github.com/LienHC/EDM-Studio-v.1.0.git
+cd EDM-Studio-v.1.0/Program
+python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python tools/run_tests.py       # 全部測試
+.venv/bin/python tools/preview.py         # 在瀏覽器預覽，使用新的空資料夾
+.venv/bin/python tools/check_desktop.py   # 開啟真正的視窗檢查，期間不要操作鍵盤滑鼠
+```
+
+`python3` 必須是 3.11 以上，macOS 內附的版本較舊。提交前同樣先設定 noreply 信箱。打包用 `.venv/bin/python tools/package_release.py`，產生的 ZIP 兩種系統共用。免安裝版（`tools/build_portable.py`）只能在 Windows 建立。
 
 ### 在雲端（Linux）開發
 
