@@ -31,6 +31,7 @@ import hashlib
 import os
 import sqlite3
 import re
+import subprocess
 import base64
 import binascii
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -69,7 +70,7 @@ def flow_folder():
 
 def flow_file_version(path):
     """The version named by a Flow file, or None for any other file."""
-    if path.suffix.lower() not in (".xlsx", ".xlsm", ".csv") or path.name.startswith("~$") or not path.is_file():
+    if path.suffix.lower() not in (".xlsx", ".xlsm", ".csv") or path.name.startswith(("~$", "._")) or not path.is_file():
         return None
     match = re.fullmatch(r"(?:General[ _-]+TNO[ _-]+)?(Ver\.\s*[A-Za-z]{2})", path.stem, re.I)
     return version_name(match[1]) if match else None
@@ -117,13 +118,31 @@ def saved_flows():
 
 
 def open_file(path):
-    """Open a file or folder with its own program. Elsewhere than on Windows, for example in a cloud session, nothing opens."""
+    """Open a file or folder with its own program. On Linux, for example in a cloud session, nothing opens."""
     if sys.platform == "win32":
         os.startfile(path)
+    elif sys.platform == "darwin":
+        subprocess.run(["open", str(path)], check=True)
+
+
+def show_message(text, error=False):
+    """A message outside the page, for the time before the window opens."""
+    if sys.platform == "win32":
+        from ctypes import windll
+
+        windll.user32.MessageBoxW(0, text, "EDM Studio", 0x10 if error else 0x40)
+    elif sys.platform == "darwin":
+        # The text is passed as an argument, so nothing in it is read as a script.
+        subprocess.run(["osascript", "-e", "on run argv", "-e", 'display dialog (item 1 of argv) with title "EDM Studio" '
+                        f'buttons {{"OK"}} default button 1 with icon {"stop" if error else "note"}', "-e", "end run", text], check=False)
+    else:
+        print(text, file=sys.stderr)
 
 
 def show_in_folder(path):
     """Open the folder of a saved file with the file selected. An open window of that folder is reused."""
+    if sys.platform == "darwin":
+        subprocess.run(["open", "-R", str(path)], check=False)
     if sys.platform != "win32":
         return
     import ctypes
@@ -179,7 +198,7 @@ def read_flows():
             return False
 
     for path in sorted(folder.iterdir(), key=lambda item: (is_example(item), item.name.casefold())):
-        if path.suffix.lower() not in (".xlsx", ".xlsm", ".csv") or path.name.startswith("~$") or not path.is_file():
+        if path.suffix.lower() not in (".xlsx", ".xlsm", ".csv") or path.name.startswith(("~$", "._")) or not path.is_file():
             continue
         version, error = flow_file_version(path), ""
         if version in versions and is_example(path):
@@ -850,22 +869,31 @@ def desktop_html():
 
 def main():
     import webview
-    from ctypes import windll
 
-    # Without its own ID, Windows groups the window with Python and shows the Python icon.
-    windll.shell32.SetCurrentProcessExplicitAppUserModelID("SRAMWaferStudio.Claude")
-    text_display.use_sharp_scaling()
+    if sys.platform == "win32":
+        from ctypes import windll
+
+        # Without its own ID, Windows groups the window with Python and shows the Python icon.
+        windll.shell32.SetCurrentProcessExplicitAppUserModelID("SRAMWaferStudio.Claude")
+        text_display.use_sharp_scaling()
+    elif sys.platform == "darwin":
+        from Foundation import NSBundle
+
+        # The menu bar would show the name of Python.
+        bundle = NSBundle.mainBundle()
+        (bundle.localizedInfoDictionary() or bundle.infoDictionary())["CFBundleName"] = "EDM Studio"
     note = data_folder.arrange(ROOT)  # Before anything is read or written.
     if note:
-        windll.user32.MessageBoxW(0, note, "EDM Studio", 0x40)
+        show_message(note)
     api = DesktopAPI()
     # The page is local. Everything WebView2 itself would send, such as its update check, goes to a closed port and stays here.
+    # WebKit on macOS does not read this. There the policy of the page (default-src 'none') refuses every connection.
     os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (
         '--proxy-server="http://127.0.0.1:9" --proxy-bypass-list="<-loopback>" --host-resolver-rules="MAP * ~NOTFOUND" '
         "--disable-background-networking --disable-component-update --disable-domain-reliability --disable-sync --no-pings")
     api._window = webview.create_window("EDM Studio", html=desktop_html(), js_api=api,
                                         width=1440, height=900, min_size=(760, 600), maximized=True)
-    webview.start(gui="edgechromium", http_server=False, icon=str(HERE / "web" / "studio.ico"))
+    webview.start(gui="edgechromium" if sys.platform == "win32" else None, http_server=False, icon=str(HERE / "web" / "studio.ico"))
 
 
 if __name__ == "__main__":
@@ -874,9 +902,7 @@ if __name__ == "__main__":
     except Exception as error:
         if "--desktop-launch" not in sys.argv and sys.stderr is not None:
             raise
-        from ctypes import windll
-
-        windll.user32.MessageBoxW(0, (f"{error}" if isinstance(error, OSError) and data_folder.OLD_DATA in str(error) else
-                                      f"Unable to start EDM Studio. Check that Microsoft Edge WebView2 Runtime is installed.\n\n{error}"),
-                                  "EDM Studio", 0x10)
+        hint = " Check that Microsoft Edge WebView2 Runtime is installed." if sys.platform == "win32" else ""
+        show_message(f"{error}" if isinstance(error, OSError) and data_folder.OLD_DATA in str(error) else
+                     f"Unable to start EDM Studio.{hint}\n\n{error}", error=True)
         raise SystemExit(1)

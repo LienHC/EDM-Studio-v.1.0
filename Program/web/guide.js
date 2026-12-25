@@ -100,13 +100,13 @@ const guidePages=[
   ['Test Flow folder',['One Excel or CSV file per version. Edit the files in Excel; saved changes are read when you return to this window.'],'流程 資料夾 版本'],
   ['Address Failure Type',['**WL**: fail bits on one WL through all IOs, consecutive or not. **BL**: fail bits on one BL of one IO, consecutive or not.','**Huge-Bits**: connected fail bits in one compact area. Long, thin areas count as WL or BL. **Whole line**: share of the 1,024 bits of a BL or the 256 bits of a WL that fail.','**IO**: whether BL15 of one IO touches BL0 of the next. An empty field uses the default in grey.'],'門檻 設定 連續 整條 預設'],
   ['Same choice on all pages',['On: a page takes over the Lots and wafers of the page you come from. It takes them again only after you changed them elsewhere, so a different choice on one page stays until then. Off: every page keeps its own choice.'],'共用 選片 同步 Lot 晶圓 各頁 獨立'],
-  ['Animations and glass effect',['On: every animation and the blurred glass. Off: pages, folding and charts change at once and the glass is a plain tint, which is the lightest for the computer. The choice is saved. Until you choose, the program follows the animation setting of Windows.'],'動畫 效果 開關 效能 變慢 卡頓 玻璃']]]];
+  ['Animations and glass effect',['On: every animation and the blurred glass. Off: pages, folding and charts change at once and the glass is a plain tint, which is the lightest for the computer. The choice is saved. Until you choose, the program follows the animation setting of Windows or macOS.'],'動畫 效果 開關 效能 變慢 卡頓 玻璃']]]];
 const openGuide=(()=>{
   let page='';
   const field=$('guide-search'),view=$('guide-view'),tabs=$('guide-pages');
   const rich=(tag,text)=>{
     const node=el(tag);
-    text.split('**').forEach((part,i)=>node.append(i%2?el('b',part):part));
+    keyNames(text).split('**').forEach((part,i)=>node.append(i%2?el('b',part):part));
     return node;
   };
   const cards=[],headings=[];

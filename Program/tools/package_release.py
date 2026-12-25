@@ -1,4 +1,4 @@
-"""Package the committed runtime files for Windows, without documents and tests."""
+"""Package the committed runtime files for Windows and macOS, without documents and tests."""
 from pathlib import Path
 import re
 import subprocess
@@ -35,7 +35,7 @@ def main():
     )
     try:
         subprocess.run(
-            ["git", "archive", "--format=zip", f"--prefix={name}/", f"--output={draft}", "HEAD", "--", "EDM Studio.cmd", *("Program/" + file for file in files)],
+            ["git", "archive", "--format=zip", f"--prefix={name}/", f"--output={draft}", "HEAD", "--", "EDM Studio.cmd", "EDM Studio.command", *("Program/" + file for file in files)],
             cwd=root.parent, check=True,
         )
         draft.replace(destination)

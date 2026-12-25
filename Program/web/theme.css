@@ -2,7 +2,7 @@
    selector here wins over any of theirs. theme.json holds the changed colors of those sheets.
    Glass carries what floats above the page: sidebar, title, menus, buttons. Tables and charts lie on solid white. */
 :root {--nav:transparent;
-  --face:"Segoe UI Variable Display","Segoe UI","Microsoft JhengHei",sans-serif;
+  --face:"Segoe UI Variable Display","Segoe UI","Microsoft JhengHei",-apple-system,sans-serif;
   /* A spring that passes its goal a little and comes back. */
   --spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1);
   --ease:cubic-bezier(.2,.8,.2,1)}
@@ -54,7 +54,7 @@ body::before {content:"";position:fixed;inset:0;z-index:-1;--glow:var(--film);tr
   body.rail {grid-template-columns:78px minmax(0,1fr)}
   .sidebar {top:10px;height:calc(100vh - 20px);margin:10px 0 10px 8px}
 }
-.sidebar {padding:16px 10px 14px;border-radius:28px;color:var(--ink);background:var(--glass);backdrop-filter:blur(26px) saturate(190%);box-shadow:var(--edge),var(--lift)}
+.sidebar {padding:16px 10px 14px;border-radius:28px;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);box-shadow:var(--edge),var(--lift)}
 .brand {color:var(--ink);border-radius:16px}
 .brand strong {color:var(--ink);font:700 18px/1.1 var(--face);letter-spacing:-.2px}
 .brand svg {flex:none;filter:drop-shadow(0 3px 7px #2b3fd655);transition:transform .5s var(--spring)}
@@ -97,7 +97,7 @@ nav::before {content:"";position:absolute;z-index:-1;position-anchor:--here;inse
 .aside-foot i {background:var(--film)}
 
 /* Title: a floating bar, 6 px below the edge and as high as the sticky headings of the pages expect. */
-.top {top:6px;min-height:44px;height:44px;margin:6px 8px 0;padding:0 8px;border:0;border-radius:22px;background:var(--glass);backdrop-filter:blur(22px) saturate(190%);box-shadow:var(--edge),var(--lift)}
+.top {top:6px;min-height:44px;height:44px;margin:6px 8px 0;padding:0 8px;border:0;border-radius:22px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);box-shadow:var(--edge),var(--lift)}
 .top span {color:var(--ink);font:680 19px/1 var(--face);letter-spacing:-.25px}
 /* The pages of one entry of the sidebar. */
 #page-tabs {margin:0 auto 0 14px;min-width:0;height:32px;padding:0;box-sizing:border-box;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -118,7 +118,7 @@ nav::before {content:"";position:absolute;z-index:-1;position-anchor:--here;inse
 .card,:is(#page-vmin,.vm-view) :is(.vm-map-card,.vm-block-card,.vm-audit-card,.vm-box-card),:is(#page-vmin,.vm-view) .vm-graphs .card,
 #page-yield :is(section,article),.wm-tile,.wm-key,.lot-plot,#split-card,#split-parts,#split-cmp-card,:is(#page-fbm,#page-correlation) .fbm-card,.zone-ref .wm-tile {border:0;border-radius:22px;box-shadow:var(--rim)}
 #page-settings .card,.import-card {overflow:clip}
-#split-parts {z-index:9;background:var(--pane);backdrop-filter:blur(22px) saturate(180%);box-shadow:var(--edge),var(--lift)}
+#split-parts {z-index:9;background:var(--pane);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:var(--edge),var(--lift)}
 #page-yield article {border-top:0}
 :is(.vm-chart-frame,.vm-audit-frame,.vm-box-frame,.vm-curve-frame,.lot-plot-wide,.lot-plot-scroll,.file-list,.fbm-list,.yt-find-scroll,#vm-blocks) {border-radius:16px}
 #yt-first-fail :is(.yt-summary-grid>div,figure) {border-radius:16px}
@@ -129,7 +129,7 @@ nav::before {content:"";position:absolute;z-index:-1;position-anchor:--here;inse
 :is(#page-vmin,.vm-view) .vm-blk-grid .vm-cell {border-radius:6px}
 .split-table .split-corner>div,.split-table .split-lot>div {border-radius:14px}
 .split-branch {border-radius:18px}
-.map-menu {padding:6px;border:0;border-radius:18px;background:color-mix(in srgb,var(--solid) 80%,transparent);backdrop-filter:blur(24px) saturate(190%);box-shadow:var(--edge),0 14px 44px #1d1d2538;transform-origin:0 0;animation:pop .34s var(--spring)}
+.map-menu {padding:6px;border:0;border-radius:18px;background:color-mix(in srgb,var(--solid) 80%,transparent);-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);box-shadow:var(--edge),0 14px 44px #1d1d2538;transform-origin:0 0;animation:pop .34s var(--spring)}
 .map-menu button {border-radius:12px}
 .map-menu button:is(:hover,:focus-visible) {background:var(--film);color:#fff}
 dialog {border:0;border-radius:26px;box-shadow:0 30px 80px #1d1d2547}
@@ -187,7 +187,7 @@ tr[aria-selected=true] :is(th,td),#page-yield .yt-find tr[aria-selected=true] td
 @keyframes drop {from {opacity:0;transform:translateY(-12px)}}
 .calm :is(.page,.map-menu,dialog,#notice) {animation:none!important}
 .calm :is(*,*::before,*::after),.calm body::before {transition:none!important}
-@media (prefers-reduced-transparency:reduce) {.sidebar,.top,.map-menu,#split-parts {background:var(--solid);backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce) {.sidebar,.top,.map-menu,#split-parts {background:var(--solid);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (max-width:700px) {.top span {font-size:17px}}
 
 /* Lot colors lighten as text on the dark ground. */
@@ -322,7 +322,7 @@ details[open]::details-content {height:auto}
 #help+#look {margin-left:0}
 body[data-page=guide] #help {display:none}
 body[data-page=guide] #look {margin-left:auto}
-.guide-find {position:sticky;top:58px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 16px;backdrop-filter:blur(22px) saturate(180%)}
+.guide-find {position:sticky;top:58px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 16px;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
 #guide-search {flex:1 1 260px;max-width:460px}
 #guide-count {font-size:13px;color:var(--muted)}
 #guide-pages {flex-wrap:wrap;border-radius:18px}
@@ -423,7 +423,7 @@ body[data-page=guide] #look {margin-left:auto}
 .dark .brand svg g rect[fill="#fff"] {fill:#fff}
 
 /* Setting: animations and glass turned off. The glass then is a plain tint. */
-.calm :is(.sidebar,.top,.map-menu,#split-parts,.guide-find) {backdrop-filter:none}
+.calm :is(.sidebar,.top,.map-menu,#split-parts,.guide-find) {-webkit-backdrop-filter:none;backdrop-filter:none}
 .calm :is(.top,#split-parts,.map-menu,.guide-find) {background:color-mix(in srgb,var(--film) 7%,var(--solid))}
 /* Maps below the window are laid out when they come near it. */
 :is(#db-view,#vm-maps,#fbm-maps,#cor-maps,#an-view) :is(article.wm-tile,article.vm-map-card) {content-visibility:auto;contain-intrinsic-size:auto 480px}

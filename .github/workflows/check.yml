@@ -1,0 +1,53 @@
+# Tests and the real window on macOS and Windows. Only the synthetic examples of the project are used.
+name: Check
+on:
+  push:
+    paths: ["Program/**", "EDM Studio.*", ".github/workflows/check.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-26, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Start file of macOS, first start included
+        if: runner.os == 'macOS'
+        run: |
+          "./EDM Studio.command"
+          for i in $(seq 40); do pgrep -f 'app.py --desktop-launch' && test -d Database && break; sleep 1; done
+          sleep 5
+          pgrep -f 'app.py --desktop-launch'
+          test -d Database
+          pkill -f 'app.py --desktop-launch'
+      - name: Packages
+        if: runner.os == 'Windows'
+        run: python -m pip install -r Program/requirements.txt
+      - name: Tests
+        shell: bash
+        working-directory: Program
+        run: |
+          py=python; test -x .venv/bin/python && py=.venv/bin/python
+          $py tools/run_tests.py
+      - name: Window
+        if: always()
+        shell: bash
+        working-directory: Program
+        timeout-minutes: 5
+        run: |
+          py=python; test -x .venv/bin/python && py=.venv/bin/python
+          $py -X utf8 tools/check_desktop.py "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window-${{ matrix.os }}
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore

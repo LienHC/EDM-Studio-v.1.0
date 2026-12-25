@@ -43,6 +43,7 @@ def parse_plan(path):
 def raw_files(folder):
     root = Path(folder)
     files = sorted(p for p in root.rglob("*") if p.suffix.lower() == ".asc" and p.is_file()
+                   and not p.name.startswith("._")  # What macOS writes beside each file on other drives.
                    and not p.is_symlink() and not any(s.lower() in ("lot_data", "review", "raw_asc")
                                                       for s in p.relative_to(root).parts[:-1]))
     if not files:

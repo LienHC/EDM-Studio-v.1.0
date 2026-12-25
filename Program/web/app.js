@@ -1,5 +1,7 @@
 
 const $ = id => document.getElementById(id);
+// The keyboard of a Mac has Command where Windows has Ctrl. Both keys work, the page names the usual one.
+const onMac=/^Mac/.test(navigator.platform),keyNames=text=>onMac?text.replace(/\bCtrl\b/g,'⌘'):text;
 const labels = {import:'Raw Data',maps:'Wafer Maps',yield:'Yield Table',tree:'Fail Tree',report:'Report',vmin:'Vmin info.',fbm:'FBM info.',correlation:'Correlation',split:'Split Analysis',analysis:'Similar Wafers',lot:'Lot Database',settings:'Setting',guide:'Guide'};
 // Pages that answer one question share an entry of the sidebar. Their tabs stand in the title bar.
 const workspaces={wafer:['Wafer Analysis','yield','maps','lot','analysis','tree','report'],bits:['Vmin & Fail Bits','vmin','fbm','correlation']};

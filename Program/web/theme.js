@@ -1,5 +1,5 @@
 // The look that needs a script: light and dark, folding and new wafer maps. Everything else about it is in theme.css.
-// Animations and glass can be turned off in Setting. Until someone chooses there, Windows decides.
+// Animations and glass can be turned off in Setting. Until someone chooses there, the system decides.
 const calm=()=>document.documentElement.classList.contains('calm');
 {
   const effects=$('effects'),windows=matchMedia('(prefers-reduced-motion:reduce)');

@@ -520,7 +520,7 @@ part('zoom-out').onclick=()=>zoomBits(true);
 part('zoom-fit').onclick=()=>zoomBits(null);
 part('view').ondblclick=()=>zoomBits(null);
 part('view').addEventListener('wheel',event=>{
-  if(!event.ctrlKey)return;  // The wheel alone scrolls the page.
+  if(!event.ctrlKey&&!event.metaKey)return;  // The wheel alone scrolls the page.
   event.preventDefault();
   zoomBits(event.deltaY>0);
 },{passive:false});
@@ -551,7 +551,7 @@ options(changeEvery,{'':'These fail bits',every:'All voltages'},pageStore.get('s
 changeEvery.title='These fail bits: wherever exactly these bits fail. All voltages: also where the failure has at least half of its bits in common';
 changeEvery.onchange=()=>pageStore.set('studio.fbmChange',changeEvery.value);
 changeOne.onchange=changeType.onchange=()=>paintChange();
-changeCount.title='Ctrl + click adds a failure of the list, Shift + click all up to it';
+changeCount.title=keyNames('Ctrl + click adds a failure of the list, Shift + click all up to it');
 const splitButton=button('Sort again',()=>changeTypes('Split'));
 splitButton.title='Sort the bits of Huge-Bits, BL or WL again without this type, by the rules that come after it';
 splitButton.className=automaticButton.className='secondary';
