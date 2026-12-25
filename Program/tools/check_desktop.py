@@ -196,17 +196,21 @@ def use():
     until("s.files.length>1")
     page("$('run-lot-archive').click()")
     until("s.page==='lot'&&!s.busy", 60)
+    until("lotState.selectedSources?.length>0")  # The wafers load after the page opens. Leaving earlier selects none.
     check("The examples are imported", len(app.LOT_DB.catalog()["lots"]) > 0)
     for name in page("return Object.keys(labels)"):
         page(f"await navigate('{name}')")
         time.sleep(.8)
         page(f"const all=document.querySelector('#page-{name} [aria-label^=\"Select all\"]');if(all)all.click()")
         time.sleep(1.2)
+        # Leaving while the wafers load would hand on Lots without wafers.
+        until("!(dbMap.lotKeys.size&&!dbMap.sources.length)&&$('lot-wafer-cards').getAttribute('aria-busy')!=='true'")
         wrong = page(f"return pageErrors.splice(0).concat([...document.querySelectorAll('.failure')].filter(n=>n.offsetParent).map(n=>n.textContent))")
         shown = page(f"return $('page-{name}').innerText.trim().length")
         check(f"Page {name}", not wrong and shown > 40, f"{shown} letters {wrong or ''}")
         shot(name)
     page("await navigate('maps')")
+    until("[...document.querySelectorAll('#page-maps button')].some(b=>b.textContent==='Export all Excel')")
     before = set(app.LOT_DB.charts.rglob("*.*"))
     for kind in ("PNG", "SVG", "Excel"):
         page(f"[...document.querySelectorAll('#page-maps button')].find(b=>b.textContent==='Export all {kind}').click()")
