@@ -18,9 +18,9 @@ Others     every other connected shape
 Bits are connected when they share a side inside one BLK. The numbers of WL and BL
 are taken as their physical order. Neighbouring IOs are only connected on request.
 
-Every test with FCNTD can be sorted. A Monitor is a voltage sweep, so its fail bits add up
-from step to step, and so do the Function tests of one pattern when chosen as a sweep. Every other test stands alone, because the tests of its Flow group can
-use different patterns.
+Every test with FCNTD can be sorted. The fail bits of a sweep add up from step to step: a Monitor, or the
+tests of one pattern down the voltages. The tester keeps fail addresses until an AFM Reset, see sweep_kind().
+A test chosen on its own is sorted with the addresses it lists.
 
 A type can be changed by hand, see fbm_changes. Every page takes its types from sorted_types(), so they all follow.
 """
@@ -308,24 +308,102 @@ SINGLE = re.compile(r"TNO (\d+)")
 NO_GROUP = "Not in the Test Flow"
 
 
-def function_groups(rows):
-    """Function tests with one pattern from the highest voltage down: {name: {(vdd, vddc): [(TNO, vddit)]}}.
+def fail_tests(rows):
+    """The rows that count fail bits at a voltage, without currents and the results made from other tests."""
+    for row in rows:
+        text = f"{row.get('type') or ''} {row['name']}"
+        if (row.get("test_cat", "Fail Bit Count") == "Fail Bit Count" and None not in (row.get("vdd"), row.get("vddc"))
+                and not vm.PASS_CAT.search(text) and not vm.VMIN_NAME.search(text) and not re.search(r"\bISB|\bLEAK", text, re.I)):
+            yield row
 
-    The Flow names the voltage in its groups, such as Function (Typ) and Function (-10%), so what stands in brackets
-    is not part of the stage. Another stage, such as before stress, has its own sweep. As in the Data Chain a sweep
-    goes down: a test at a voltage that is not below all earlier ones, such as March at 1.26 V, stays on its own.
+
+def pattern_of(row):
+    """The test name without the voltage it is tested at, such as WAS_0.72v at 0.72 V."""
+    name = " ".join(row["name"].split())
+    for found in re.finditer(r"[ _-]?(\d+\.\d+)v?", name):
+        if float(found[1]) == row["vddc"]:
+            return name[:found.start()] + name[found.end():]
+    return name
+
+
+def stage_of(row):
+    """The Flow names the voltage in its groups, such as Function (Typ) and Function (-10%). It is not part of the stage."""
+    return " ".join(re.sub(r"[(].*?[)]", "", row.get("type") or "").split()) or NO_GROUP
+
+
+def reset_sections(rows):
+    """Tests that share their fail addresses: they are kept from test to test until an AFM Reset. None if the Flow has no reset."""
+    sections = [[]]
+    if not any(row.get("afm_reset") for row in rows):
+        return None
+    counted = {row["tno"] for row in fail_tests(rows)}
+    for row in rows:
+        if row.get("afm_reset"):
+            sections.append([])
+        if row["tno"] in counted:
+            sections[-1].append(row)
+    return sections
+
+
+def pattern_sweeps(rows):
+    """Tests of one stage and pattern outside the Monitor sweeps, highest voltage first: {name: {(vdd, vddc): [(TNO, vddit)]}}.
+
+    As in the Data Chain a sweep goes down: a test at a voltage that is not below all earlier ones, such as March at
+    1.26 V, stays on its own.
+    """
+    monitors, result = vm.monitor_groups(rows), {}
+    for row in fail_tests(rows):
+        if row.get("type") in monitors:
+            continue
+        steps = result.setdefault(f"{stage_of(row)} · {pattern_of(row)}", {})
+        if not steps or row["vddc"] < min(vddc for _, vddc in steps):
+            steps[row["vdd"], row["vddc"]] = [(row["tno"], row.get("vddit"))]
+    return {name: steps for name, steps in result.items() if len(steps) >= 2}
+
+
+def joint_sweeps(rows):
+    """Patterns tested in turn from an AFM Reset down the voltages, read together.
+
+    Without a reset in between no pattern can be told from the ones before it, but all of them together can.
     """
     result = {}
-    for row in rows:
-        group, pattern, pair = row.get("type") or "", " ".join(row["name"].split()), (row.get("vdd"), row.get("vddc"))
-        if "function" not in group.casefold() or None in pair or row.get("test_cat", "Fail Bit Count") != "Fail Bit Count":
-            continue
-        if vm.PASS_CAT.search(pattern) or vm.VMIN_NAME.search(pattern) or re.search(r"\bISB", group + " " + pattern, re.I):
-            continue
-        steps = result.setdefault(f"{' '.join(re.sub(r'[(].*?[)]', '', group).split())} · {pattern}", {})
-        if not steps or pair[1] < min(vddc for _, vddc in steps):
-            steps[pair] = [(row["tno"], row.get("vddit"))]
-    return {name: steps for name, steps in result.items() if len(steps) >= 2}
+    for tests in reset_sections(rows) or ():
+        patterns, steps, lowest = [], {}, None
+        for row in tests:
+            name = pattern_of(row)
+            if lowest is not None and (row["vddc"] > lowest or name not in patterns and len(steps) > 1 or name not in patterns and row["vddc"] < lowest):
+                break
+            if name not in patterns:
+                patterns.append(name)
+            steps.setdefault((row["vdd"], row["vddc"]), []).append((row["tno"], row.get("vddit")))
+            lowest = row["vddc"]
+        if len(patterns) >= 2 and len(steps) >= 2:
+            result[f"{stage_of(tests[0])} · {' + '.join(patterns)}"] = steps
+    return result
+
+
+def sweep_kind(sections, stations):
+    """reset: every test starts after an AFM Reset. own: some do not, but only fails of this sweep are kept.
+
+    shared: also the fails of other patterns are kept. Empty: the Flow has no AFM Reset, so it does not tell.
+    """
+    if sections is None:
+        return ""
+    own, used = {tno for tests in stations.values() for tno, _ in tests}, 0
+    for tests in sections:
+        places = [place for place, row in enumerate(tests) if row["tno"] in own]
+        used += bool(places)
+        if places and any(row["tno"] not in own for row in tests[:places[-1]]):
+            return "shared"
+    return "reset" if used == len(own) else "own"
+
+
+def fail_bit_sweeps(rows):
+    """The sweeps with one test at each voltage, highest first: [name, Monitor or not, sweep_kind(), [[TNO, VDDC]]]."""
+    monitors, sections = vm.monitor_groups(rows), reset_sections(rows)
+    return [[name, name in monitors, sweep_kind(sections, stations),
+             [[tests[0][0], vddc] for (_, vddc), tests in sorted(stations.items(), key=lambda step: step[0][::-1], reverse=True)]]
+            for name, stations in (monitors | pattern_sweeps(rows)).items() if all(len(tests) == 1 for tests in stations.values())]
 
 
 def counted_tests(conn, source):
@@ -347,20 +425,22 @@ def single_tests(rows, tnos):
 
 
 def catalog(db, profiles):
-    """The wafers with everything that can be sorted: Monitors and Function sweeps per version, single tests per version and stage.
+    """The wafers with everything that can be sorted: sweeps per version, single tests per version and stage.
 
-    A test of a Function sweep is also a single test, because it is judged on its own.
-
-    The last value of a test tells whether it is an address test. "other" names the sweeps without one, and
-    "absent" the address tests of the Flow that no wafer has. A Flow with other numbers has no address tests to
+    A sweep is [name, Monitor or not, sweep_kind()]. A test of a sweep that is no Monitor is also a single test.
+    The last value of a test tells whether it is an address test. "other" names the Monitors without one, and "absent" the address tests of the Flow that no wafer has. A Flow with other numbers has no address tests to
     go by, so everything in it counts as one.
     """
-    result, found = vm.catalog(db, profiles) | {"functions": {}, "tests": {}, "absent": {}, "other": {}}, {}
+    result, found = vm.catalog(db, profiles) | {"sweeps": {}, "tests": {}, "absent": {}, "other": {}}, {}
     known = {version: ADDRESS_TESTS.intersection(row["tno"] for row in profile["rows"]) for version, profile in profiles.items()}
     for version, profile in profiles.items():
-        functions = function_groups(profile["rows"])
-        result["functions"][version] = list(functions)
-        result["other"][version] = [name for name, stations in (vm.monitor_groups(profile["rows"]) | functions).items()
+        monitors, others = vm.monitor_groups(profile["rows"]), joint_sweeps(profile["rows"]) | pattern_sweeps(profile["rows"])
+        sections = reset_sections(profile["rows"])
+        # Without an address there is nothing to add up from step to step.
+        others = {name: stations for name, stations in others.items() if not known[version]
+                  or all(tno in known[version] for tests in stations.values() for tno, _ in tests)}
+        result["sweeps"][version] = [[name, name in monitors, sweep_kind(sections, stations)] for name, stations in (monitors | others).items()]
+        result["other"][version] = [name for name, stations in monitors.items()
             if known[version] and not any(tno in known[version] for tests in stations.values() for tno, _ in tests)]
     if result["sources"]:
         with db.connection() as conn:
@@ -380,10 +460,11 @@ def selection(db, data, profiles):
     single = SINGLE.fullmatch(name) if isinstance(name, str) else None
     if not single:
         rows = vm.wafer_rows(db, data)
-        functions = function_groups(profiles.get(rows[0]["version"], {}).get("rows", []))
-        if name in functions:
-            # One archive pass serves every Function sweep.
-            sweeps = vm.ladders(functions, functions)
+        flow = profiles.get(rows[0]["version"], {}).get("rows", [])
+        joint, patterns = joint_sweeps(flow), pattern_sweeps(flow)
+        if name in joint or name in patterns:
+            # One archive pass serves every sweep of one pattern. A joint sweep has the same tests, so it is read alone.
+            sweeps = vm.ladders([name], joint) if name in joint else vm.ladders(patterns, patterns)
             return rows, sweeps[name], {row["id"]: (tuple(sweeps.values()), list(sweeps).index(name)) for row in rows}
         rows, selected, _, order, sweeps = vm.selection(db, {**data, "bits": 0, "monitors": [name]}, profiles)
         return rows, selected[name], {row["id"]: (sweeps, order[name]) for row in rows}

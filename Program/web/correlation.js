@@ -106,7 +106,7 @@ const own={state,keys:()=>state.report.maps.map(map=>map.source),changed(){reset
 function paintMap(map){
   const row=sourceOf(map.source),card=el('article',null,'card vm-map-card'),header=el('div',null,'vm-map-heading'),title=el('div');
   title.append(el('h3',waferLabel(row)),el('p','','cor-about'));
-  title.firstChild.append(el('span',lotStageLabel(row),'vm-map-stage'));
+  title.firstChild.append(el('span',stageText(lotStageLabel(row)),'vm-map-stage'));
   const grip=mapGrip(waferLabel(row),state.report.maps.length);
   header.append(title,grip);
   card.append(header);
@@ -293,7 +293,7 @@ async function update(keep=false){
   paintFilters();
   if(scopedSources().length){keepBlocks();paintBlocks();paintStops();nameKinds();}
   const rows=selectedRows(),stop=(text,error)=>{part('result').hidden=true;status(text,error);};
-  if(!scopedSources().length)return stop('Import Raw Data into Lot Database first.');
+  if(!scopedSources().length)return stop('Import Raw Data into the Database first.');
   if(!rows.length)return stop(pickHint);
   if(!state.functions.size)return stop('Add Scan or March to Function.');
   if(!state.sides.flat().length)return stop('Add a Monitor to side A or B.');
@@ -377,7 +377,7 @@ async function refresh(){
     const previous=scope();
     state.catalog=catalog;
     state.key=null;
-    lotOptions(part('scope'),[...new Set(catalog.sources.map(row=>row.scope))].sort(numericOrder).map(name=>[name,name]),previous);
+    lotOptions(part('scope'),[...new Set(catalog.sources.map(row=>row.scope))].sort(numericOrder).map(name=>[name,stageMenuText(name)]),previous);
     if(scope()!==previous){state.lots.clear();state.wafers.clear();}
     await update();
   }catch(error){

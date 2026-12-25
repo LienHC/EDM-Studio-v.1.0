@@ -1,5 +1,0 @@
-Type,Test Number,Fail Cat,Test Name,VDD/VDDC/VDDIT
-Function (Hard Fail),801,71,Scan demo,1/1/1
-Function (Soft Fail),802,72,March demo,0.8/0.8/1
-Function (Hold),803,73,Retention demo,0.7/0.7/1
-Function (Soft Fail),804,74,Demo Pass Cat,//

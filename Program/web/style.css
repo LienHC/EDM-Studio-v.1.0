@@ -84,7 +84,7 @@ table{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap;te
 .lot-plot .toolbar .chart-export-actions{margin-left:auto;padding:0}
 .lot-plot .toolbar .chart-export-actions button{border:1px solid #cad7e0;padding:6px 10px}
 .lot-plot-scroll{max-height:470px;overflow:auto;padding:5px 12px}
-.lot-plot svg{display:block;width:min(100%,1020px);height:auto;min-width:570px;margin:0 auto}
+.lot-plot svg:not(.pick-icon *){display:block;width:min(100%,1020px);height:auto;min-width:570px;margin:0 auto}
 .lot-plot svg [tabindex]:focus{outline:none}
 .lot-plot svg [tabindex]:focus-visible{stroke:#A44C43;stroke-width:3}
 .lot-chart-note{margin:0;padding:8px 15px 11px;color:var(--muted);font-size:12px}
@@ -151,8 +151,10 @@ table{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap;te
 .wm-tile-head span{color:#637a8b;font-size:12px;margin-left:10px}
 .wm-tile-head .chart-export-actions{padding:0;gap:4px}
 .wm-tile-head button{border:1px solid #dce6ed;color:#416077}
-.wm-stats{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:5px;background:#f4f8fb;padding:9px 14px}
-.wm-stats div{display:grid;gap:2px}
+.wm-stats{display:flex;gap:4px 18px;background:#f4f8fb;padding:9px 14px}
+/* The main value stays at the left, the counts stand together at the right. */
+.wm-stats div{display:grid;gap:2px;text-align:right}
+.wm-stats div:first-child{margin-right:auto;text-align:left}
 .wm-stats span{font-size:11px;color:#576f83}
 .wm-stats b{font-variant-numeric:tabular-nums;font-size:15px}
 .wm-stats div:nth-last-child(2) b{color:#7932b8}.wm-stats div:last-child b{color:#c92648}
@@ -169,13 +171,13 @@ table{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap;te
 .wm-pane{border-block:1px solid #afc1d0}
 .wm-tile svg{margin:3px auto}
 .wm-tile svg text,.chart-label,.chart-legend,.lot-chart-subtitle{font-weight:700}
-.wm-stats{padding:6px 14px;grid-template-columns:1.5fr 1fr 1fr}
+.wm-stats{padding:6px 14px}
 .wm-stats b,.wm-totals strong,.lot-chart-heading h3{font-size:19px}
 .wm-stats span,.wm-tile-head span,.wm-key p{font-size:13px;font-weight:600;color:#324d65}
 .wm-stats span,.wm-stats b{overflow-wrap:anywhere}
 .wm-readout,.wm-ramp b,.wm-ramp span,.lot-chart-subtitle{font-size:15px;font-weight:650}
 .lot-plot-scroll{border:1px solid #90a7bb;border-radius:6px;margin:5px 10px;padding:2px;max-height:68vh}
-.lot-plot svg{width:100%;min-width:820px}
+.lot-plot svg:not(.pick-icon *){width:100%;min-width:820px}
 .lot-summary-table td,.lot-summary-table th{font-size:14px;font-weight:600}
 
 /* Studio style, shared by every page: white cards with thin borders, outlined buttons filled when selected. */
@@ -211,7 +213,7 @@ thead th{background:#2c485f;color:#fff}
 .wm-held{position:relative;z-index:5;border-color:#08756b;box-shadow:0 14px 30px #18385340;opacity:.94}
 .wm-export-host{position:fixed;left:-20000px;top:0;pointer-events:none}
 .wm-sheet-actions button{border:1px solid #cad7e0}
-/* Lot Database box plots share the Vmin Box Plot look. */
+/* Database box plots share the Vmin Box Plot look. */
 .lot-chart-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .lot-count{font-size:12px;font-weight:700;color:#325b72;background:#ecf4fa;border-radius:5px;padding:4px 6px;white-space:nowrap}
 .lot-plot .chart-grid{stroke:#e8eff5}
@@ -247,7 +249,7 @@ thead th{background:#2c485f;color:#fff}
 .chart-width input{width:62px;padding:5px 6px}
 .box-width{white-space:nowrap}
 .box-width input{width:130px;padding:0;accent-color:#08756b;cursor:pointer}
-/* Wafer zones: the same switch on Wafer Maps and Lot Database. */
+/* Wafer zones: the same switch on Maps and Database. */
 .zone-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
 .zone-tools label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#324d65;white-space:nowrap}
 .zone-tools .zone-switch{color:#12685f;cursor:pointer}
@@ -373,10 +375,10 @@ button.zone-area[aria-pressed=true]{border-color:#08756b;box-shadow:0 0 0 2px #0
 .brand strong{color:#fff;font-size:18px;font-weight:700}
 .zone-tools input[type=color]{width:38px;height:30px;padding:2px;border:1px solid #cad7e0;border-radius:6px;background:#fff;cursor:pointer}
 
-/* Lots and wafers of Lot Database, picked as on Yield Table. */
+/* Lots and wafers of Database, picked as on Yield Table. */
 #lot-wafer-count{margin-left:auto;font-weight:650;color:#405c70}
 
-/* Two charts side by side in Lot Database */
+/* Two charts side by side in Database */
 .lot-plot .toolbar .chips button{touch-action:none;user-select:none}
 .lot-shared{gap:8px 18px;padding:8px 14px;justify-content:flex-start}
 .lot-shared b{color:#143550}

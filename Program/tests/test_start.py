@@ -45,7 +45,7 @@ class TestStart(TestCase):
 
     def test_the_page_names_the_keys_of_a_mac(self):
         # Text with Ctrl on the page goes through keyNames.
-        for name in ("fbm.js", "split.js"):
+        for name in ("fbm.js", "lot.js", "split.js"):
             for line in (ROOT / "Program/web" / name).read_text(encoding="utf-8").splitlines():
                 if re.search(r"'[^']*\bCtrl\b[^']*'", line):
                     self.assertIn("keyNames(", line)

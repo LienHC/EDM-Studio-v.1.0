@@ -87,7 +87,7 @@ class MeasurementTests(TestCase):
                 item = db.catalog(key=key)["outputs"][0]
                 file = db.output_file(item["id"])
                 self.assertIn(str(file), state["measurement_reports"])
-                self.assertTrue(file.is_relative_to(db.charts / key / "Wafer_Measurement"))
+                self.assertTrue(file.is_relative_to((db.charts / key / "Wafer_Measurement").resolve()))
                 self.assertEqual(item["wafers"], wafers)
                 self.assertEqual(len(db.catalog(key=key)["sources"]), len(wafers))
 

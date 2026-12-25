@@ -15,7 +15,7 @@
   </button>
   <nav aria-label="Workspace">
     <button class="nav" data-page="import" title="Raw Data" aria-label="Raw Data"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><b>Raw Data</b></button>
-    <button class="nav" data-page="yield" data-group="wafer" title="Wafer Analysis" aria-label="Wafer Analysis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></svg><b>Wafer Analysis</b></button>
+    <button class="nav" data-page="lot" data-group="wafer" title="Wafer Analysis" aria-label="Wafer Analysis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></svg><b>Wafer Analysis</b></button>
     <button class="nav" data-page="vmin" data-group="bits" title="Vmin &amp; Fail Bits" aria-label="Vmin &amp; Fail Bits"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3v17h17M7 7h5v5h5v5h4"/></svg><b>Vmin &amp; Fail Bits</b></button>
     <button class="nav" data-page="split" title="Split Analysis" aria-label="Split Analysis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-7L5 7V3M12 14l7-7V3M2.5 5.5 5 3l2.5 2.5M16.5 5.5 19 3l2.5 2.5"/></svg><b>Split Analysis</b></button>
     <button class="nav nav-foot" data-page="settings" title="Setting" aria-label="Setting"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h5m4 0h7M4 17h10m4 0h2M9 4v6h4V4zM14 14v6h4v-6z"/></svg><b>Setting</b></button>
@@ -27,7 +27,7 @@
 <header class="top"><button id="sidebar-toggle" class="quiet" aria-controls="workspace-sidebar" aria-expanded="true" title="Collapse sidebar">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16m7-11-3 3 3 3"/></svg>
 </button><span id="breadcrumb">Raw Data</span><div id="page-tabs" class="chips" role="group" aria-label="Pages" hidden></div><button type="button" id="help" title="Guide to this page" aria-label="Guide to this page">?</button></header>
-<div id="notice" role="status" aria-live="polite" hidden></div>
+<div id="notice" hidden><span id="notice-text" role="status" aria-live="polite"></span><button id="notice-close" type="button" title="Close this message" aria-label="Close this message">✕</button></div>
 <div id="work" hidden><b id="work-text" role="status"></b><span id="work-count"></span><div id="work-bar" role="progressbar" aria-labelledby="work-text" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 <section class="page" id="page-import">
   <div class="heading"><h1>Raw Data</h1></div>
@@ -37,11 +37,11 @@
       <div class="actions"><button id="raw-flow" class="secondary">Open Flow folder</button><button id="raw-review" class="quiet">View Flow files</button></div>
     </div>
     <div class="import-head"><div><h2>2 · Raw Data</h2><p id="file-count">No files selected</p></div>
-      <div class="actions"><details class="raw-demos"><summary>Examples</summary><button id="week-demo" class="quiet">FAX000 Function demo</button><button id="measurement-demo" class="quiet">Measurement demo</button></details><button id="pick-folder" class="secondary">Select folder</button><button id="pick-full" class="primary">Select files</button></div>
+      <div class="actions"><details class="raw-demos"><summary>Examples</summary><button id="measurement-demo" class="quiet">Measurement demo</button></details><button id="pick-folder" class="secondary">Select folder</button><button id="pick-full" class="primary">Select files</button></div>
     </div>
     <div id="full-files" class="file-list"></div>
     <div class="import-footer">
-      <label>3 · Output <select id="raw-output"><option value="weekly">Function Excel · all wafers</option><option value="measurement">Measurement Excel</option><option value="archive">Lot Database only</option></select></label>
+      <label>3 · Output <select id="raw-output"><option value="weekly">Function Excel · all wafers</option><option value="measurement">Measurement Excel</option><option value="archive">Database only</option></select></label>
       <button class="quiet" id="pick-plan">Wafer plan CSV (optional)</button>
       <button class="quiet" id="clear-plan" hidden>Clear</button>
       <button id="run-weekly" class="primary">Build database &amp; report</button>
@@ -307,6 +307,90 @@
     </section>
   </div>
 </section>
+<section class="page vm-view" id="page-margin" hidden>
+  <div class="heading map-heading"><h1>WAT Analysis</h1></div>
+  <section class="card picker" aria-label="Lots and wafers">
+    <div class="picker-fields"><label>Flow / Stage <select id="mar-scope"></select></label></div>
+    <div class="picker-row"><b>Lots</b><button type="button" id="mar-all-lots"></button><button type="button" id="mar-clear-lots"></button>
+      <div class="picker-list" id="mar-lots" role="group" aria-label="Lots"></div><span class="picker-count" id="mar-selection-count">0 lots · 0 wafers</span></div>
+    <div id="mar-wafers" class="picker-rows" role="group" aria-label="Wafers"></div>
+  </section>
+  <section class="card fbm-card mar-setup">
+    <div class="vm-map-heading"><div><h3>WAT and Mode</h3><p id="mar-wat"></p></div>
+      <span class="vm-exports"><button type="button" id="mar-import" title="Excel or CSV with Lot, Wafer, Site and the Vt, Idsat (or Ion) and Ioff of PU, PG and PD">Import WAT</button><button type="button" id="mar-demo" title="Import the simulated WAT of Lot FAX000">Load example</button></span></div>
+    <div class="picker-fields">
+      <span id="mar-mode" class="chips" role="group" aria-label="Mode"><button type="button" data-mode="site" title="Set each WAT site on the wafer by hand">By site</button><button type="button" data-mode="mapping" title="Use the X and Y of every WAT point">Mapping</button></span>
+      <label>Compare with <select id="mar-target"></select></label>
+      <label>Vmin(FBC1) = <input type="number" id="mar-bits" value="0" min="0" max="1000000" step="1"> bit</label>
+      <label>Chips around a site <select id="mar-reach"><option value="0">This chip only</option><option value="1">3 × 3</option><option value="2">5 × 5</option></select></label>
+    </div>
+    <details class="mar-model"><summary>Cell model</summary>
+      <div class="picker-fields">
+        <label title="WAT VDD: gate and drain voltage at which Ion (Idsat) was measured, and drain voltage of Ioff. Usual: 0.9 V. A VDD column of the file comes first.">Ion at Vg = Vd = <input type="number" id="mar-model-wat" min="0.3" max="2" step="0.01"> V</label>
+        <label title="Supply of the cell for both margins">Cell VDD <input type="number" id="mar-model-vdd" min="0.3" max="2" step="0.01"> V</label>
+        <label title="Overdrive at which the velocity of an NMOS saturates">N velocity limit <input type="number" id="mar-model-nsat" min="0.05" max="20" step="0.05"> V</label>
+        <label title="Overdrive at which the velocity of a PMOS saturates">P velocity limit <input type="number" id="mar-model-psat" min="0.05" max="20" step="0.05"> V</label>
+        <label title="Used where Ioff is missing">Swing <input type="number" id="mar-model-swing" min="60" max="140" step="1"> mV/dec</label>
+        <label title="Long channel devices without a velocity limit"><input type="checkbox" id="mar-model-square"> Square law</label>
+        <button type="button" id="mar-model-default" class="quiet">Default</button>
+      </div>
+      <div class="picker-fields" id="mar-widths" hidden><b>Width of the WAT per µm</b>
+        <label>PU <input type="number" id="mar-model-wpu" min="0.01" max="10" step="0.001"> µm</label>
+        <label>PG <input type="number" id="mar-model-wpg" min="0.01" max="10" step="0.001"> µm</label>
+        <label>PD <input type="number" id="mar-model-wpd" min="0.01" max="10" step="0.001"> µm</label></div>
+    </details>
+  </section>
+  <section class="card fbm-card">
+    <div class="vm-map-heading"><div><h3 id="mar-site-title">WAT Sites</h3><p id="mar-site-hint" class="zone-hint"></p></div>
+      <label title="The default map counts for every wafer. A Lot or a wafer can have its own.">Positions of <select id="mar-place"></select></label></div>
+    <div id="mar-sites" class="mar-wafer"></div>
+  </section>
+  <p id="mar-status" role="status"></p>
+  <div id="mar-result" hidden>
+    <section class="card fbm-card">
+      <div class="vm-map-heading"><h3>WAT Summary</h3><span id="mar-stats-tools" class="vm-exports"></span></div>
+      <div id="mar-stats" class="fbm-scroll"></div>
+      <p>Cpk: σ within wafer. Ppk: σ of all sites. Ioff: both of its logarithm.</p>
+    </section>
+    <div class="vm-row fbm-options"><b>Parameter</b><label><select id="mar-metric" aria-label="Parameter of the charts"></select></label></div>
+    <div class="mar-pair">
+      <section class="card fbm-card"><div class="vm-map-heading"><h3>Trend by Wafer</h3><span id="mar-trend-tools" class="vm-exports"></span></div><div id="mar-trend" class="fbm-scroll"></div><p>Dots: sites. Line: mean of the wafer.</p></section>
+      <section class="card fbm-card"><div class="vm-map-heading"><h3>Correlation</h3><span id="mar-scatter-tools" class="vm-exports"></span></div><div id="mar-scatter" class="fbm-scroll"></div><p id="mar-fit"></p></section>
+    </div>
+    <section class="card fbm-card" id="mar-spread">
+      <div class="vm-map-heading"><h3 id="mar-ecdf-title">Vmin ECDF</h3><span class="vm-exports"><span id="mar-axis" class="chips" role="group" aria-label="Scale of the share"><button type="button" data-axis="percent">ECDF</button><button type="button" data-axis="sigma">Sigma</button></span><span id="mar-ecdf-tools" class="vm-exports"></span></span></div>
+      <div class="mar-pair"><div><div id="mar-ecdf"></div></div><div id="mar-shapes" class="fbm-scroll"></div></div>
+      <div id="mar-spread-wafers" class="fbm-scroll"></div>
+      <p>μ and σ: the line through the ECDF of all chips of a wafer on a normal scale. This σ is that of the chips, not the Bit Fail Sigma of Vmin info. The WAT has no mismatch, which decides the tail, so expect a relation to μ rather than to σ.</p>
+      <p id="mar-ecdf-note"></p>
+    </section>
+    <div id="mar-legend" class="wm-key card"><span id="mar-map-tools" class="vm-exports"></span></div>
+    <div id="mar-maps" class="wm-grid wm-values"></div>
+    <section class="card fbm-card">
+      <div class="vm-map-heading"><h3 id="mar-relation-title">Relation</h3><span id="mar-relation-tools" class="vm-exports"></span></div>
+      <div id="mar-relations" class="fbm-scroll"></div>
+      <p>Between wafers: the wafers of a Lot. Between sites: the average wafer, where center and edge differ in nearly everything. Within wafer and site: what is left without both averages, the strongest sign of a direct relation. Chance: corrected for the number of parameters, a relation needs less than 5%. Not judged: too few wafers or sites, or no difference between them.</p>
+    </section>
+    <section class="card fbm-card">
+      <div class="vm-map-heading"><h3>Margins by Zone</h3><span id="mar-zone-tools" class="vm-exports"></span></div>
+      <div id="mar-zones" class="fbm-scroll"></div>
+      <p>The zones of Maps, or Center, Middle and Edge while they are off.</p>
+    </section>
+    <div class="mar-pair" id="mar-bottom">
+      <section class="card fbm-card" id="mar-cell" hidden>
+        <div class="vm-map-heading"><div><h3>Butterfly</h3><p id="mar-cell-label"></p></div><span id="mar-cell-tools" class="vm-exports"></span></div>
+        <div id="mar-cell-legend" class="vm-legend"></div>
+        <div class="mar-cell-row"><div id="mar-butterfly"></div><div id="mar-cell-values"></div></div>
+        <div id="mar-cell-devices"></div>
+        <p>Write trip: the bit line voltage at which the cell flips with the word line at VDD. Higher is easier to write.</p>
+      </section>
+      <div id="mar-typical">
+        <section class="card fbm-card"><div class="vm-map-heading"><h3>What Moves the Typical Cell</h3><span id="mar-changes-tools" class="vm-exports"></span></div><div id="mar-changes" class="fbm-scroll"></div><p>Median device of all sites, one change at a time.</p></section>
+        <section class="card fbm-card"><div class="vm-map-heading"><h3>Margins by Cell VDD</h3><span id="mar-sweep-tools" class="vm-exports"></span></div><div id="mar-sweep"></div></section>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="page vm-view" id="page-tree" hidden>
   <div class="heading map-heading"><h1>Fail Tree</h1></div>
   <section class="card picker" aria-label="Lots and wafers">
@@ -357,7 +441,7 @@
   <div id="an-view" aria-live="polite"></div>
 </section>
 <section class="page" id="page-maps" hidden>
-  <div class="heading map-heading"><h1>Wafer Maps</h1></div>
+  <div class="heading map-heading"><h1>Maps</h1></div>
   <div id="db-map">
   <section class="card picker" aria-label="Lots and wafers">
     <div class="picker-fields">
@@ -384,7 +468,7 @@
   </div>
 </section>
 <section class="page lot-page" id="page-lot" hidden>
-  <div class="heading"><h1>Lot Database</h1></div>
+  <div class="heading"><h1>Database</h1></div>
   <div id="library-results"></div>
   <p class="card empty" id="lot-empty">Choose Raw Data to start your Lot library.</p>
   <div id="lot-workspace" hidden>
@@ -417,6 +501,11 @@
   <section class="card">
     <div class="flow-head"><div><h2>Test Flow</h2><p id="flow-folder-path"></p></div><button id="open-flow-folder" class="secondary">Open Flow folder</button></div>
     <div class="table-scroll"><table><thead><tr><th>Version</th><th>File</th><th>TNOs</th><th>Groups</th><th>Status</th></tr></thead><tbody id="flow-files"></tbody></table></div>
+  </section>
+  <section class="card">
+    <div class="flow-head"><div><h2>Stage Temperature</h2></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Stage</th><th>Temperature</th><th>Test data</th></tr></thead><tbody id="stage-temperatures"></tbody></table></div>
+    <p id="stage-unknown" class="flow-error" hidden></p>
   </section>
   <section class="card">
     <div class="flow-head"><div><h2>Address Failure Type</h2></div></div>

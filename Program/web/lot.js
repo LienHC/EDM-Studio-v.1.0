@@ -1,4 +1,4 @@
-// Lot Database workspace, using the Studio desktop bridge and chart export controls.
+// Database workspace, using the Studio desktop bridge and chart export controls.
 const lotState = {catalog:null,reportTitle:'',reportLines:[],result:null,chart:'box',scale:'linear',request:0,catalogRequest:0,
   lots:[],tones:new Map(),selected:null,waferChoices:new Map(),measurements:new Map(),catalogCache:new Map(),
   timer:null,queued:null,chartBusy:false};
@@ -27,6 +27,7 @@ const pickIcons={
   all:'M3 2.5h10a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5zM5 8.2l2.2 2.2L11 6',
   clear:'M3 2.5h10a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5zM5.7 5.7l4.6 4.6M10.3 5.7l-4.6 4.6',
   fold:'M4 10l4-4 4 4',
+  reset:'M3 2.8v3.7h3.7M3.2 6.3a5.2 5.2 0 1 1-.2 3.4',
   split:'M8 14V9.5L3.5 5V2.5M8 9.5 12.5 5V2.5M1.8 4.2 3.5 2.5l1.7 1.7M10.8 4.2l1.7-1.7 1.7 1.7',
 };
 function iconButton(button,icon,name){
@@ -42,10 +43,17 @@ function iconButton(button,icon,name){
 for(const [id,icon,name] of [['lot-all-lots','all','Select all Lots'],['lot-no-lots','clear','Clear all Lots'],['vm-all-lots','all','Select all Lots'],['vm-clear-lots','clear','Clear all Lots'],
   ['yt-allLots','all','Select all Lots'],['yt-clearLots','clear','Clear all Lots'],['db-all','all','Select all Lots'],['db-none','clear','Clear all Lots'],
   ['fbm-all-lots','all','Select all Lots'],['fbm-clear-lots','clear','Clear all Lots'],
-  ['cor-all-lots','all','Select all Lots'],['cor-clear-lots','clear','Clear all Lots'],
+  ['cor-all-lots','all','Select all Lots'],['cor-clear-lots','clear','Clear all Lots'],['mar-all-lots','all','Select all Lots'],['mar-clear-lots','clear','Clear all Lots'],
   ['tree-all-lots','all','Select all Lots'],['tree-clear-lots','clear','Clear all Lots'],
   ['report-all-lots','all','Select all Lots'],['report-clear-lots','clear','Clear all Lots']])
   iconButton($(id),icon,name);
+// O and ✕ show what is chosen: ✕ lights up for none, O for all, and a half-filled O for some.
+function markChoice(all,clear,chosen,total){
+  const some=chosen>0&&chosen<total;
+  all.setAttribute('aria-pressed',some?'mixed':String(chosen>0));
+  clear.setAttribute('aria-pressed',String(total>0&&!chosen));
+  all.title=all.getAttribute('aria-label')+(some?' · '+chosen+' of '+total+' chosen':'');
+}
 // The 25 wafers of a Lot share one line on every page. Narrow windows leave out the #.
 // Longer labels, such as repeated runs, keep the usual lines.
 function waferStrip(list){
@@ -66,7 +74,7 @@ const lotStageLabel = source => source.wt==null?'STEP '+source.step:'WT'+source.
 // Entries: {id,name,title,tone,on,pick(only),every(on),split:[lot,version],runs:[{id,label,title,on,pick(only)}]}. Without runs, the row on screen stays.
 const pickerIds={lot:['lot-cards','lot-wafer-cards','lot-wafer-count'],yield:['yt-lots','yt-picks','yt-count'],maps:['db-lots','db-picks','db-count'],
   vmin:['vm-lots','vm-wafers','vm-selection-count'],fbm:['fbm-lots','fbm-wafers','fbm-selection-count'],
-  correlation:['cor-lots','cor-wafers','cor-selection-count'],tree:['tree-lots','tree-wafers','tree-selection-count'],
+  correlation:['cor-lots','cor-wafers','cor-selection-count'],margin:['mar-lots','mar-wafers','mar-selection-count'],tree:['tree-lots','tree-wafers','tree-selection-count'],
   report:['report-lots','report-wafers','report-selection-count']};
 const pickHint='Select a Lot, then its wafers.',shownPickers=new Map();
 // Lots whose wafers are folded, by name, on all pages at once. They share one line, with the count of their chosen wafers.
@@ -83,10 +91,11 @@ function layPicker(page){
     line.setAttribute('role','group');
     line.setAttribute('aria-label','Folded Lots');
     line.append(name,list);
-    count.after(all);
-    foldParts.set(page,{all,line,list});
+    const reset=iconButton(el('button'),'reset','Reset chart labels');
+    count.after(reset,all);
+    foldParts.set(page,{all,line,list,reset});
   }
-  const {all,line,list}=foldParts.get(page),folded=items.filter(item=>foldedLots.has(item.lotName)),open=items.filter(item=>!folded.includes(item));
+  const {all,line,list,reset}=foldParts.get(page),folded=items.filter(item=>foldedLots.has(item.lotName)),open=items.filter(item=>!folded.includes(item));
   const put=(host,nodes)=>{if(nodes.length!==host.children.length||nodes.some((node,i)=>node!==host.children[i]))host.replaceChildren(...nodes);};
   for(const item of folded){
     const {name,tone,runs=[]}=item.entry,chosen=runs.filter(run=>run.on).length;
@@ -108,6 +117,21 @@ function layPicker(page){
   all.title=open.length?'Fold all Lots':'Show all Lots';
   all.setAttribute('aria-label',all.title);
   all.onclick=()=>foldLots(items.map(item=>item.lotName),!!open.length);
+  // Chart labels belong to the Database page. The button above is for several Lots or a folded one.
+  for(const item of open)paintLabelReset(item.reset,page==='lot'&&hasLabels(item.lotName)?[item.lotName]:[],item.fold);
+  const labelled=page==='lot'?[...new Set(items.map(item=>item.lotName))].filter(hasLabels):[];
+  paintLabelReset(reset,labelled.length>1||labelled.some(lot=>foldedLots.has(lot))?labelled:[],all);
+}
+const hasLabels=lot=>lotSplits.labels.has(lot)||sectionsOf(lot).length>0;
+// Shown only while there is a label to take away. The focus then moves on to the fold button.
+function paintLabelReset(button,lots,next){
+  if(!lots.length&&document.activeElement===button)next.focus();
+  button.hidden=!lots.length;
+  const named=lots.filter(lot=>lotSplits.labels.has(lot)),sections=lots.flatMap(sectionsOf);
+  const texts=[...named.map(lot=>chartLot(lot)+' → '+lot),...sections.map(key=>lotSections.get(key)+' → '+sectionName(key))];
+  button.title='Reset the chart label'+(texts.length>1?'s':'')+': '+texts.slice(0,8).join(', ')+(texts.length>8?' and '+(texts.length-8)+' more':'')+keyNames('. Ctrl + Z brings them back.');
+  button.setAttribute('aria-label',button.title);
+  button.onclick=safe(()=>changeLabels({lots:new Map(named.map(lot=>[lot,''])),sections:new Map(sections.map(key=>[key,'']))}));
 }
 function paintPicker(page,entries){
   const [lots,rows,count]=pickerIds[page].map($),known=shownPickers.get(page)??new Map(),shown=new Map();
@@ -148,11 +172,14 @@ function paintPicker(page,entries){
       item.fold.classList.add('picker-fold');
       item.fold.setAttribute('aria-expanded','true');
       item.fold.onclick=()=>{foldLots([item.lotName],true);item.chip.focus();};
-      row.append(item.fold);
-      Object.assign(item,{row,layout});
+      item.reset=iconButton(el('button'),'reset','Reset the chart label of '+entry.name);
+      item.reset.classList.add('picker-reset');
+      row.append(item.reset,item.fold);
+      Object.assign(item,{row,layout,actions});
     }
     item.row?.style.setProperty('--accent',entry.tone);
     entry.runs?.forEach((run,i)=>{if(item.row)press(item.runs[i],run);});
+    if(item.row)markChoice(...item.actions,entry.runs.filter(run=>run.on).length,entry.runs.length);
     shown.set(entry.id,item);
   }
   shownPickers.set(page,shown);
@@ -161,7 +188,9 @@ function paintPicker(page,entries){
   };
   fill(lots,[...shown.values()].map(item=>item.lot));
   layPicker(page);
-  const on=entries.filter(entry=>entry.on),wafers=on.reduce((sum,entry)=>sum+(entry.runs?.filter(run=>run.on).length??0),0);
+  const on=entries.filter(entry=>entry.on),[all,clear]=lots.parentElement.querySelectorAll('.pick-icon');
+  markChoice(all,clear,on.length,entries.length);
+  const wafers=on.reduce((sum,entry)=>sum+(entry.runs?.filter(run=>run.on).length??0),0);
   count.textContent=on.length+(on.length===1?' lot':' lots')+' · '+wafers+(wafers===1?' wafer':' wafers');
 }
 // The pickers of the pages that keep the open Lots and the chosen test runs in two sets.
@@ -192,7 +221,7 @@ const linkedChoice=(()=>{
   const on=()=>pageStore.get('studio.linkPages')!=='off';
   const plain=rows=>rows.map(row=>({id:row.id,lot:row.realLot?row.lot:lotName(row),wafer:Number(row.wafer),version:row.version,stage:lotStageLabel(row),scope:scopeOf(row)}));
   const pages={
-    yield:()=>refreshYield,vmin:()=>refreshVmin,fbm:()=>refreshFbm,correlation:()=>refreshCorrelation,tree:()=>refreshTree,report:()=>refreshReport,
+    yield:()=>refreshYield,vmin:()=>refreshVmin,fbm:()=>refreshFbm,correlation:()=>refreshCorrelation,margin:()=>refreshMargin,tree:()=>refreshTree,report:()=>refreshReport,
     maps:()=>({
       chosen:()=>({lots:[...dbMap.lotKeys],rows:dbMap.lots.length?mapRuns().filter(run=>dbMap.selected.has(run.id)):[],scope:dbMap.lots.length?scopeOf({version:mapVersion(),wt:null,step:'',...mapRuns()[0]}):''}),
       choose:({lots,rows})=>{
@@ -200,7 +229,7 @@ const linkedChoice=(()=>{
         if(rows.length){
           const {version,stage}=rows[0];
           $('db-version').value=JSON.stringify(version);
-          lotOptions($('db-stage'),[[stage,stage]],stage);
+          lotOptions($('db-stage'),[[stage,stageMenuText(stage)]],stage);
         }
         dbMap.lotKeys=new Set(lots);
         dbMap.selected=new Set(rows.map(row=>row.id));
@@ -242,9 +271,15 @@ const linkedChoice=(()=>{
 })();
 // Sub-lots: wafers of one archived Lot under Lot IDs typed by the user, stored in Database.
 // Every page treats a sub-lot as a Lot of its own.
-const lotSplits={entries:new Map(),loaded:null};
+const lotSplits={entries:new Map(),labels:new Map(),loaded:null};
 const splitKey=(lot,version)=>JSON.stringify([lot,version]);
-function keepLotSplits({lots}){lotSplits.entries=new Map(lots.map(entry=>[splitKey(entry.lot,entry.version),entry.parts]));}
+function keepLotSplits({lots}){
+  lotSplits.entries=new Map(lots.map(entry=>[splitKey(entry.lot,entry.version),entry.parts]));
+  lotSplits.labels=new Map(lots.flatMap(entry=>entry.parts.filter(part=>part.label).map(part=>[part.name,part.label])));
+}
+// The label of a Lot in the charts of Database, and a text there that begins with its Lot ID.
+const chartLot=lot=>lotSplits.labels.get(lot)??lot;
+const chartLotText=(text,lot)=>lotSplits.labels.has(lot)&&text.startsWith(lot)?chartLot(lot)+text.slice(lot.length):text;
 function loadLotSplits(){
   lotSplits.loaded??=api('lot-splits',{}).then(keepLotSplits).catch(error=>{lotSplits.loaded=null;throw error;});
   return lotSplits.loaded;
@@ -300,11 +335,76 @@ function itemMenuText(tno,entry,kind){
   const places=value=>Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:12,useGrouping:false});
   const rails=['vdd','vddc','vddit'].map(key=>entry?.[key]??null),same=new Set(rails.filter(value=>value!=null));
   const volts=kind==='CURRENT'&&same.size>1?rails.map(value=>value==null?'—':places(value)).join(' / '):rails[1]??entry?.voltage??[...same][0];
-  return ['TNO '+tno,entry?.name,volts==null?'':(typeof volts==='string'?volts:places(volts))+' V'].filter(Boolean).join(' · ');
+  return ['TNO '+tno,entry?.name,volts==null?'':(typeof volts==='string'?volts:places(volts))+' V',entry?.type].filter(Boolean).join(' · ');
 }
-function itemMenuGroup(group,kind,known=true){
-  const name=known?group:'Not in the Test Flow';
-  return kind==='CURRENT'?'Current · '+name:name;
+// Fail addresses are kept from test to test until an AFM Reset. Tests that share them name the first and last of them.
+function afmSections(flow){
+  const rows=flow?.rows??[],catOf=testCats(flow),sections=[[]],names=new Map();
+  if(!rows.some(row=>row.afm_reset))return ()=>'';
+  for(const row of rows){
+    if(row.afm_reset)sections.push([]);
+    if((catOf(Number(row.tno))??(row.vddc==null?'':'Fail Bit Count'))==='Fail Bit Count')sections.at(-1).push(Number(row.tno));
+  }
+  for(const tests of sections)if(tests.length>1)for(const tno of tests)names.set(tno,' · no AFM Reset, TNO '+tests[0]+' to '+tests.at(-1));
+  return tno=>names.get(Number(tno))??'';
+}
+// Tests of one kind stand together whatever their Flow group: a current by its supply, a fail bit test by its pattern.
+const itemFamilies={
+  CURRENT:[[/\bSTR\]|stress|VDDC\s*\+\s*VDD/i,'Other'],[/VDDIT/i,'ISB_VDDIT'],[/VDDC/i,'ISB_VDDC'],[/VDD/i,'ISB_VDD']],
+  FBC:[[/\bSTR\]/i,'Stress'],[/address display/i,'Address display'],[/retention/i,'Retention'],[/bump read/i,'Bump Read'],
+    [/pBL\s*W/i,'pBL Write'],[/pBL\s*R/i,'pBL Read'],[/\breg\.?\s*test/i,'Register']]};
+function itemFamily(name,kind){
+  const known=itemFamilies[kind]?.find(([pattern])=>pattern.test(name??''));
+  return known?known[1]:String(name??'').replace(/\s*#/g,'#').replace(/[\s_-]*\d+(\.\d+)?\s*m?V\b/gi,'').replace(/\s+/g,' ').trim()||'Other tests';
+}
+// Currents of one supply and one stage, read together: the same test over the voltages, high to low, or
+// the patterns at one voltage. Rows: {tno, entry} in the order of the Flow.
+function currentSweeps(rows){
+  const supplies={ISB_VDD:'vdd',ISB_VDDC:'vddc',ISB_VDDIT:'vddit'},overVolts=new Map(),overPatterns=new Map();
+  const volts=value=>Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:12,useGrouping:false});
+  const put=(map,key,start,step)=>{if(!map.has(key))map.set(key,{...start,steps:[]});map.get(key).steps.push(step);};
+  for(const {tno,entry} of rows){
+    const supply=itemFamily(entry?.name,'CURRENT'),voltage=entry?.[supplies[supply]];
+    if(voltage==null)continue;
+    // ISB Monitor and ISB Monitor1 are one stage. What stands in brackets only numbers a test, such as (Pre_1).
+    const stage=String(entry.type??'').replace(/\([^)]*\)/g,'').replace(/([a-z])\d+$/i,'$1').replace(/\s+/g,' ').trim();
+    const pattern=entry.name.replace(/\([^)]*\)/g,'').replace(/ISB|VDDIT|VDDC|VDD|_/gi,' ').replace(/\s+/g,' ').trim(),start={supply,stage};
+    put(overVolts,[supply,stage,pattern].join('|'),{...start,pattern},{tno,voltage,entry});
+    put(overPatterns,[supply,stage,voltage].join('|'),{...start,voltage},{tno,voltage,entry,pattern});
+  }
+  const result=[],only=(steps,key)=>steps.filter((step,i)=>steps.findIndex(other=>other[key]===step[key])===i);
+  for(const [key,sweep] of overVolts){
+    const steps=only(sweep.steps,'voltage').sort((a,b)=>b.voltage-a.voltage).map(step=>({...step,name:volts(step.voltage)}));
+    if(steps.length>1)result.push({...sweep,key:'voltage|'+key,steps,axis:sweep.supply.slice(4)+' (V)',
+      text:[sweep.supply,sweep.pattern,sweep.stage,steps[0].name+' to '+steps.at(-1).name+' V',steps.length+' tests'].filter(Boolean).join(' · ')});
+  }
+  for(const [key,sweep] of overPatterns){
+    const steps=only(sweep.steps,'pattern').map(step=>({...step,name:step.pattern||'No pattern'}));
+    if(steps.length>2)result.push({...sweep,key:'pattern|'+key,steps,axis:'Pattern',
+      text:[sweep.supply,'Patterns',sweep.stage,volts(sweep.voltage)+' V',steps.length+' tests'].filter(Boolean).join(' · ')});
+  }
+  const order=Object.keys(supplies);
+  return result.sort((a,b)=>order.indexOf(a.supply)-order.indexOf(b.supply));
+}
+// What an AFM Reset leaves for the steps of a sweep, see sweep_kind in fbm_workspace.py.
+const sweepGroups={reset:'Sweep · AFM Reset before every step',own:'Sweep · no AFM Reset, own patterns only',shared:'Sweep · no AFM Reset, with fails of other patterns'};
+const sweepPlace=(name,isMonitor,kind)=>({group:sweepGroups[kind]??(isMonitor?'Monitor sweeps':'Function sweeps'),
+  text:isMonitor?name.replace(/\s+Monitor\s*$/i,''):name.replace(/^Function · /,'')});
+// Fail bit counts of one pattern over the voltages: the sweeps of the Flow with the tests that were measured.
+// sweeps: fail_bit_sweeps in fbm_workspace.py. Rows: {tno, entry}.
+function failBitSweeps(sweeps,rows){
+  const entries=new Map(rows.map(({tno,entry})=>[tno,entry])),order=Object.keys(sweepGroups);
+  return sweeps.map(([name,isMonitor,kind,tests])=>{
+    const steps=tests.filter(([tno])=>entries.has(tno)).map(([tno,voltage])=>({tno,voltage,entry:entries.get(tno),name:Number(voltage).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:12,useGrouping:false})}));
+    const {group,text}=sweepPlace(name,isMonitor,kind);
+    return {key:'fbc|'+name,pattern:text,group,at:(order.indexOf(kind)+1||order.length+1),steps,axis:'VDDC (V)',
+      text:steps.length>1?[text,steps[0].name+' to '+steps.at(-1).name+' V',steps.length+' tests'].join(' · '):''};
+  }).filter(sweep=>sweep.steps.length>1).sort((a,b)=>a.at-b.at);
+}
+// {family, group, text} of a test in a menu. One family can have several groups, see afmSections.
+function itemMenuRow(tno,entry,kind,afm=()=>'',known=true){
+  const family=(kind==='CURRENT'?'Current · ':'')+(known||entry?.name?itemFamily(entry?.name,kind):'Not in the Test Flow');
+  return {family,group:family+(kind==='CURRENT'?'':afm(tno)),text:itemMenuText(tno,entry,kind)};
 }
 // Rows: {value, group, text, title, name}. Groups keep the order of the rows. The name is what titles and files use.
 function fillItemMenu(select,rows,selected,first){
@@ -321,14 +421,14 @@ function fillItemMenu(select,rows,selected,first){
 }
 // Currents, then fail bits, each in the order of the Test Flow.
 const itemMenuOrder=(a,b)=>(b.kind==='CURRENT')-(a.kind==='CURRENT')||a.at-b.at||a.tno-b.tno;
-// Rows of one group stand together where the first of them is.
+// Rows of one family stand together where the first of them is.
 function groupedItems(rows){
-  const groups=new Map();
+  const families=new Map();
   for(const row of rows){
-    if(!groups.has(row.group))groups.set(row.group,[]);
-    groups.get(row.group).push(row);
+    if(!families.has(row.family))families.set(row.family,[]);
+    families.get(row.family).push(row);
   }
-  return [...groups.values()].flat();
+  return [...families.values()].flat();
 }
 
 function toggleCard(set,id) {
@@ -453,6 +553,7 @@ async function saveLotSplit(lot,version,parts){
   refreshVmin.renameLots(before,after);
   refreshFbm.renameLots(before,after);
   refreshCorrelation.renameLots(before,after);
+  refreshMargin.renameLots(before,after);
   refreshTree.renameLots(before,after);
   refreshReport.renameLots(before,after);
   refreshYield.renameLots(before,after);
@@ -461,9 +562,102 @@ async function saveLotSplit(lot,version,parts){
     for(const name of after)dbMap.lotKeys.add(name);
   }
   // The other page follows when it is opened.
-  for(const page of ['lot','yield','tree','maps','vmin','fbm','correlation','report'])if(page!==s.page)s.shown.delete(page);
+  for(const page of ['lot','yield','tree','maps','vmin','fbm','correlation','margin','report'])if(page!==s.page)s.shown.delete(page);
   await refreshPage[s.page]();
 }
+
+// Names a Lot, or a group of wafers, in the charts of Database only. The Lot ID stays as it is everywhere. Empty takes the label away.
+async function labelLots(labels){
+  if(!labels.size)return;
+  const [catalog]=await Promise.all([api('lot-catalog',{}),loadLotSplits()]);
+  // The same Lot tested with several versions has one label.
+  for(const {realLot,version} of splitLotCards(catalog.lots).filter(card=>labels.has(card.lot))){
+    const parts=structuredClone(splitParts(realLot,version));
+    for(const part of parts)if(labels.has(part.name))part.label=labels.get(part.name);
+    keepLotSplits(await api('lot-split-save',{lot:realLot,version,parts}));
+  }
+}
+// One bar of a chart: a single wafer, or a Lot at one of several stages or versions. Its label changes no other bar.
+// Wafers are kept under the archived Lot, so they keep their label when the Lot is split.
+const lotSections=(()=>{try{return new Map(Object.entries(JSON.parse(pageStore.get('studio.lotSections'))??{}));}catch{return new Map();}})();
+function sectionKey(group,byWafer){
+  const source=group.sources?.[0]??group;
+  return JSON.stringify([byWafer?lotPrefix(source.lot):group.batch?.lot??group.lot,group.version,lotStageLabel(source),byWafer?Number(group.wafer):null]);
+}
+const sectionLot=key=>{const [lot,version,,wafer]=JSON.parse(key);return wafer===null?lot:lotName({lot,version,wafer});};
+const sectionName=key=>{const [,,stage,wafer]=JSON.parse(key);return sectionLot(key)+(wafer===null?' '+stage:lotWafer(wafer));};
+const sectionsOf=lot=>[...lotSections.keys()].filter(key=>sectionLot(key)===lot);
+// Every change of labels can be taken back with Ctrl + Z, the last one first. lots and sections: Maps of the new texts, empty for none.
+const labelSteps=[];
+let labelTurn=Promise.resolve();
+function changeLabels({lots=new Map(),sections=new Map()},undo=false){
+  const run=async()=>{
+    await loadLotSplits();
+    const before={lots:new Map([...lots.keys()].map(lot=>[lot,lotSplits.labels.get(lot)??''])),sections:new Map([...sections.keys()].map(key=>[key,lotSections.get(key)??'']))};
+    await labelLots(new Map([...lots].map(([lot,text])=>[lot,cleanLabel(text)])));
+    for(const [key,text] of sections){
+      if(cleanLabel(text))lotSections.set(key,cleanLabel(text));
+      else lotSections.delete(key);
+    }
+    if(sections.size)pageStore.set('studio.lotSections',JSON.stringify(Object.fromEntries(lotSections)));
+    if(!undo)labelSteps.push(before);
+    layPicker('lot');
+    renderLotResult();
+  };
+  return labelTurn=labelTurn.catch(()=>{}).then(run);
+}
+const cleanLabel=text=>text.replace(/\s+/g,' ').trim();
+addEventListener('keydown',safe(async event=>{
+  if(!(event.ctrlKey||event.metaKey)||event.shiftKey||event.altKey||event.code!=='KeyZ'||s.page!=='lot'||!labelSteps.length)return;
+  // While something is typed, the keys take back the typing.
+  if(event.target.closest?.('input:not([type=checkbox]),textarea,[contenteditable]')||document.querySelector('dialog[open]'))return;
+  event.preventDefault();
+  await changeLabels(labelSteps.pop(),true);
+}));
+// The Lot labels of the charts and legends are typed over in place.
+function openLotLabel(node){
+  document.querySelector('input.lot-label-edit')?.dispatchEvent(new Event('blur'));  // One box at a time.
+  const lot=node.dataset.lotLabel,section=node.dataset.lotSection,usual=section?node.dataset.usual:lot,now=section?lotSections.get(section)??usual:chartLot(lot);
+  const box=node.getBoundingClientRect(),input=el('input',null,'lot-label-edit'),wide=Math.min(280,Math.max(160,box.width));
+  Object.assign(input,{type:'text',value:now,maxLength:24,spellcheck:false,title:'Enter saves the label for the charts of Database, Esc cancels. Empty brings back '+usual+keyNames('. Ctrl + Z takes back the last saved label.')});
+  input.setAttribute('aria-label','Chart label of '+usual);
+  // A wide bar can reach beyond the visible part of its chart.
+  const view=node.closest('.lot-plot-scroll,.vm-box-scroll')?.getBoundingClientRect(),from=Math.max(box.left,view?.left??0,8),to=Math.min(box.right,view?.right??innerWidth,innerWidth-8);
+  Object.assign(input.style,{width:wide+'px',left:Math.max(8,Math.min(innerWidth-wide-8,(from+to-wide)/2))+'px',top:box.top+box.height/2-15+'px'});
+  // Brings back the Lot ID at once.
+  const reset=iconButton(el('button'),'reset','Back to '+usual),place=parseFloat(input.style.left)+wide+6;
+  reset.classList.add('lot-label-reset');
+  reset.hidden=now===usual;
+  Object.assign(reset.style,{left:(place+30>innerWidth-8?place-wide-42:place)+'px',top:input.style.top});
+  reset.onpointerdown=event=>event.preventDefault();  // The box keeps the focus until the click.
+  reset.onclick=()=>{input.value='';void save();};
+  let done=false;
+  // A scrolled page takes the label away from the box: like a click elsewhere, this saves what was typed.
+  const leave=()=>input.blur();
+  const close=()=>{done=true;removeEventListener('scroll',leave,true);removeEventListener('resize',leave);reset.remove();input.remove();};
+  const save=safe(async()=>{
+    if(done)return;
+    const typed=cleanLabel(input.value),label=typed===usual?'':typed;
+    close();
+    if((label||usual)!==now)await changeLabels(section?{sections:new Map([[section,label]])}:{lots:new Map([[lot,label]])});
+  });
+  input.onkeydown=event=>{
+    if(event.isComposing)return;  // Enter also confirms Chinese input.
+    if(event.key==='Enter')void save();
+    if(event.key==='Escape')close();
+  };
+  input.onblur=()=>void save();
+  document.body.append(input,reset);
+  lotTip.hidden=true;
+  input.focus({preventScroll:true});
+  input.select();
+  addEventListener('scroll',leave,true);
+  addEventListener('resize',leave);
+}
+document.addEventListener('click',event=>{
+  const node=event.target.closest?.('[data-lot-label]');
+  if(node)openLotLabel(node);
+});
 
 async function refreshLot(preferred) {
   const revision=++lotState.catalogRequest;
@@ -628,7 +822,7 @@ async function changeLotWafers(){
   const stages=[...new Set(lotState.selectedSources.map(lotStageLabel))].sort(numericOrder);
   // Stages are only a choice when the selected wafers have more than one.
   $('lot-step-label').hidden=stages.length<2;
-  lotOptions($('lot-step'),[['','All stages'],...(stages.length<2?[]:stages.map(stage=>[stage,stage]))],lotState.target?.stage??$('lot-step').value);
+  lotOptions($('lot-step'),[['','All stages'],...(stages.length<2?[]:stages.map(stage=>[stage,stageMenuText(stage)]))],lotState.target?.stage??$('lot-step').value);
   await updateLotSeries();
 }
 
@@ -653,7 +847,7 @@ function matchesReading(kind,entry){
   return kind!=='PIN'||!entry;
 }
 
-// Wafer zones, shared by Wafer Maps and Vmin info. The switch starts off; its settings are kept.
+// Wafer zones, shared by Maps and Vmin info. The switch starts off; its settings are kept.
 const zoneModes={ring:'Center / Middle ring / Edge',quadrant:'Cartesian quadrants (rotatable)',custom:'Custom (A, B, C…)'};
 const zoneShort={ring:['C','M','E'],quadrant:['Q1','Q2','Q3','Q4'],custom:[...'ABCDEFG']};
 const zoneColors=['#2563a8','#2a9d62','#d97a1c','#7b4bb3','#0f8f9c','#b0447a','#6b7480'];
@@ -1241,11 +1435,25 @@ async function updateLotSeries(){
   const count=[...lotState.chosen.values()].filter(wafers=>wafers.size).length;
   const available=row=>new Set(row.sources.map(sourceCardId)).size;
   const versionOf=row=>testVersionLabel(row.sources[0].version),mixed=new Set([...measurements.values()].map(versionOf)).size>1;
+  // A sweep reads several currents or fail bit counts at once. It is offered for the tests that the chosen wafers have.
+  lotState.sweeps=new Map();
+  const swept=[...measurements.values()].filter(row=>['CURRENT','FBC'].includes(row.kind)&&row.entry).sort((a,b)=>a.entry.index-b.entry.index);
+  const sweepRows=[...Map.groupBy(swept,row=>versionOf(row)+'|'+row.kind).values()].flatMap(tests=>{
+    const version=versionOf(tests[0]),{kind}=tests[0];
+    return (kind==='FBC'?failBitSweeps(s.flowSweeps?.[version]??[],tests):currentSweeps(tests)).map((sweep,i)=>{
+      const value='sweep|'+version+'|'+sweep.key,group=(mixed?version+' · ':'')+(sweep.group??'Current sweep'),byTno=new Map(tests.map(row=>[row.tno,row.sources]));
+      const sources=[...new Map(sweep.steps.flatMap(step=>byTno.get(step.tno)).map(source=>[source.id,source])).values()];
+      lotState.sweeps.set(value,{...sweep,kind,value,sources,version});
+      return {value,version,kind,tno:0,at:i-1e3,family:group,group,text:sweep.text,title:sweep.steps.map(step=>'TNO '+step.tno+' · '+step.name).join('\n')};
+    });
+  });
+  const afm=new Map([...measurements.values()].map(versionOf).map(version=>[version,afmSections(s.generalSaved?.[version])]));
   const rows=[...measurements].filter(([,row])=>row.kind!=='FBC by BLK').map(([value,row])=>{
-    const lots=available(row),known=!!row.entry||!flows.has(versionOf(row)),text=[itemMenuText(row.tno,row.entry,row.kind),row.entry?row.warning:'',lots<count?lots+'/'+count+' Lots':''].filter(Boolean).join(' · ');
+    const lots=available(row),known=!!row.entry||!flows.has(versionOf(row)),lead=mixed?versionOf(row)+' · ':'';
+    const place=itemMenuRow(row.tno,row.entry,row.kind,afm.get(versionOf(row)),known),text=[place.text,row.entry?row.warning:'',lots<count?lots+'/'+count+' Lots':''].filter(Boolean).join(' · ');
     return {value,tno:row.tno,kind:row.kind,at:row.entry?.index??1e6,version:versionOf(row),text,
-      group:(mixed?versionOf(row)+' · ':'')+itemMenuGroup(row.group,row.kind,known),title:[text,supplyText(row.entry)].filter(Boolean).join('\n')};
-  }).sort((a,b)=>numericOrder(a.version,b.version)||itemMenuOrder(a,b));
+      family:lead+place.family,group:lead+place.group,title:[text,supplyText(row.entry)].filter(Boolean).join('\n')};
+  }).concat(sweepRows).sort((a,b)=>numericOrder(a.version,b.version)||itemMenuOrder(a,b));
   fillItemMenu($('lot-series'),groupedItems(rows),lotState.target?.series??$('lot-series').value);
   await loadLotDistribution();
 }
@@ -1269,7 +1477,8 @@ async function runLatestLotChart(){
 
 async function loadLotDistribution(){
   const revision=++lotState.request;
-  const chosen=lotState.measurements.get($('lot-series').value);
+  const chosen=lotState.measurements.get($('lot-series').value),sweep=lotState.sweeps.get($('lot-series').value);
+  lotState.sweep=null;
   const blocks=chosen?.kind==='FBC'?lotState.measurements.get(seriesKey(chosen.tno,'FBC by BLK',chosen.sources[0].version)):null;
   const measurement=blocks&&$('lot-blk').value!=='chip'?blocks:chosen;
   lotState.result=null;
@@ -1278,6 +1487,13 @@ async function loadLotDistribution(){
   lotState.queued=null;
   $('lot-pin-label').hidden=measurement?.kind!=='PIN';
   $('lot-blk-label').hidden=!blocks;
+  if(sweep){
+    lotState.target=null;
+    updatingLotChart(true);
+    lotState.queued=()=>loadLotSweep(sweep,revision);
+    lotState.timer=setTimeout(()=>{lotState.timer=null;void runLatestLotChart();},75);
+    return;
+  }
   if(!measurement){
     updatingLotChart(false);
     lotState.target=null;
@@ -1300,14 +1516,14 @@ async function loadLotDistribution(){
   const mixed=new Set(scopes.map(group=>group.version)).size>1;
   const describeScopes=()=>scopes.map(group=>{
     const waferLabel=group.wafers.size===1?group.lot_key+lotWafer([...group.wafers][0]):group.lot_key+' · '+group.wafers.size+' wafers';
-    return [waferLabel,[...group.stages].sort(numericOrder).join('-'),testVersionLabel(group.version)].join(' ');
+    return [waferLabel,stagesText(group.stages),testVersionLabel(group.version)].join(' ');
   }).join(' | ');
   // Every chart and table: ISB VDDIT 0.90V (µA), then TNO110 · 5 wafers WT1 Ver.EA and the three supplies.
   const vddc=measurement.entry&&('vdd' in measurement.entry?measurement.entry.vddc:measurement.entry.voltage);
   const reportTitle=[measurement.entry?.name||'TNO'+tno,pin,kind==='FBC by BLK'&&(blk?'BLK '+blk:'All blocks'),vddc==null?'':Number(vddc).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:12})+'V'].filter(Boolean).join(' ');
   const alike=new Set(scopes.map(group=>JSON.stringify([group.version,[...group.stages].sort(numericOrder)]))).size===1;
   const waferCount=scopes.reduce((sum,group)=>sum+group.wafers.size,0),{stages,version}=scopes[0];
-  const reportScope=alike?waferCount+(waferCount===1?' wafer ':' wafers ')+[...stages].sort(numericOrder).join('-')+' '+testVersionLabel(version):describeScopes();
+  const reportScope=alike?waferCount+(waferCount===1?' wafer ':' wafers ')+stagesText(stages)+' '+testVersionLabel(version):describeScopes();
   const reportLines=['TNO'+tno+' · '+reportScope,[supplyText(measurement.entry),measurement.warning].filter(Boolean).join(' · ')].filter(Boolean);
   updatingLotChart(true);
   lotState.queued=async()=>{
@@ -1328,7 +1544,7 @@ async function loadLotDistribution(){
         group.sources=runs;
         const wt=source?.wt??group.wt;
         const wafer=group.lot+lotWafer(group.wafer);
-        group.run=[wafer,wt==null?'':'WT'+wt,mixed?testVersionLabel(group.version):''].filter(Boolean).join(' · ');
+        group.run=[wafer,wt==null?'':stageText('WT'+wt),mixed?testVersionLabel(group.version):''].filter(Boolean).join(' · ');
         const matches=labels.get(group.run)??[];
         matches.push({group,id:source?.id});
         labels.set(group.run,matches);
@@ -1353,6 +1569,136 @@ async function loadLotDistribution(){
     lotState.timer=null;
     void runLatestLotChart();
   },75);
+}
+
+// The tests of a sweep that are turned off, by sweep. They stay off while the program is open.
+const sweepOff=new Map();
+function sweepItems({value,all,axis}){
+  const off=sweepOff.get(value)??new Set(),row=el('div',null,'picker-row lot-sweep-items'),list=el('div',null,'picker-list');
+  const [every,none]=[['all','Select all items'],['clear','Clear all items']].map(([icon,text])=>iconButton(el('button'),icon,text));
+  const show=()=>{
+    all.forEach((step,i)=>list.children[i].setAttribute('aria-pressed',String(!off.has(step.tno))));
+    markChoice(every,none,all.length-off.size,all.length);
+  };
+  const change=run=>safe(event=>{run(event);sweepOff.set(value,off);show();return loadLotDistribution();});
+  list.append(...all.map(step=>{
+    const pick=el('button',step.name+(axis==='Pattern'?'':' V'),'pick');
+    pick.type='button';
+    pick.dataset.tno=step.tno;
+    pick.title='TNO '+step.tno+' · '+step.entry.name+'. Shift + click keeps only this one.';
+    pick.onclick=change(event=>{
+      if(event.shiftKey){off.clear();for(const other of all)if(other!==step)off.add(other.tno);}
+      else if(!off.delete(step.tno))off.add(step.tno);
+    });
+    return pick;
+  }));
+  every.onclick=change(()=>off.clear());
+  none.onclick=change(()=>{for(const step of all)off.add(step.tno);});
+  row.setAttribute('role','group');
+  row.setAttribute('aria-label','Items of this sweep');
+  row.append(el('b','Items'),every,none,list);
+  show();
+  return row;
+}
+async function loadLotSweep(whole,revision){
+  if(revision!==lotState.request)return;
+  const off=sweepOff.get(whole.value),sweep={...whole,all:whole.steps,steps:whole.steps.filter(step=>!off?.has(step.tno))};
+  try{
+    const [raw]=await Promise.all([!sweep.steps.length?null:api('lot-sweep',{sources:sweep.sources.map(source=>source.id),tnos:sweep.steps.map(step=>step.tno),kind:sweep.kind}),loadBoxOptions()]);
+    if(revision!==lotState.request)return;
+    const name=[sweep.supply,sweep.pattern,sweep.stage].filter(Boolean).join(' '),wafers=new Set(sweep.sources.map(source=>sourceCardId(source)+'/'+source.wafer)).size;
+    lotState.reportTitle=name+(sweep.pattern===undefined?' '+sweep.voltage.toFixed(2)+'V patterns':' sweep');
+    lotState.reportLines=['TNO'+sweep.steps.map(step=>step.tno).join(', ')+' · '+wafers+(wafers===1?' wafer ':' wafers ')+stagesText(sweep.sources.map(lotStageLabel))+' '+sweep.version];
+    lotState.chartScope={lot_scopes:lotScopes(sweep.sources),category:sweep.kind==='FBC'?'FBC':'ISB',item:lotState.reportTitle};
+    lotState.filename=lotState.reportTitle;
+    lotState.sources=sweep.sources;
+    lotState.sweep={...sweep,raw};
+    renderLotResult();
+  }catch(error){
+    if(revision!==lotState.request)return;
+    put('lot-result',el('p',error.message,'card empty'));
+    notice(error.message,'failure');
+  }
+  if(revision===lotState.request)updatingLotChart(false);
+}
+// Every Lot or wafer has one box per test of the sweep, and a line through the medians shows how they change.
+function renderLotSweep(){
+  // The buttons are drawn again with the chart, so the keyboard stays on the one that was used.
+  const used=document.activeElement?.closest('.lot-sweep-items')&&document.activeElement;
+  const items=sweepItems(lotState.sweep),shown=text=>{const card=el('section',null,'card lot-plot');card.append(items,el('p',text,'empty'));put('lot-result',card);};
+  drawLotSweep(items,shown);
+  if(used)[...items.querySelectorAll('button')].find(button=>used.dataset.tno?button.dataset.tno===used.dataset.tno:button.getAttribute('aria-label')===used.getAttribute('aria-label'))?.focus({preventScroll:true});
+}
+function drawLotSweep(items,showText){
+  if(!lotState.sweep.raw){lotState.redraws=[];lotState.markViews=[];return showText('Select an item of this sweep.');}
+  const {raw,steps,axis,sources}=lotState.sweep,byWafer=lotState.by==='wafer',unit=lotUnits[raw.kind]||raw.unit,factor=unitFactors[raw.kind]?.[unit]??1;
+  const places=new Map(steps.map((step,i)=>[step.tno,i])),number=numberFor(unit);
+  const groups=structuredClone(raw[byWafer?'wafer':'lot']).sort((a,b)=>places.get(a.tno)-places.get(b.tno)),lots=shortLots(groups.map(g=>g.lot),typedLots());
+  const stages=byWafer&&new Set(groups.map(g=>g.step)).size>1,batches=[...new Map(groups.map(g=>[g.lot+'|'+g.version,{lot:g.lot,version:g.version}])).values()];
+  for(const g of groups){
+    for(const key of ['min','max','low','high','mean','sd','median','q1','q3','p95'])g[key]*=factor;
+    for(const pair of [...g.markers,...(g.points??[])])scalePair(pair,factor);
+    const step=steps[places.get(g.tno)];
+    g.batch={lot:g.lot,version:g.version};
+    g.sources=sources.filter(source=>lotName(source)===g.lot&&source.version===g.version&&(!byWafer||source.wafer===g.wafer&&source.step===g.step));
+    const part=byWafer?lotWafer(g.wafer)+(stages?' '+stageText(g.wt==null?'STEP '+g.step:'WT'+g.wt):''):'';
+    if(byWafer)g.section=sectionKey(g,true);
+    else if(lotSplits.labels.has(g.lot))g.bar=chartLot(g.lot);
+    g.run=g.lot=byWafer?lots.get(g.lot)+part:g.lot;
+    Object.assign(g,{label:g.lot+' · TNO '+g.tno+' · '+step.entry.name+(axis==='Pattern'?'':' · '+step.name+' V'),caption:step.name,under:axis,oneWafer:byWafer,query:{tno:g.tno,kind:raw.kind,blk:'',pin:''}});
+  }
+  if(!groups.length)return showText('No numeric observations for this selection.');
+  const stats={n:groups.reduce((sum,g)=>sum+g.n,0),min:Math.min(...groups.map(g=>g.min)),max:Math.max(...groups.map(g=>g.max))},middles=groups.map(g=>g.median);
+  // Only where a new line starts: halfway between the lowest and the highest box.
+  stats.median=(Math.min(...middles)+Math.max(...middles))/2;
+  const result={unit,kind:raw.kind,groups,batches:[],stats,trend:true,title:'Sweep box plot',span:lotRange(stats.min,stats.max),tone:g=>lotBatchColor(g.batch,batches),marks:shown=>shown.map(()=>null)};
+  lotState.query={tnos:steps.map(step=>step.tno),kind:raw.kind,blk:'',pin:''};
+  lotState.sweep.view=result;
+  const draw=()=>{const drawn=lotGroupPlot(result);paintMarks(drawn,result);return drawn;};
+  const chart=draw(),card=el('section',null,'card lot-plot'),header=el('div',null,'toolbar'),frame=el('div',null,'lot-plot-wide'),scroll=el('div',null,'lot-plot-scroll');
+  lotState.drawnTall=lotTall();
+  lotState.redraws=[];
+  lotState.markViews=[];
+  chart.dataset.lotContext=lotState.reportLines.join('\n');
+  chart.dataset.lotExport=JSON.stringify({...lotState.chartScope,filename:lotState.filename});
+  const picker=chipPicker(chart,result),pinAxis=()=>{for(const part of chart.querySelectorAll('[data-value-axis],.lot-mark-notes'))part.style.transform='translateX('+scroll.scrollLeft+'px)';};
+  const redraw=()=>{swapChart(chart,draw());picker.clear();pinAxis();};
+  // The medians side by side, and how far the last one is from the first.
+  const rows=[...Map.groupBy(groups,g=>g.lot)].sort(([a],[b])=>numericOrder(a,b)).map(([name,own])=>{
+    const medians=steps.map(step=>own.find(g=>g.tno===step.tno)?.median??null);
+    return [name,...medians];
+  });
+  const heads=[byWafer?'Wafer':'Lot',...steps.map(step=>step.name+(axis==='Pattern'?'':' V'))],table=el('table'),head=table.createTHead().insertRow(),body=table.createTBody();
+  for(const text of heads)head.append(el('th',text));
+  for(const row of rows){const line=body.insertRow();row.forEach((value,i)=>line.append(el('td',i?value==null?'—':number(value):value)));}
+  const values=el('details',null,'table-scroll lot-summary-table');
+  values.open=lotState.medianOpen??false;
+  values.ontoggle=()=>{lotState.medianOpen=values.open;};
+  values.append(el('summary','Median ('+unit+')'),table);
+  const actions=chartExportActions(chart,lotHeading(result)),note=lotState.reportLines.join(' · '),title=lotHeading(result);
+  actions.append(exportButton('Export Excel','Save the data of this chart as Excel tables',async()=>saveTables([
+    {name:'Median',title:title+' · Median',note,decimal:true,heads:1,fixed:1,rows:[heads,...rows]},
+    {name:'Summary',title:title+' · Summary',note,decimal:true,heads:1,fixed:4,rows:[[byWafer?'Wafer':'Lot','TNO','Item',axis,'N','Min','Q1','Median','Q3','P95','Max','Mean','SD','Outliers'],
+      ...groups.toSorted((a,b)=>numericOrder(a.lot,b.lot)).map(g=>[g.lot,g.tno,steps[places.get(g.tno)].entry.name,axis==='Pattern'?g.caption:Number(g.caption),g.n,g.min,g.q1,g.median,g.q3,g.p95,g.max,g.mean,g.sd,g.outliers])]},
+    ...await markTables(result)],
+    {...lotState.chartScope,filename:lotState.filename+' tables'})));
+  header.append(lotBySwitch(),...scaleControls(result),markButton(result),chartSide(medianSwitch(redraw),chartWidthControl(frame,redraw),lotHeightInput(),actions));
+  const heading=el('div',null,'lot-chart-heading'),text=el('div'),wafers=new Set(sources.map(source=>sourceCardId(source)+'/'+source.wafer)).size;
+  text.append(titleEditor(lotTitleKey(result),lotState.reportTitle+' ('+unit+')',renderLotResult),...lotState.reportLines.map(line=>el('p',line,'lot-chart-subtitle')));
+  heading.append(text,el('span',wafers+(wafers===1?' wafer':' wafers'),'lot-count'));
+  scroll.append(chart);
+  scroll.onscroll=pinAxis;
+  bindMarks(chart,result);
+  const lines=markRows(result),listed=el('div',null,'lot-picked lot-mark-list');
+  listed.hidden=true;
+  lotState.markViews.push(()=>{paintMarks(chart,result);pinAxis();});
+  frame.append(scroll,lotHeightGrip());
+  lotState.redraws.push(redraw);
+  const excluded=Object.entries(raw.excluded).map(([reason,count])=>reason+' '+nfmt.format(count));
+  card.append(header,items,heading,lines,frame,listed,picker.panel,values,...(excluded.length?[el('p','Excluded codes · '+excluded.join(' · '),'lot-chart-note')]:[]));
+  put('lot-result',card);
+  showMarks();
+  void openMarkList();
 }
 
 // One tooltip follows the pointer over the wafer columns and chip dots.
@@ -1737,7 +2083,7 @@ function chartWidthControl(frame,redraw){
   return label;
 }
 
-// The height of every chart in Lot Database, set at the lower edge of a chart or typed.
+// The height of every chart in Database, set at the lower edge of a chart or typed.
 function setLotHeight(value){
   const next=value==null?null:Math.min(mostHeight,Math.max(leastHeight,Math.round(value)));
   if(next===lotState.chartHeight)return;
@@ -1798,13 +2144,17 @@ function lotGroupCanvas(result,title){
   const groups=result.groups.map((g,i)=>({g,i})).sort((a,b)=>numericOrder(name(a.g),name(b.g))||a.i-b.i).map(({g})=>g);
   const bars=[];
   groups.forEach((g,i)=>{
-    if(bars.at(-1)?.name!==name(g))bars.push({name:name(g),group:g,from:i,count:0});
+    if(bars.at(-1)?.name!==name(g)){
+      // A bar for a whole Lot has the label of the Lot. Any other one has its own.
+      const usual=g.bar??(result.fixedLots||g.section?name(g):chartLotText(name(g),g.lot)),section=result.fixedLots?null:g.section??(compact?null:sectionKey(g));
+      bars.push({name:name(g),text:lotSections.get(section)??usual,usual,section,group:g,from:i,count:0});
+    }
     bars.at(-1).count++;
   });
   const lots=result.batches;
   const color=bar=>result.tone?result.tone(bar.group,true):lots.length?lotBatchColor(bar.group,lots):lotTone(0);
   const span=result.span??lotLimitedRange(result,result.stats.min,result.stats.max), ticks=result.ticks??lotTicks(span),format=result.format??tickFormat(ticks,span,result.unit);
-  const barLength=bar=>bar.name.length*8+14;
+  const barLength=bar=>bar.text.length*8+14;
   const {min,max,forward}=span, top=46, height=lotTall(), bottom=height-(groups.some(g=>g.under)?48:28);
   const left=Math.max(64,...ticks.map(v=>format(v).length*8+18));
   // The wafers share the chosen chart width and scroll when they need more room.
@@ -1821,8 +2171,9 @@ function lotGroupCanvas(result,title){
   add('line',{x1:left,x2:right,y1:bottom,y2:bottom,class:'chart-axis'});
   for(const bar of bars){
     const at=left+bar.from*column, wide=bar.count*column;
-    add('rect',{x:at+1,y:4,width:wide-2,height:22,rx:5,fill:color(bar)});
-    add('text',{x:at+wide/2,y:20,'text-anchor':'middle',class:'chart-label lot-bar-label'},bar.name);
+    const lot=bar.group.batch?.lot??bar.group.lot,label=result.fixedLots?{}:{'data-lot-label':lot,...(bar.section?{'data-lot-section':bar.section,'data-usual':bar.usual}:{}),'data-tip':(bar.section?sectionName(bar.section):lot)+'\nClick to change '+(bar.section?'only this label':'the label of this Lot')+keyNames(' · Ctrl + Z takes it back')};
+    add('rect',{x:at+1,y:4,width:wide-2,height:22,rx:5,fill:color(bar),...label});
+    add('text',{x:at+wide/2,y:20,'text-anchor':'middle',class:'chart-label lot-bar-label',...label},bar.text);
     if(bar.from)add('line',{x1:at,x2:at,y1:32,y2:height,class:'chart-axis'});
   }
   for(let i=0,from=0;i<groups.length;i++){
@@ -1944,6 +2295,9 @@ function lotGroupPlot(result){
   const word=result.kind==='FBC by BLK'?'BLK':'chip',limit=lotLimit(result);
   const radius=column<30?1.3:column<50?1.6:2, pitch=radius*2.6;
   const medianMark=result.marks?.(graph.groups)??medianMarks(graph.groups,lotItem());
+  // A sweep joins the medians of one Lot or wafer.
+  if(result.trend)for(const bar of graph.bars)if(bar.count>1)graph.add('polyline',{fill:'none',stroke:result.tone(bar.group,true),'stroke-width':1.6,'stroke-opacity':.55,
+    points:graph.groups.slice(bar.from,bar.from+bar.count).map((g,i)=>graph.centerOf(bar.from+i).toFixed(1)+','+graph.levelOf(g.median).toFixed(1)).join(' ')});
   graph.groups.forEach((g,i)=>{
     const mark=medianMark[i];
     const values='Median '+number(g.median)+' '+result.unit+' · Q1 '+number(g.q1)+' · Q3 '+number(g.q3)+
@@ -1967,7 +2321,7 @@ function lotGroupPlot(result){
     const dot=(pair,attrs)=>{
       const [value,count,chip]=pair,node=add('circle',{...attrs,class:'lot-dot','data-tip':chip?.tip??tip(value,count),...(chip?{'data-chip':chip.key}:{})});
       if(chip)node.chip=chip;
-      else node.reading=lotReading(pair,g.sources,true);
+      else node.reading=lotReading(pair,g.sources,g.oneWafer??true,g.query);
     };
     if(dots){
       // Dots keep their true value. Dots at the same height spread sideways.
@@ -2016,7 +2370,7 @@ function lotGroupPlot(result){
   return svg;
 }
 
-// Tables behind the Lot Database charts. Cells keep the full value.
+// Tables behind the Database charts. Cells keep the full value.
 function lotTables(result,curves=result){
   // Lots stay together, then wafers in order.
   const byLot=(a,b)=>numericOrder(a.lot,b.lot)||numericOrder(String(a.version??''),String(b.version??''))||waferRunOrder(a,b);
@@ -2085,31 +2439,58 @@ const lotSetName=result=>{
   const first=result.groups[0];
   return first?lotCardTitle(first.lot,first.version):'All readings';
 };
-// Lots in a wafer legend: FAX000 is X00. Lots that would read the same keep more of their name.
-function shortLots(lots){
-  const every=[...new Set(lots)],usual=lot=>/^[A-Z0-9]{3}\d{3}$/.test(lot),forms=[lot=>usual(lot)?lot[2]+lot.slice(4):lot,lot=>usual(lot)?lot.slice(2):lot];
-  return new Map(every.map(lot=>[lot,(forms.find(form=>every.every(other=>other===lot||form(other)!==form(lot)&&other!==form(lot)))??(own=>own))(lot)]));
+// Lots in a wafer legend: FAX000 is X000. Lots that would read the same keep their name.
+// typed: Lot IDs given by the user, which are shown as they are.
+function shortLots(lots,typed=new Set()){
+  const every=[...new Set(lots)],usual=lot=>!typed.has(lot)&&/^[A-Z0-9]{3}\d{3}$/.test(lot),short=lot=>usual(lot)?lot.slice(2):lot;
+  return new Map(every.map(lot=>[lot,every.every(other=>other===lot||short(other)!==short(lot)&&other!==short(lot))?short(lot):lot]));
 }
-// Wafers of one Lot share its hue, from dark to light.
-function waferTone(tone,at,count){
+const typedLots=()=>new Set([...lotSplits.entries].flatMap(([key,parts])=>parts.map(part=>part.name).filter(name=>name!==JSON.parse(key)[0])));
+// In the Sigma chart the wafers of one Lot share its hue, from dark to light.
+function shadeTone(tone,at,count){
   const [r,g,b]=[1,3,5].map(i=>parseInt(tone.slice(i,i+2),16)/255),high=Math.max(r,g,b),low=Math.min(r,g,b),span=high-low||1;
   const hue=60*(high===r?((g-b)/span+6)%6:high===g?(b-r)/span+2:(r-g)/span+4),part=count>1?at/(count-1):.3;
   return 'hsl('+Math.round(hue-18+36*part)+' '+Math.round(72-14*part)+'% '+Math.round(27+31*part)+'%)';
 }
+// An OKLCH color as hex, with as much of its chroma as a screen can show.
+function vividColor(light,chroma,hue){
+  const turn=hue*Math.PI/180;
+  for(let c=chroma;;c-=.005){
+    const a=c*Math.cos(turn),b=c*Math.sin(turn),l=(light+.3963377774*a+.2158037573*b)**3,m=(light-.1055613458*a-.0638541728*b)**3,n=(light-.0894841775*a-1.291485548*b)**3;
+    const parts=[4.0767416621*l-3.3077115913*m+.2309699292*n,-1.2684380046*l+2.6097574011*m-.3413193965*n,-.0041960863*l-.7034186147*m+1.707614701*n];
+    if(c<=0||parts.every(part=>part>=0&&part<=1))return '#'+parts.map(part=>Math.round(255*(part<=.0031308?12.92*part:1.055*part**(1/2.4)-.055)).toString(16).padStart(2,'0')).join('');
+  }
+}
+// Every wafer has a color of its own, and wafers next to each other are far apart: all hues for one Lot, a part of them for each of several.
+// Red and blue are left out: they mark the worst and the best wafer.
+function waferTone(at,count,lot,lots){
+  const levels=count>16?[.44,.57,.7]:count>8?[.48,.72]:[.6],hues=count>8?Math.ceil(count/levels.length)|1:count,gcd=(a,b)=>b?gcd(b,a%b):a;
+  let stride=Math.max(1,Math.round(hues*.38));
+  while(gcd(stride,hues)>1)stride++;
+  const place=(at*stride%hues+Math.floor(at/hues)/levels.length)/hues;
+  const turn=274*(lot+place*(lots>1?.8:1))/lots;
+  return vividColor(levels[Math.floor(at/hues)],.2,turn<188?47+turn:92+turn);
+}
 // Gaussian, ECDF and Sigma can show one curve per wafer instead of one per Lot.
 const waferModes=['gauss','ecdf','sigma'];
-function waferResult(result){
-  const lots=shortLots(result.groups.map(group=>group.lot)),counts=Map.groupBy(result.groups,group=>group.lot);
+function waferResult(result,mode){
+  const lots=shortLots(result.groups.map(group=>group.lot),typedLots()),counts=Map.groupBy(result.groups,group=>group.lot),order=[...counts.keys()].sort(numericOrder);
   const names=result.groups.map(group=>lots.get(group.lot)+lotWafer(group.wafer));
   const batches=result.wafers.map((set,i)=>{
     const group=result.groups[i],own=counts.get(group.lot),twin=names.indexOf(names[i])!==names.lastIndexOf(names[i]);
     // Another stage, version or run of the same wafer is told apart.
-    return {...set,group,name:group.run,short:names[i]+(twin?' · '+group.run.split(' · ').slice(1).join(' · '):''),histogram:{bins:[]},
-      color:waferTone(lotState.tones.get(group.lot)??lotTone(0),own.indexOf(group),own.length)};
+    const section=sectionKey(group,true),usual=names[i]+(twin?' · '+group.run.split(' · ').slice(1).join(' · '):'');
+    return {...set,group,name:group.run,section,usual,short:lotSections.get(section)??usual,histogram:{bins:[]},
+      color:mode==='sigma'?shadeTone(lotState.tones.get(group.lot)??lotTone(0),own.indexOf(group),own.length):waferTone(own.indexOf(group),own.length,order.indexOf(group.lot),order.length)};
   }).sort((a,b)=>numericOrder(a.lot,b.lot)||a.wafer-b.wafer||numericOrder(a.name,b.name));
+  // The best and the worst wafer stand out, the same ones as in the Box plot.
+  medianMarks(batches.map(set=>set.group),lotItem()).forEach((mark,i)=>{if(mark)Object.assign(batches[i],{mark,color:betterColors[mark],short:batches[i].short+(mark==='better'?' · Best':' · Worst')});});
   return {...result,batches,byWafer:true};
 }
-const shownResult=(result,mode)=>lotState.by==='wafer'&&waferModes.includes(mode)?waferResult(result):result;
+const medianNote=set=>set.mark?' · '+(set.mark==='better'?'Best':'Worst')+' median':'';
+// The best and the worst wafer are drawn last, on top of the others.
+const drawOrder=sets=>[...sets.entries()].sort(([,a],[,b])=>Boolean(a.mark)-Boolean(b.mark));
+const shownResult=(result,mode)=>lotState.by==='wafer'&&waferModes.includes(mode)?waferResult(result,mode):result;
 // The group of one curve. Without By wafer everything stays in the chart itself.
 const seriesGroup=(graph,result,at)=>result.byWafer?graph.add('g',{class:'lot-series','data-series':at}):undefined;
 const more=result=>result.byWafer?{class:'lot-more',visibility:'hidden'}:{};
@@ -2172,12 +2553,12 @@ function lotHistogram(all,gaussian=false){
     const centers=histogram.bins.map(bin=>graph.x(bin.x));
     for(let i=1;i<centers.length;i++)exactWidth=Math.min(exactWidth,(centers[i]-centers[i-1])*.84);
   }
-  if(result.byWafer)sets.forEach((set,index)=>{
+  if(result.byWafer)drawOrder(sets).forEach(([index,set])=>{
     const {curve}=datasets[index].histogram;
     if(!curve.length)return;
     const place=seriesGroup(graph,result,index),points=curve.map(([value,count])=>graph.x(value).toFixed(1)+','+y(count).toFixed(1)).join(' '),number=numberFor(result.unit);
-    graph.add('polyline',{points,class:'lot-curve',fill:'none',stroke:set.color,'stroke-width':1.8,'aria-label':'Normal fit · '+set.name},null,place);
-    graph.add('polyline',{points,fill:'none',stroke:'transparent','stroke-width':11,'pointer-events':'stroke','data-tip':set.name+'\nn='+nfmt.format(set.n)+' · Mean '+number(set.mean)+' '+result.unit+' · SD '+number(set.sd)+
+    graph.add('polyline',{points,class:'lot-curve',fill:'none',stroke:set.color,'stroke-width':set.mark?3:1.6,'aria-label':'Normal fit · '+set.name},null,place);
+    graph.add('polyline',{points,fill:'none',stroke:'transparent','stroke-width':11,'pointer-events':'stroke','data-tip':set.name+medianNote(set)+'\nn='+nfmt.format(set.n)+' · Mean '+number(set.mean)+' '+result.unit+' · SD '+number(set.sd)+
       '\nInside ±'+limit+'σ '+sharePercent(insideSigma(set).share)},null,place);
   });
   else datasets.forEach((set,index)=>{
@@ -2292,12 +2673,12 @@ function ecdfReader(graph,y,sets,limit,number,unit,byWafer=false){
 function lotEcdf(result){
   const graph=lotCanvas('Empirical cumulative distribution',lotTall(),result.unit,lotLimitedRange(result,result.stats.min,result.stats.max)),limit=lotLimit(result);
   const y=lotY(graph,100,'Cumulative',value=>value+'%');
-  for(const [index,batch] of lotSets(result).entries()){
+  for(const [index,batch] of drawOrder(lotSets(result))){
     const place=seriesGroup(graph,result,index);
     let path='M '+graph.left+' '+graph.bottom;
     for(const [value,probability] of batch.ecdf)if(value<=limit)path+=' H '+graph.x(value)+' V '+y(probability*100);
     path+=' H '+graph.right;
-    graph.add('path',{d:path,fill:'none',stroke:batch.color,'stroke-width':result.byWafer?1.6:2,class:'lot-curve',
+    graph.add('path',{d:path,fill:'none',stroke:batch.color,'stroke-width':batch.mark?3:result.byWafer?1.5:2,class:'lot-curve',
       'aria-label':result.batches.length?batch.name:'ECDF'},null,place);
   }
   // The chosen percentage and the value of every curve there. The legend repeats the values.
@@ -2310,7 +2691,7 @@ function lotEcdf(result){
     if(value>limit)continue;
     // Of many wafers the lowest and the highest are named. The others show when they are pointed at.
     const named=!result.byWafer||set===ranked[0]||set===ranked.at(-1),place=result.byWafer?graph.svg.querySelector('[data-series="'+sets.indexOf(set)+'"]'):undefined,look=named?{}:more(result);
-    const at=graph.x(value),text=(sets.length>1?(result.byWafer?set.short:set.lot&&new Set(sets.map(other=>other.lot)).size===sets.length?set.lot:set.name)+'  ':'')+number(value),wide=text.length*7.6+8,flip=at+wide>right,from=flip?at-wide:at;
+    const at=graph.x(value),text=(sets.length>1?(result.byWafer?set.short:set.lot&&new Set(sets.map(other=>other.lot)).size===sets.length?chartLot(set.lot):chartLotText(set.name,set.lot))+'  ':'')+number(value),wide=text.length*7.6+8,flip=at+wide>right,from=flip?at-wide:at;
     // Values close together stand one above the other.
     let row=named?rows.findIndex(end=>from>=end):2;
     if(row<0)row=rows.push(0)-1;
@@ -2342,9 +2723,9 @@ function lotSigma(result){
     add('line',{x1:left,y1:y(sigma),x2:right,y2:y(sigma),class:sigma?'chart-grid':'chart-axis'});
     add('text',{x:left-12,y:y(sigma)+4,'text-anchor':'end',class:'chart-label'},sigmaText(sigma));
   }
-  for(const [index,set] of sets.entries()){
+  for(const [index,set] of drawOrder(sets)){
     const place=seriesGroup(graph,result,index);
-    const {color}=set,name=batches.length?set.name+'\n':'';
+    const {color}=set,name=batches.length?set.name+medianNote(set)+'\n':'';
     const a=span.forward(set.q1),b=span.forward(set.q3),slope=(b-a)/(2*.67449);
     if(slope>0){
       // Cut the reference line at the edges of the plot.
@@ -2353,11 +2734,11 @@ function lotSigma(result){
       const px=sigma=>left+(at(sigma)-span.min)/(span.max-span.min)*(right-left);
       add('line',{x1:px(from),y1:y(from),x2:px(to),y2:y(to),stroke:color,'stroke-width':1.4,'stroke-opacity':.55,'stroke-dasharray':'6 4',...more(result)},null,place);
     }
-    if(result.byWafer)add('polyline',{points:set.shown.map(([value,sigma])=>x(value).toFixed(1)+','+y(sigma).toFixed(1)).join(' '),class:'lot-curve',fill:'none',stroke:color,'stroke-width':1.5,'aria-label':set.name},null,place);
+    if(result.byWafer)add('polyline',{points:set.shown.map(([value,sigma])=>x(value).toFixed(1)+','+y(sigma).toFixed(1)).join(' '),class:'lot-curve',fill:'none',stroke:color,'stroke-width':set.mark?2.8:1.5,'aria-label':set.name},null,place);
     const sources=result.byWafer?set.group.sources:batches.length?lotState.sources.filter(source=>lotName(source)===set.lot&&source.version===set.version):lotState.sources;
     for(const pair of set.shown){
       const [value,sigma,count]=pair;
-      add('circle',{cx:x(value).toFixed(1),cy:y(sigma).toFixed(1),r:result.byWafer?1.9:2.3,fill:color,'fill-opacity':.75,class:'lot-dot',
+      add('circle',{cx:x(value).toFixed(1),cy:y(sigma).toFixed(1),r:set.mark?2.6:result.byWafer?1.9:2.3,fill:color,'fill-opacity':.75,class:'lot-dot',
         'data-tip':name+number(value)+' '+result.unit+' · '+sigmaText(Number(sigma.toFixed(2)))+' · '+nfmt.format(count)+(count===1?' reading':' readings')},null,place).reading=lotReading(pair,sources,!!result.byWafer);
     }
   }
@@ -2546,8 +2927,18 @@ function saveMarks(marks){
   pageStore.set('studio.lotMarks',JSON.stringify(lotMarks));
 }
 const markValue=(mark,result)=>Number((mark.v*unitFactor(result)).toPrecision(12));
-const readingWord=(result,count)=>(result.kind==='FBC by BLK'?'BLK':'chip')+(count===1?'':'s');
-const markQuery=(mark,side,limit)=>api('lot-readings',{...lotState.query,value:mark.v,side,limit,sources:lotState.sources.map(source=>source.id)});
+const readingWord=(result,count)=>(result.trend?'reading':result.kind==='FBC by BLK'?'BLK':'chip')+(count===1?'':'s');
+// Readings on one side of a line. A sweep asks for each of its tests: parts holds them apart, and its places end with the test.
+async function markQuery(mark,side,limit){
+  const {tnos,...query}=lotState.query,sources=lotState.sources.map(source=>source.id),ask=tno=>api('lot-readings',{...query,...(tno==null?{}:{tno}),value:mark.v,side,limit,sources});
+  if(!tnos){const found=await ask();return {...found,parts:[found]};}
+  const parts=await Promise.all(tnos.map(ask)),wafers={};
+  for(const part of parts)for(const [id,count] of Object.entries(part.wafers))wafers[id]=(wafers[id]??0)+count;
+  return {total:parts.reduce((sum,part)=>sum+part.total,0),wafers,parts,places:parts.flatMap(({places},i)=>places.map(place=>[...place,i])).slice(0,limit)};
+}
+// The columns that name a test in the lists of a sweep.
+const sweepStepName=step=>step.name+(lotState.sweep.axis==='Pattern'?'':' V');
+const markTests=()=>lotState.sweep?{heads:['TNO',lotState.sweep.axis],cells:at=>{const step=lotState.sweep.steps[at];return [step.tno,step.name];}}:{heads:[],cells:()=>[]};
 // [above, at or below]. Wafers with many readings are counted by the database, and null means not yet.
 function markSplit(mark,result){
   if(result.groups.every(group=>group.points)){
@@ -2563,6 +2954,7 @@ function markSplit(mark,result){
   const above=markedCounts.get(key);
   return above==null?null:[above,result.stats.n-above];
 }
+const markedResult=()=>lotState.sweep?lotState.sweep.view:displayDistribution(lotState.result);
 const showMarks=()=>{for(const show of lotState.markViews??[])show();};
 function setMark(at,change,save=true){
   const marks=marksOf().map((mark,i)=>i===at?{...mark,...change}:mark);
@@ -2588,6 +2980,7 @@ function markObstacles(svg){
   return svg.markObstacles=found;
 }
 const markPen=document.createElement('canvas').getContext('2d');
+markPen.font='600 12px sans-serif';
 // The lines of a chart. A note stands beside its line, inside the plot, where it covers the least data and no other note.
 function paintMarks(svg,result){
   svg.querySelector('.lot-marks')?.remove();
@@ -2602,9 +2995,11 @@ function paintMarks(svg,result){
     layer.append(exportSvgNode('line',{...ends,stroke:markColors[i],'stroke-width':2}),
       exportSvgNode('line',{...ends,stroke:'transparent','stroke-width':10,'data-mark':i,style:'cursor:'+(axis.across?'ns-resize':'ew-resize')}));
     const split=markSplit(mark,result),text=[mark.t,number(value)+' '+result.unit,split&&'▲ '+nfmt.format(split[0])+'  ▼ '+nfmt.format(split[1])].filter(Boolean).join(' · ');
-    const label=svg.isConnected&&svg.querySelector('.chart-label');
-    markPen.font=label?getComputedStyle(label).font:'600 12px sans-serif';
-    const wide=Math.ceil(markPen.measureText(text).width)+16,tall=20;
+    // Before the chart is on the page its text has no length yet. It is painted again once it is.
+    const probe=exportSvgNode('text',{class:'chart-label'},text);
+    layer.append(probe);
+    const wide=Math.ceil(svg.isConnected&&probe.getComputedTextLength()||markPen.measureText(text).width)+16,tall=20;
+    probe.remove();
     // Notes stay in view while a wide chart scrolls sideways, so they are placed in the visible part.
     const room=Math.min(svg.viewBox.baseVal.width,axis.across&&svg.parentElement?.clientWidth||Infinity)-4;
     const free=box=>box.x>=(axis.across?axis.from:50)&&box.x+wide<=room&&!taken.some(other=>box.x<other.x+other.wide+4&&other.x<box.x+wide+4&&box.y<other.y+tall+2&&other.y<box.y+tall+2);
@@ -2724,7 +3119,7 @@ async function openMarkList(){
   if(!panel)return;
   const token=lotState.markToken=(lotState.markToken??0)+1;
   if(!mark){panel.hidden=true;panel.replaceChildren();return;}
-  const result=displayDistribution(lotState.result),number=numberFor(result.unit),factor=unitFactor(result);
+  const result=markedResult(),number=numberFor(result.unit),factor=unitFactor(result),tests=markTests();
   let found;
   try{found=await markQuery(mark,chosen.side,500);}
   catch(error){notice(error.message,'warning');return;}
@@ -2742,29 +3137,32 @@ async function openMarkList(){
   close.onclick=()=>{lotState.markList=null;void openMarkList();showMarks();};
   bar.append(el('strong',(mark.t?mark.t+' · ':'')+number(markValue(mark,result))+' '+result.unit),sides,
     el('span',nfmt.format(total)+' '+readingWord(result,total)+' on '+nfmt.format(on)+(on===1?' wafer':' wafers')+(total>places.length?' · first '+places.length+' listed':'')),close);
+  // How many of them each test of a sweep has.
+  const shares=lotState.sweep&&el('p',found.parts.map((part,i)=>sweepStepName(lotState.sweep.steps[i])+': '+nfmt.format(part.total)).join(' · '),'lot-chart-note');
   const table=el('table'),head=table.createTHead().insertRow(),body=table.createTBody(),scroll=el('div',null,'table-scroll lot-summary-table');
-  for(const name of ['Lot','Wafer','WT','X','Y',...(blocks?['BLK']:[]),'Value ('+result.unit+')'])head.append(el('th',name));
-  for(const [id,x,y,blk,value] of places){
+  for(const name of ['Lot','Wafer','WT',...tests.heads,'X','Y',...(blocks?['BLK']:[]),'Value ('+result.unit+')'])head.append(el('th',name));
+  for(const [id,x,y,blk,value,at] of places){
     const source=byId.get(id),line=body.insertRow();
-    for(const text of [lotName(source),lotWafer(source.wafer),lotStageLabel(source),x,y,...(blocks?[blk]:[]),number(value*factor)])line.append(el('td',String(text)));
+    for(const text of [lotName(source),lotWafer(source.wafer),lotStageLabel(source),...tests.cells(at),x,y,...(blocks?[blk]:[]),number(value*factor)])line.append(el('td',String(text)));
   }
   scroll.append(table);
-  panel.replaceChildren(bar,...(total?[scroll]:[]));
+  panel.replaceChildren(bar,...(shares?[shares]:[]),...(total?[scroll]:[]));
   panel.hidden=false;
 }
 // Excel: the counts of every wafer, then the chips on both sides of each line.
 async function markTables(result){
-  const marks=marksOf(),byId=new Map(lotState.sources.map(source=>[source.id,source])),blocks=result.kind==='FBC by BLK',factor=unitFactor(result),most=20000;
+  const marks=marksOf(),byId=new Map(lotState.sources.map(source=>[source.id,source])),blocks=result.kind==='FBC by BLK',factor=unitFactor(result),most=20000,tests=markTests(),word=blocks?'BLKs':result.trend?'Readings':'Chips';
   if(!marks.length)return [];
   const title=lotHeading(result),name=mark=>(mark.t?mark.t+' · ':'')+numberFor(result.unit)(markValue(mark,result))+' '+result.unit;
   const found=await Promise.all(marks.map(mark=>Promise.all(['above','below'].map(side=>markQuery(mark,side,most)))));
   const who=source=>[lotName(source),lotWafer(source.wafer),lotStageLabel(source)],sources=[...lotState.sources].sort((a,b)=>numericOrder(lotName(a),lotName(b))||waferRunOrder(a,b));
-  return [{name:'Mark lines',title:title+' · '+(blocks?'BLKs':'Chips')+' on both sides of each line',decimal:false,heads:1,
-    rows:[['Lot','Wafer','WT / Stage',...marks.flatMap(mark=>['Above '+name(mark),'At or below '+name(mark)])],...sources.map(source=>[...who(source),...found.flatMap(sides=>sides.map(({wafers})=>wafers[source.id]??0))])]},
+  return [{name:'Mark lines',title:title+' · '+word+' on both sides of each line',decimal:false,heads:1,
+    rows:[['Lot','Wafer','WT / Stage',...tests.heads,...marks.flatMap(mark=>['Above '+name(mark),'At or below '+name(mark)])],...sources.flatMap(source=>found[0][0].parts.map((_,at)=>[...who(source),...tests.cells(at),...found.flatMap(sides=>
+      sides.map(({parts})=>parts[at].wafers[source.id]??0))]))]},
     ...marks.map((mark,i)=>({name:'Line '+(i+1),title:title+' · '+name(mark),decimal:result.unit!=='V',heads:1,
       note:found[i].some(({total,places})=>total>places.length)?'The first '+nfmt.format(most)+' of each side.':'',
-      rows:[['Side','Lot','Wafer','WT / Stage','X','Y',...(blocks?['BLK']:[]),'Value ('+result.unit+')'],
-        ...found[i].flatMap(({places},side)=>places.map(([id,x,y,blk,value])=>[side?'At or below':'Above',...who(byId.get(id)),x,y,...(blocks?[blk]:[]),value*factor]))]}))];
+      rows:[['Side','Lot','Wafer','WT / Stage',...tests.heads,'X','Y',...(blocks?['BLK']:[]),'Value ('+result.unit+')'],
+        ...found[i].flatMap(({places},side)=>places.map(([id,x,y,blk,value,at])=>[side?'At or below':'Above',...who(byId.get(id)),...tests.cells(at),x,y,...(blocks?[blk]:[]),value*factor]))]}))];
 }
 function lotBySwitch(){
   const chips=el('div',null,'chips lot-by');
@@ -2781,6 +3179,12 @@ function lotBySwitch(){
     chips.append(button);
   }
   return chips;
+}
+// How the chart looks and is saved stands at the right of the toolbar, what it shows at the left.
+function chartSide(...parts){
+  const side=el('div',null,'chart-side');
+  side.append(...parts);
+  return side;
 }
 function legendSwitch(){
   const label=el('label',null,'median-switch'),input=el('input');
@@ -2841,12 +3245,18 @@ function lotChartCard(whole,pane='chart'){
   const makeLegend=()=>{
     if(grouped){
       const groups=result.groups,lots=new Set(groups.map(g=>g.lot)).size>1,runs=new Set(groups.map(g=>g.run.split(' · ').slice(1).join(' · '))).size>1;
-      const names=groups.map(g=>(runs?g.run:(lots?g.lot+' ':'')+lotWafer(g.wafer)));
+      const names=groups.map(g=>(runs?chartLotText(g.run,g.lot):(lots?chartLot(g.lot)+' ':'')+lotWafer(g.wafer)));
       return markLegend(medianMarks(groups,lotItem()),names,groups,value=>numberFor(result.unit)(value)+' '+result.unit,lotItem());
     }
     const sets=reachSets(result);
-    if(result.byWafer)return chartLegend(sets.map(set=>set.short),sets.map(set=>set.color));
-    return chartLegend(sets.map(set=>set.name+' · n='+nfmt.format(set.n)+(mode==='ecdf'?' · '+lotState.reach+'% ≤ '+numberFor(result.unit)(reachedAt(set,lotState.reach)[0])+' '+result.unit:'')+(gaussian?' · inside ±'+lotState.sigma+'σ '+sharePercent(insideSigma(set).share):'')),sets.map(set=>set.color));
+    // One Lot alone has no batch of its own.
+    const only=new Set(result.groups.map(group=>group.lot)),lotOf=set=>set.group?.lot??set.lot??(only.size===1?[...only][0]:'');
+    const editable=drawn=>{
+      [...drawn.children].forEach((item,i)=>{const lot=lotOf(sets[i]);if(!lot)return;const {section,usual}=sets[i];item.dataset.lotLabel=lot;if(section)Object.assign(item.dataset,{lotSection:section,usual});item.title=(section?sectionName(section):lot)+' · Click to change '+(section?'only this label':'the label of this Lot')+keyNames(' · Ctrl + Z takes it back');});
+      return drawn;
+    };
+    if(result.byWafer)return editable(chartLegend(sets.map(set=>set.short),sets.map(set=>set.color)));
+    return editable(chartLegend(sets.map(set=>chartLotText(set.name,lotOf(set))+' · n='+nfmt.format(set.n)+(mode==='ecdf'?' · '+lotState.reach+'% ≤ '+numberFor(result.unit)(reachedAt(set,lotState.reach)[0])+' '+result.unit:'')+(gaussian?' · inside ±'+lotState.sigma+'σ '+sharePercent(insideSigma(set).share):'')),sets.map(set=>set.color)));
   };
   const legend=makeLegend();
   const actions=chartExportActions(chart,heading,()=>legend.hidden?null:legend);
@@ -2860,7 +3270,8 @@ function lotChartCard(whole,pane='chart'){
     close.onclick=()=>closeLotPane(pane);
     actions.append(close);
   }
-  header.append(actions);
+  const side=chartSide(actions);
+  header.append(side);
   const scroll=el('div',null,'lot-plot-scroll');
   scroll.append(chart);
   const picker=chipPicker(chart,result);
@@ -2902,7 +3313,7 @@ function lotChartCard(whole,pane='chart'){
     writeNotes();
     table?.replaceChildren(table.firstChild,gaussianTable(result));
     if(gaussian)legend.replaceChildren(...makeLegend().childNodes);
-  }),actions);
+  }),side);
   const frame=el('div',null,'lot-plot-wide');
   frame.append(scroll);
   // Keep the value axis in view while many wafers scroll sideways.
@@ -2912,19 +3323,21 @@ function lotChartCard(whole,pane='chart'){
   scroll.onscroll=pinAxis;
   if(grouped){
     const redraw=()=>{swapChart(chart,draw());picker.clear();pinAxis();legend.replaceChildren(...makeLegend().childNodes);};
-    for(const control of [betterSwitch(lotItem(),redraw),medianSwitch(redraw)])header.insertBefore(control,actions);
+    header.insertBefore(betterSwitch(lotItem(),redraw),side);
+    side.insertBefore(medianSwitch(redraw),actions);
   }
   // Both charts use the same Sigma range.
   if(lotState.side&&sigmaChart)header.addEventListener('change',event=>{
     if(event.target.type==='range'&&['gauss','sigma'].includes(lotState[pane==='side'?'chart':'side']))renderLotResult();
   });
-  if(!lotState.side)header.insertBefore(limitControl(result),actions);
-  if(!lotState.side)header.insertBefore(chartWidthControl(frame,()=>{swapChart(chart,draw());picker.clear();pinAxis();}),actions);
-  if(mode==='ecdf')header.insertBefore(lotReachControl(),actions);
+  if(!lotState.side)header.insertBefore(limitControl(result),side);
+  if(!lotState.side)side.insertBefore(chartWidthControl(frame,()=>{swapChart(chart,draw());picker.clear();pinAxis();}),actions);
+  if(mode==='ecdf')header.insertBefore(lotReachControl(),side);
   if(!grouped){
     legend.hidden=!lotState.legend;
-    if(waferModes.includes(mode))header.insertBefore(lotBySwitch(),actions);
-    header.insertBefore(legendSwitch(),actions);
+    if(waferModes.includes(mode))header.insertBefore(lotBySwitch(),side);
+    if(result.byWafer)header.insertBefore(betterSwitch(lotItem(),renderLotResult),side);
+    side.prepend(legendSwitch());
   }
   if(result.byWafer){
     // The curve under the pointer, or of the pointed name, stands out.
@@ -2934,8 +3347,8 @@ function lotChartCard(whole,pane='chart'){
     legend.addEventListener('pointerleave',()=>focusSeries(chart,null));
   }
   lotState.redraws.push(()=>{swapChart(chart,draw());picker.clear();pinAxis();if(mode==='ecdf')legend.replaceChildren(...makeLegend().childNodes);});
-  if(!lotState.side)header.insertBefore(lotHeightInput(),actions);
-  if(!lotState.side)header.insertBefore(markButton(result),actions);
+  if(!lotState.side)side.insertBefore(lotHeightInput(),actions);
+  if(!lotState.side)header.insertBefore(markButton(result),side);
   frame.append(lotHeightGrip());
   const listed=el('div',null,'lot-picked lot-mark-list');
   listed.hidden=true;
@@ -2947,7 +3360,7 @@ const unitFactors={CURRENT:{'µA':1,nA:1000,mA:.001,A:.000001},PIN:{mV:1,V:.001,
 const lotUnits={};
 // The stored value stays with the pair, because chips are looked up by it.
 function scalePair(pair,factor){pair.stored=pair[0];pair[0]*=factor;}
-const lotReading=(pair,sources,oneWafer=false)=>({value:pair.stored??pair[0],shown:pair[0],sources,oneWafer,query:lotState.query});
+const lotReading=(pair,sources,oneWafer=false,query=lotState.query)=>({value:pair.stored??pair[0],shown:pair[0],sources,oneWafer,query});
 function displayDistribution(raw){
   const unit=lotUnits[raw.kind]||raw.unit;
   if(unit===raw.unit||!raw.stats)return raw;
@@ -2966,6 +3379,7 @@ function displayDistribution(raw){
 }
 
 function renderLotResult(){
+  if(lotState.sweep){renderLotSweep();return;}
   const result=lotState.result&&displayDistribution(lotState.result);
   if(!result)return;
   const excluded=Object.entries(result.excluded).map(([reason,count])=>reason+' '+nfmt.format(count));
@@ -2979,7 +3393,7 @@ function renderLotResult(){
   lotState.markViews=[];
   if(lotState.side){
     const shared=el('div',null,'card toolbar lot-shared');
-    shared.append(el('b','Both charts'),...scaleControls(result),limitControl(result),lotHeightInput(),markButton(result));
+    shared.append(el('b','Both charts'),...scaleControls(result),limitControl(result),markButton(result),chartSide(lotHeightInput()));
     charts=[shared,markRows(result),lotSplitView(result)];
   }else charts=[lotChartCard(result)];
   put('lot-result',...charts,...(note?[note]:[]));
@@ -3047,7 +3461,7 @@ async function loadDbMap(level){
   }
   if(!dbMap.lots.length){
     paintPicker('maps',[]);
-    return empty('Import Raw Data into Lot Database to view measurements.');
+    return empty('Import Raw Data into the Database to view measurements.');
   }
   const version=mapVersion();
   if(['catalog','version','lots'].includes(level)){
@@ -3065,7 +3479,7 @@ async function loadDbMap(level){
       dbMap.series=detail.series;
     }
     const stages=[...new Set(dbMap.sources.map(lotStageLabel))].sort();
-    lotOptions($('db-stage'),stages.map(v=>[v,v]),$('db-stage').value);
+    lotOptions($('db-stage'),stages.map(v=>[v,stageMenuText(v)]),$('db-stage').value);
     $('db-stage').parentElement.hidden=stages.length<2;
   }
   const runs=mapRuns();
@@ -3073,7 +3487,7 @@ async function loadDbMap(level){
   const missing=new Set();
   if(level!=='item'){
     const flow=s.generalSaved?.[testVersionLabel(version)];
-    const items=new Map((flow?.rows||[]).map((r,index)=>[Number(r.tno),{...r,index}])),catOf=testCats(flow);
+    const items=new Map((flow?.rows||[]).map((r,index)=>[Number(r.tno),{...r,index}])),catOf=testCats(flow),afm=afmSections(flow);
     const ids=new Set(runs.map(r=>r.id)),rows=new Map();
     const currents=new Set(dbMap.series.filter(r=>r.kind==='CURRENT').map(r=>r.source+'/'+r.tno));
     for(const row of dbMap.series){
@@ -3088,10 +3502,10 @@ async function loadDbMap(level){
     // Keep the chosen measurement while no Lot is selected.
     if(runs.length)fillItemMenu($('db-item'),groupedItems([...rows].map(([value,label])=>{
       // Titles name the kind only when one TNO has both readings.
-      const [tno,kind]=JSON.parse(value),entry=items.get(tno),text=itemMenuText(tno,entry,kind);
+      const [tno,kind]=JSON.parse(value),entry=items.get(tno),place=itemMenuRow(tno,entry,kind,afm,!!entry||!items.size),text=place.text;
       const both=Object.keys(mapKinds).every(k=>rows.has(JSON.stringify([tno,k])));
-      return {value,tno,kind,text,at:entry?.index??1e6,name:both?label+'  '+mapKinds[kind]:label,
-        group:itemMenuGroup(itemInfo(entry).group,kind,!!entry||!items.size),title:[text,supplyText(entry)].filter(Boolean).join('\n')};
+      return {...place,value,tno,kind,at:entry?.index??1e6,name:both?label+'  '+mapKinds[kind]:label,
+        title:[text,supplyText(entry)].filter(Boolean).join('\n')};
     }).filter(row=>inItemIndex($('db-index').value,row.kind,catOf(row.tno,row.kind))).sort(itemMenuOrder)),$('db-item').value);
     $('db-item').disabled=!runs.length;
   }
@@ -3156,7 +3570,7 @@ async function compareMaps(version,tno,kind,rev){
   const entry=flow?.rows?.find(row=>Number(row.tno)===tno);
   // The item and its voltage become the title of exports: ISB VDDC 0.9/0.9/0.9 V.
   const item=$('db-item').selectedOptions[0].dataset.name.replace(/\s+/g,' ').trim(),heading=item.replace(/^TNO\d+ /,'');
-  const label=[testVersionLabel(version),$('db-stage').value,heading===item?'':'TNO'+tno,mapKinds[kind]].filter(Boolean).join(' · ');
+  const label=[testVersionLabel(version),stageText($('db-stage').value),heading===item?'':'TNO'+tno,mapKinds[kind]].filter(Boolean).join(' · ');
   const selected=mapRuns().filter(r=>dbMap.selected.has(r.id));
   const available=new Set(dbMap.series.filter(r=>r.kind===kind&&r.tno===tno).map(r=>r.source));
   const results=[];
@@ -3575,7 +3989,7 @@ function drawDbMap(view=dbMap){
     const run=repeated?' · Run '+source.id:'',wafer=lotWafer(source.wafer),lot=lotName(source);
     const card=el('article',null,'card wm-tile'),head=el('div',null,'wm-tile-head');
     const title=el('div');
-    title.append(el('strong',lot+' '+wafer),el('span',lotStageLabel(source)+run));
+    title.append(el('strong',lot+' '+wafer),el('span',stageText(lotStageLabel(source))+run));
     const grip=mapGrip(lot+' '+wafer,results.length);
     head.append(title,grip);card.append(head);grid.append(card);
     makePinnable(grid,card,grip,own,source.id);
@@ -3701,7 +4115,7 @@ const mapResize=new ResizeObserver(([entry])=>{
 });
 for(const id of ['db-view','an-view'])mapResize.observe($(id));
 
-// Analysis uses the scale, color and value settings of Wafer Maps, with the unit it was started with.
+// Analysis uses the scale, color and value settings of Maps, with the unit it was started with.
 function drawMapPages(){
   drawDbMap();
   if(analysisState.result&&analysisState.query.page==='maps')drawDbMap(analysisState);

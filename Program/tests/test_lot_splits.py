@@ -29,6 +29,16 @@ class LotSplitsTest(unittest.TestCase):
         self.save([("Pilot", [])])
         self.assertEqual(lot_splits.namer(self.folder.name)("FAX001", "EA", 9), "Pilot")
 
+    def test_label_leaves_the_lot_id(self):
+        def label(text, lot="FAX001"):
+            return lot_splits.save(self.folder.name, lot, "EA", [{"name": lot, "wafers": [], "label": text}], LOTS)
+        self.assertEqual(label("  Seal  6nm ")[0]["parts"], [{"name": "FAX001", "wafers": [], "label": "Seal 6nm"}])
+        self.assertEqual(lot_splits.namer(self.folder.name)("FAX001", "EA", 9), "FAX001")
+        for text, lot in (("seal 6NM", "FAX002"), ("FAX001", "FAX002"), ("FAX002", "FAX001"), ("x" * 25, "FAX001")):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                label(text, lot)
+        self.assertEqual(label(""), [])
+
     def test_rejects_mistakes_and_keeps_the_file(self):
         self.save([("A", []), ("B", [1])])
         before = lot_splits.load(self.folder.name)

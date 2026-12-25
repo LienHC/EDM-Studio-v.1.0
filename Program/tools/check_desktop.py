@@ -162,7 +162,11 @@ def check_mac():
     if page(f"return !!{field}"):
         page("globalThis.keysSeen=[];for(const type of ['keydown','copy','paste'])addEventListener(type,e=>keysSeen.push(type+(e.key??'')),true);"
              f"{field}.focus({{preventScroll:true}})")
-        for key, code in (("z", 6), ("c", 8), ("v", 9)):
+        for _ in range(5):  # The first key can be lost while the window comes to the front.
+            press("c", 8)
+            if page("return keysSeen.includes('keydownc')"):
+                break
+        for key, code in (("v", 9), ("z", 6)):
             press(key, code)
         seen = page("return keysSeen")
         check("Command + Z, C and V reach the page", {"keydownz", "copy", "paste"} <= set(seen), str(seen))
@@ -184,10 +188,12 @@ def use():
     print(page("return navigator.userAgent"), page("return innerWidth+' x '+innerHeight+' at '+devicePixelRatio"))
     if sys.platform == "linux":  # WebKitGTK stands in for macOS, with the same engine.
         page("document.documentElement.classList.add('mac')")
+    page("setRail(false)")  # A small screen starts with the narrow sidebar, which has no names.
+    time.sleep(.8)
     cut = page("return [...document.querySelectorAll('.sidebar .nav b')].filter(n=>n.scrollWidth>n.clientWidth).map(n=>n.textContent)")
     check("The sidebar shows its names", not cut, ", ".join(cut))
-    page("$('week-demo').click()")
-    until("s.files.length===3")
+    page("$('measurement-demo').click()")
+    until("s.files.length>1")
     page("$('run-lot-archive').click()")
     until("s.page==='lot'&&!s.busy", 60)
     check("The examples are imported", len(app.LOT_DB.catalog()["lots"]) > 0)

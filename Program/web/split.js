@@ -1156,7 +1156,7 @@ function drawTable(){
       if(isMasked(lot,wafer))cell.classList.add('split-masked');
       if(!have.has(wafer))cell.classList.add('split-nodata');
       if(!place&&block)cell.classList.add('split-first');
-      cell.title=titleOf(lot)+' '+lotWafer(wafer)+(have.has(wafer)?'':' · no test data in the Lot Database')+(isMasked(lot,wafer)?' · excluded from the comparison':'')+keyNames('\nRight-click to exclude or remove it. Drag to another place in the Lot, its recipes go along. With Ctrl they are copied to another wafer.');
+      cell.title=titleOf(lot)+' '+lotWafer(wafer)+(have.has(wafer)?'':' · no test data in the Database')+(isMasked(lot,wafer)?' · excluded from the comparison':'')+keyNames('\nRight-click to exclude or remove it. Drag to another place in the Lot, its recipes go along. With Ctrl they are copied to another wafer.');
       head.append(cell);
     });
   });
@@ -1215,7 +1215,7 @@ function paint(){
   scroll.scrollLeft=place;
   const ready=shown.some(lot=>Object.values(state.archive[lot]??{}).some(list=>list.length));
   part('export').disabled=!ready||!grid().length;
-  part('export').title=ready||!shown.length?'Save this table as Excel':'These Lots have no test data in the Lot Database yet';
+  part('export').title=ready||!shown.length?'Save this table as Excel':'These Lots have no test data in the Database yet';
   part('copied').textContent='';
   paintArea(document.activeElement===document.body);
   queueCompare();
@@ -1266,7 +1266,7 @@ function compareStatus(text,error=false){
   cmp('status').textContent=text;
   cmp('status').classList.toggle('vm-error',error);
 }
-const noRuns=()=>openRuns().some(row=>row.scope===cmp('scope').value)?'All wafers with test data are excluded or removed.':'The opened Lots have no test data in the Lot Database yet.';
+const noRuns=()=>openRuns().some(row=>row.scope===cmp('scope').value)?'All wafers with test data are excluded or removed.':'The opened Lots have no test data in the Database yet.';
 // The newest run of every wafer in this stage, without the excluded and removed ones.
 function comparedRuns(){
   const newest=new Map();
@@ -1283,7 +1283,7 @@ function fillChoices(){
   cmp('left').textContent=leftOutText();
   cmp('left').hidden=!cmp('left').textContent;
   const scopes=[...new Set(openRuns().map(row=>row.scope))].sort(numericOrder);
-  lotOptions(cmp('scope'),scopes.map(name=>[name,name]),cmp('scope').value);
+  lotOptions(cmp('scope'),scopes.map(name=>[name,stageMenuText(name)]),cmp('scope').value);
 }
 function showReading(key,item){
   const tree=key==='tree';
@@ -1328,9 +1328,9 @@ async function fillItems(runs){
   else{
     const key=runs.map(row=>row.id).join();
     if(!compared.items.has(key))compared.items.set(key,await api('split-items',{ids:runs.map(row=>row.id)}));
-    const flow=s.generalSaved?.[testVersionLabel(runs[0].version)],entries=new Map((flow?.rows??[]).map(row=>[Number(row.tno),row])),catOf=testCats(flow),kind=isCurrent()?'CURRENT':'FBC';
+    const flow=s.generalSaved?.[testVersionLabel(runs[0].version)],entries=new Map((flow?.rows??[]).map(row=>[Number(row.tno),row])),catOf=testCats(flow),afm=afmSections(flow),kind=isCurrent()?'CURRENT':'FBC';
     fillItemMenu(select,groupedItems(compared.items.get(key)[compared.measure].filter(([,tno])=>inItemIndex(kind,kind,catOf(tno,kind)))
-      .map(([group,tno,name])=>({value:tno,name,group:itemMenuGroup(group,kind),text:itemMenuText(tno,entries.get(tno),kind),title:name}))),chosen,first);
+      .map(([group,tno,name])=>({...itemMenuRow(tno,entries.get(tno)??{name},kind,afm),value:tno,name,title:[name,group].filter(Boolean).join('\n')}))),chosen,first);
   }
 }
 const itemText=()=>isVmin()?shortName(cmp('monitor').value):cmp('monitor').selectedOptions[0]?.dataset.name??'';

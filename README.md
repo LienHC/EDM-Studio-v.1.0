@@ -1,12 +1,12 @@
-# EDM Studio v1.0
+# EDM Studio v1.1
 
-SRAM 晶圓測試資料分析工具（Windows）。匯入 ASC 後可看良率、Wafer Map、Vmin、Fail Bit 類型、Function 與 Monitor 關聯、分批比較，並匯出 Excel 與 PowerPoint。
+SRAM 晶圓測試資料分析工具（Windows）。匯入 ASC 後可看良率、Wafer Map、Vmin、Fail Bit 類型、Function 與 Monitor 關聯、WAT 與 SNM／寫入 margin 關聯、分批比較，並匯出 Excel 與 PowerPoint。
 
 ## 下載
 
-### **[⬇ 下載 EDM Studio v1.0（ZIP，約 0.7 MB）](https://github.com/LienHC/EDM-Studio-v.1.0/releases/download/v1.0/EDM-Studio-v1.0.zip)**
+### **[⬇ 下載 EDM Studio v1.1（ZIP，約 0.7 MB）](https://github.com/LienHC/EDM-Studio-v.1.0/releases/download/v1.1/EDM-Studio-v1.1.zip)**
 
-[備用下載](https://github.com/LienHC/EDM-Studio-v.1.0/raw/main/Download/EDM-Studio-v1.0.zip) 
+[備用下載](https://github.com/LienHC/EDM-Studio-v.1.0/raw/main/Download/EDM-Studio-v1.1.zip) 
 
 ## 開始使用
 

@@ -25,8 +25,10 @@ import fail_chain
 import fail_tree
 import vmin_excel
 import fbm_workspace
+import margin_workspace
 import vmin_workspace
 import wafer_report
+import wat_data
 import hashlib
 import os
 import sqlite3
@@ -278,6 +280,38 @@ def box_options(data=None):
     return {"higher": sorted(items), "labels": labels, "split": split}
 
 
+# Stages after the first one of each group. ASC files hold no temperature, so it is chosen in Setting.
+TEMPERATURE_STAGES = ("WT2", "WT3", "FT2", "FT3", "QT2", "QT3")
+
+
+def stage_temperatures(data=None):
+    """High or low temperature of each test stage. A stage without a choice is not listed."""
+    current = json.loads(PROFILES.read_text(encoding="utf-8")) if PROFILES.exists() else {}
+    chosen = {stage: value for stage, value in current.get("stage_temperatures", {}).items()
+              if stage in TEMPERATURE_STAGES and value in ("high", "low")}
+    if data:
+        stage, value = data.get("stage"), data.get("temperature")
+        if stage not in TEMPERATURE_STAGES or value not in ("high", "low", None):
+            raise ValueError("Select a stage, then High or Low.")
+        chosen.pop(stage, None)
+        if value:
+            chosen[stage] = value
+        current.pop("stage_temperatures", None)
+        if chosen:
+            current["stage_temperatures"] = chosen
+        write_profiles(current)
+    return chosen
+
+
+def stage_wafers():
+    """Wafers in the database per WT, and those of which only the STEP number is known."""
+    wafers, unknown = defaultdict(set), defaultdict(set)
+    for row in yield_table.catalog(LOT_DB)["sources"]:
+        (wafers[f"WT{row['wt']}"] if row["wt"] else unknown[f"STEP {row['step']}"]).add((row["lot"], row["version"], row["wafer"]))
+    return {"wafers": {stage: len(found) for stage, found in wafers.items()},
+            "unknown": {step: len(found) for step, found in sorted(unknown.items())}}
+
+
 def save_page_settings(values):
     """Keep widths, zones and other page choices. The desktop window has no browser storage."""
     if not isinstance(values, dict) or not all(re.fullmatch(r"studio\.\w{1,40}", key) and isinstance(value, str)
@@ -377,8 +411,6 @@ def function_outputs(data, output, warnings):
     else:
         archived = archive_sources(measurement_paths(data), warnings)
     profiles = flow_profiles(get_settings())
-    if "XX" not in profiles and any(row["version"] == "XX" and lot_key(row["lot"]) == "FAX000" for row in archived):
-        profiles[("FAX000", "XX")] = GeneralTNO.from_csv(HERE / "examples/week1/Function.csv").json()
     path, coverage = weekly_report(LOT_DB, archived, profiles, expected, progress, warnings)
     with LOCK:
         STATE["coverage"] = coverage
@@ -537,8 +569,10 @@ class DesktopAPI:
                             prepare_flow_folder()
                         except (OSError, ValueError):
                             pass  # A workbook is open in Excel or damaged. The list shows what could be read.
-                    return {"versions": general_flow_versions(get_settings()), "files": read_flows()[1],
-                            "folder": str(flow_folder())}
+                    versions = general_flow_versions(get_settings())
+                    return {"versions": versions, "files": read_flows()[1],
+                            "sweeps": {name: fbm_workspace.fail_bit_sweeps(flow["rows"]) for name, flow in versions.items()},
+                            "folder": str(flow_folder()), "temperatures": stage_temperatures()}
             if action == "save-chart":
                 return self._save_chart(data)
             if action == "save-table":
@@ -565,6 +599,22 @@ class DesktopAPI:
             if action in ("correlation-report", "correlation-chip"):
                 handler = correlation_workspace.report if action == "correlation-report" else correlation_workspace.chip
                 return handler(LOT_DB, data, flow_profiles(get_settings()))
+            if action == "wat-catalog":
+                return margin_workspace.catalog(LOT_DB, flow_profiles(get_settings()))
+            if action in ("wat-margins", "wat-report", "wat-cell"):
+                handler = {"wat-margins": margin_workspace.margins, "wat-report": margin_workspace.report, "wat-cell": margin_workspace.cell}[action]
+                return handler(LOT_DB, data, flow_profiles(get_settings()))
+            if action == "wat-import":
+                return wat_data.store(LOT_DB.folder, data["paths"])
+            if action == "wat-demo":
+                return {"paths": [str(HERE / "examples" / "wat" / "WAT_6T_Example.csv")]}
+            if action == "wat-sites-save":
+                wat_data.save_site_map(LOT_DB.folder, data["sites"], data.get("lot"), data.get("wafer"))
+                return {"saved": True}
+            if action == "wat-site-map":
+                return margin_workspace.site_map(LOT_DB, data)
+            if action == "wat-specs-save":
+                return {"specs": wat_data.save_specs(LOT_DB.folder, data["specs"], {key for key, *_ in margin_workspace.METRICS})}
             if action == "fail-catalog":
                 settings = get_settings()
                 return fail_tree.catalog(LOT_DB, flow_profiles(settings), LOT_DB.folder) | {"names": settings.get("yield_names", {})}
@@ -601,6 +651,10 @@ class DesktopAPI:
             if action == "box-options":
                 with LOCK:
                     return box_options(data)
+            if action == "stage-temperatures":
+                with LOCK:
+                    chosen = stage_temperatures(data)
+                return {"stages": TEMPERATURE_STAGES, "temperatures": chosen, **stage_wafers()}
             if action == "yield-table":
                 return yield_table.report(LOT_DB, data, flow_profiles(get_settings()))
             if action == "yield-similar":
@@ -659,6 +713,8 @@ class DesktopAPI:
                 return LOT_DB.zones(data)
             if action == "lot-distribution":
                 return LOT_DB.analyze(data)
+            if action == "lot-sweep":
+                return LOT_DB.sweep(data)
             if action == "lot-readings":
                 return LOT_DB.locate(data)
             if action == "lot-folder":
@@ -682,10 +738,6 @@ class DesktopAPI:
                     raise ValueError("Generate a measurement report first.")
                 open_file(path)
                 return {"opened": True}
-            if action == "week-demo":
-                demo = HERE / "examples" / "week1"
-                paths = raw_files(demo)
-                return {"paths": paths, "labels": asc_labels(paths), "plan": str(demo / "wafer_plan.csv")}
             if action == "measurement-demo" and data.get("integrated"):
                 paths = [str(MEASUREMENT_DEMO / f"Integrated_0{w}.asc") for w in (1,2)]
                 return {"paths": paths, "labels": asc_labels(paths)}
@@ -726,7 +778,7 @@ class DesktopAPI:
         if scopes is None and data.get("lot_key"):
             scopes = [data]
         if not scopes:
-            raise ValueError("Select wafers from the Lot database first.")
+            raise ValueError("Select wafers from the Database first.")
         targets = []
         library = LOT_DB.catalog(keys=[scope["lot_key"] for scope in scopes], details_only=True)
         available = defaultdict(set)
@@ -737,7 +789,7 @@ class DesktopAPI:
             version = scope["version"]
             wafers = set(map(int, scope["wafers"]))
             if not wafers or not wafers.issubset(available[lot, version]):
-                raise ValueError("Select wafers from the Lot database first.")
+                raise ValueError("Select wafers from the Database first.")
             targets.append((lot, "lot-chart", wafers, version))
         parts = [data[key] for key in ("category", "item") if data.get(key)]
         return self._save_outputs(payload, stem, format_name, targets, parts)
@@ -803,6 +855,9 @@ class DesktopAPI:
         if kind == "plan":
             files = self._window.create_file_dialog(FileDialog.OPEN, file_types=("Wafer plan (*.csv)",))
             return {"plan": files[0], "lots": len(parse_plan(files[0]))} if files else {}
+        if kind == "wat":
+            files = self._window.create_file_dialog(FileDialog.OPEN, allow_multiple=True, file_types=("WAT (*.xlsx;*.xlsm;*.csv)",))
+            return {"paths": list(files or ())}
         if kind in ("asc", "lot-asc"):
             paths = self._window.create_file_dialog(FileDialog.OPEN, allow_multiple=True,
                                                     file_types=("Raw Data (*.asc)",))
@@ -861,7 +916,7 @@ def desktop_html():
         saved = {}
     # Zone names are free text, so "<" must not end the script.
     script = "const savedPage = " + json.dumps(saved).replace("<", "\\u003c") + ";\n"
-    script += "const pinNames = " + json.dumps(PIN_NAMES) + ";\n" + "\n".join((assets / name).read_text(encoding="utf-8") for name in ("app.js", "lot.js", "yield.js", "vmin.js", "guide-zh.js", "fbm.js", "correlation.js", "chain.js", "tree.js", "report.js", "recipe-tree.js", "split.js", "analysis.js", "guide.js", "theme.js"))
+    script += "const pinNames = " + json.dumps(PIN_NAMES) + ";\n" + "\n".join((assets / name).read_text(encoding="utf-8") for name in ("app.js", "lot.js", "yield.js", "vmin.js", "guide-zh.js", "fbm.js", "correlation.js", "margin.js", "chain.js", "tree.js", "report.js", "recipe-tree.js", "split.js", "analysis.js", "guide.js", "theme.js"))
     page = page.replace("{{VERSION}}", (HERE / "VERSION").read_text(encoding="utf8").strip())
     return page.replace("<!-- APP_STYLE -->", f"<style>{style}</style>").replace(
         "<!-- APP_SCRIPT -->", f"<script>{script}</script>")

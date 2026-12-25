@@ -63,6 +63,29 @@ class LotDatabaseTests(TestCase):
             copied.export_original(result["id"], saved)
             self.assertEqual(saved.read_bytes(), expected)
 
+    def test_a_sweep_is_the_same_as_its_tests_one_by_one(self):
+        with TemporaryDirectory() as temporary:
+            root, ids = Path(temporary), []
+            db = LotDatabase(root / "Database")
+            for lot, wafer in (("FAX001", 2), ("FAX000", 10), ("FAX000", 1)):
+                data = "".join(f"TNO={tno} X={x} Y=0 CURRENT={wafer * x + tno} UA\n" for tno in (110, 120) for x in range(5) if (tno, wafer) != (120, 10))
+                ids.append(db.import_file(make_asc(root / "sample.asc", data, lot=lot, wafer=wafer), lambda _: None)["id"])
+            found = db.sweep({"sources": ids, "tnos": [120, 110], "kind": "CURRENT"})
+            self.assertEqual([(box["tno"], box["lot"], box["n"]) for box in found["lot"]], [(120, "FAX000", 5), (120, "FAX001", 5), (110, "FAX000", 10), (110, "FAX001", 5)])
+            self.assertEqual([(box["tno"], box["lot"], box["wafer"]) for box in found["wafer"]],
+                             [(120, "FAX000", 1), (120, "FAX001", 2), (110, "FAX000", 1), (110, "FAX000", 10), (110, "FAX001", 2)])
+            for tno in (110, 120):
+                one = {(row["lot"], row["wafer"]): row for row in db.analyze({"sources": ids, "tno": tno, "kind": "CURRENT"})["groups"]}
+                for box in found["wafer"]:
+                    if box["tno"] == tno:
+                        own = one[box["lot"], box["wafer"]]
+                        self.assertEqual([box[key] for key in ("n", "median", "q1", "q3", "sd", "points")], [own[key] for key in ("n", "median", "q1", "q3", "sd", "points")])
+            with patch("lot_database.SWEEP_POINTS", 10):
+                self.assertNotIn("points", db.sweep({"sources": ids, "tnos": [110, 120], "kind": "CURRENT"})["lot"][0])
+            for wrong in ({"tnos": []}, {"kind": "PIN"}):
+                with self.assertRaises(ValueError):
+                    db.sweep({"sources": ids, "tnos": [110], "kind": "CURRENT", **wrong})
+
     def test_multiple_lot_distributions_use_ascending_numeric_wafer_ids(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)

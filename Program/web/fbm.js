@@ -259,6 +259,8 @@ function cellLook(step){
   if(!step)return {text:'—',fill:noData,ink:'#17334b'};
   const [hidden,found]=step,star=hidden?'＊':'',kinds=kindsOf(state.only),kind=kinds.find(own=>found[own]),pair=sumOf(found,kinds);
   if(kind===undefined)return {text:star,fill:hidden?noData:!Object.keys(found).length?noFail:'#fff',ink:'#17334b'};
+  const {parts,more}=typeParts(state.only===''?Object.keys(found).map(Number):[]);
+  if(parts.length>1)return {parts,more,star,fill:looks[kind][1],ink:looks[kind][2]};
   return {text:(state.only===''?looks[kind][0]:nfmt.format(amount(pair)))+star,fill:looks[kind][1],ink:looks[kind][2]};
 }
 function cellTip(x,y,step){
@@ -284,7 +286,7 @@ const own={state,keys:()=>state.report.maps.map(map=>map.source),changed(){reset
 function paintMap(map){
   const row=sourceOf(map.source),card=el('article',null,'card vm-map-card'),header=el('div',null,'vm-map-heading'),title=el('div');
   title.append(el('h3',waferLabel(row)+' · '+shortMonitor(monitor())),el('p','','fbm-about'));
-  title.firstChild.append(el('span',lotStageLabel(row),'vm-map-stage'));
+  title.firstChild.append(el('span',stageText(lotStageLabel(row)),'vm-map-stage'));
   const grip=mapGrip(waferLabel(row),state.report.maps.length);
   header.append(title,grip);
   card.append(header);
@@ -325,10 +327,19 @@ function paintMap(map){
 function paintCells(){
   for(const card of part('maps').children){
     const about=card.querySelector('.fbm-about');
-    if(about)about.textContent=stepVolts(state.step)+' · '+(state.only===''?'Main type':choiceName(state.only)+' '+unit());
+    if(about)about.textContent=stepVolts(state.step)+' · '+(state.only===''?'All types':choiceName(state.only)+' '+unit());
     for(const cell of card.querySelectorAll('.vm-cell')){
-      const step=cell.steps[state.step],{text,fill,ink}=cellLook(step),[x,y]=cell.dataset.die.split(',');
-      cell.textContent=text;
+      const step=cell.steps[state.step],{text,parts,more,star,fill,ink}=cellLook(step),[x,y]=cell.dataset.die.split(',');
+      // Several types share the cell, each letter on the color of its type.
+      cell.replaceChildren(...parts?[...parts.map(([letter,own])=>{
+        const part=el('span',letter);
+        part.style.background=looks[own][1];
+        part.style.color=looks[own][2];
+        return part;
+      }),...star?[el('sub',star)]:[]]:[text]);
+      if(parts&&star)cell.lastChild.style.color=looks[parts.at(-1)[1]][2];
+      cell.classList.toggle('fbm-several',Boolean(parts));
+      cell.classList.toggle('fbm-more',Boolean(more));
       cell.style.background=fill;
       cell.style.color=ink;
       cell.classList.toggle('fbm-by-hand',Boolean(step?.[2]));
@@ -337,9 +348,11 @@ function paintCells(){
     }
   }
 }
+const severalText='Several types: 1 V H 4 as above, G = Huge-Bits, B = BL, W = WL, X = Others, such as 1BW';
 function paintLegend(){
   const key=(color,text)=>{const item=el('span'),mark=el('i',null,'fbm-key');mark.style.background=color;item.append(mark,text);return item;};
   part('legend').replaceChildren(...state.report.types.map((name,kind)=>key(looks[kind][1],(looks[kind][0]===name?'':looks[kind][0]+' = ')+name)),
+    ...state.only===''?[el('span',severalText+'. Underlined = more than 3')]:[],
     key(noFail,'No fail bits'),key(noData,'— Missing data'),el('span','＊ Fail Bit > Recorded'),el('span','◥ Type changed by hand'));
 }
 function paintOptions(){
@@ -348,9 +361,9 @@ function paintOptions(){
     el('b','Table'),choose('Count',!state.ratio,()=>setRatio(false)),choose('Ratio',state.ratio,()=>setRatio(true)));
   part('count').lastChild.title='Chips with the type ÷ Chip count. A chip with several types counts in each.';
   options(voltSelect,Object.fromEntries(state.report.steps.map((step,number)=>[number,stepVolts(number)])),state.step);
-  options(typeSelect,{'':'Main type',...typeChoices()},typeof state.only==='number'?'t'+state.only:state.only);
+  options(typeSelect,{'':'All types',...typeChoices()},typeof state.only==='number'?'t'+state.only:state.only);
 }
-const repaint=()=>{paintTypes();paintOptions();paintTable();paintCells();if(state.chip)paintChip();};
+const repaint=()=>{paintTypes();paintLegend();paintOptions();paintTable();paintCells();if(state.chip)paintChip();};
 function setBits(bits){state.bits=bits;repaint();}
 function setRatio(ratio){state.ratio=ratio;paintOptions();paintTable();}
 const tableUnit=()=>state.ratio?'% of chips':unit();
@@ -811,7 +824,7 @@ async function update(){
   // A change by hand has already been put into the results kept here.
   const rows=selectedRows(),name=monitor(),{changes,...limits}=failureRules();
   const stop=(text,error)=>{part('result').hidden=true;paintTypes();status(text,error);};
-  if(!scopedSources().length)return stop('Import Raw Data into Lot Database first.');
+  if(!scopedSources().length)return stop('Import Raw Data into the Database first.');
   if(!name)return stop('Select an item.');
   if(!rows.length)return stop(pickHint);
   // A wafer keeps its result until the Monitor, the limits or the data change.
@@ -834,7 +847,6 @@ async function update(){
     fitMaps(part('maps'),state.report.maps.map(map=>map.cells));
     part('maps').replaceChildren(...maps().map(paintMap));
     own.changed();
-    paintLegend();
     repaint();
   }catch(error){
     s.shown.delete('fbm');
@@ -842,15 +854,17 @@ async function update(){
   }
 }
 function fillMonitors(){
-  const previous=monitor(),select=part('monitor'),rows=[],add=(group,value,text)=>rows.push({group,value,text});
+  const previous=monitor(),select=part('monitor'),rows=[];
   const version=scopedSources()[0]?.version,all=part('index').value==='all',other=state.catalog?.other[version]??[];
-  const testText=(tno,name,value)=>itemMenuText(tno,{name,vddc:value},'FBC');
-  for(const name of state.catalog?.monitors[version]??[])if(all||!other.includes(name))add('Monitor sweeps',name,shortMonitor(name));
-  for(const name of state.catalog?.functions[version]??[])if(all||!other.includes(name))add('Function sweeps',name,name.replace(/^Function · /,''));
-  for(const [tno,group,name,value,address] of state.catalog?.tests[scope()]??[])if(all||address)add(group,'TNO '+tno,testText(tno,name,value));
+  const flow=s.generalSaved?.[testVersionLabel(version)],types=new Map((flow?.rows??[]).map(row=>[Number(row.tno),row.type])),afm=afmSections(flow);
+  const test=([tno,,name,value])=>({...itemMenuRow(tno,{name,vddc:value,type:types.get(tno)},'FBC',afm,types.has(tno)),value:'TNO '+tno});
+  const sweeps=(state.catalog?.sweeps[version]??[]).filter(([name])=>all||!other.includes(name));
+  for(const kind of ['reset','own','shared',''])for(const [name,isMonitor,own] of sweeps)
+    if(own===kind)rows.push({value:name,...sweepPlace(name,isMonitor,kind)});
+  rows.push(...groupedItems((state.catalog?.tests[scope()]??[]).filter(([,,,,address])=>all||address).map(test)));
   // Address items without data show that they are on the list, but cannot be chosen.
   const absent=state.catalog?.absent[scope()]??[];
-  for(const [tno,,name,value] of absent)add('No data yet','TNO '+tno,testText(tno,name,value));
+  rows.push(...absent.map(item=>({...test(item),group:'No data yet'})));
   fillItemMenu(select,rows,'','Select an item');
   if(absent.length)select.lastElementChild.disabled=true;
   select.value=previous;
@@ -869,7 +883,7 @@ addEventListener('scroll',hideTip,true);
 
 // Exports show what is on screen.
 const fileScope=(rows,filename)=>({lot_scopes:lotScopes(rows),category:'FBM',item:shortMonitor(monitor()),filename});
-const shownText=()=>itemText()+' · '+stepVolts(state.step)+' · '+(state.only===''?'Main type':choiceName(state.only)+' '+unit());
+const shownText=()=>itemText()+' · '+stepVolts(state.step)+' · '+(state.only===''?'All types':choiceName(state.only)+' '+unit());
 const images=(title,save)=>['svg','png'].map(format=>exportButton('Export '+format.toUpperCase(),title+' as '+format.toUpperCase(),()=>save(format)));
 const limitText=()=>part('limits').textContent+(state.report?.maps.some(map=>map.cells.some(([,,steps])=>steps.some(step=>step?.[2])))?' · Some types changed by hand':'');
 const wide=(name,node,note)=>({name,note,heads:1,rows:sheetTable(node)});
@@ -908,7 +922,7 @@ mapExports.append(resetOrder,...images('Save every wafer map',format=>exportPage
       const cells=[...grid.children].map(node=>node.className==='vm-axis'?{...sheetCell(node,false),bold:true}:node.className==='vm-cell'?sheetCell(node):null);
       return {name:waferLabel(row)+' '+lotStageLabel(row),rows:Array.from({length:cells.length/columns},(_,i)=>cells.slice(i*columns,(i+1)*columns))};
     }),4)}],fileScope(selectedRows(),mapName()))));
-const legendText=()=>(limitText().endsWith('by hand')?'Some types changed by hand · ':'')+looks.map(([code],kind)=>code===state.report.types[kind]?'':code+' = '+state.report.types[kind]).filter(Boolean).join(', ')+' · light blue: no fail · — no data · ＊ Fail Bit > Recorded';
+const legendText=()=>(limitText().endsWith('by hand')?'Some types changed by hand · ':'')+looks.map(([code],kind)=>code===state.report.types[kind]?'':code+' = '+state.report.types[kind]).filter(Boolean).join(', ')+(state.only===''?' · '+severalText:'')+' · light blue: no fail · — no data · ＊ Fail Bit > Recorded';
 part('map-tools').append(labelled('Voltage ',voltSelect),labelled('Show ',typeSelect),mapExports);
 const byHand=()=>shownFailures().some(([,,was])=>was);
 const chipFile=()=>{
@@ -943,7 +957,7 @@ async function refresh(){
     const previous=scope();
     state.catalog=catalog;
     state.key=null;
-    lotOptions(part('scope'),[...new Set(catalog.sources.map(row=>row.scope))].sort(numericOrder).map(name=>[name,name]),previous);
+    lotOptions(part('scope'),[...new Set(catalog.sources.map(row=>row.scope))].sort(numericOrder).map(name=>[name,stageMenuText(name)]),previous);
     if(scope()!==previous){state.lots.clear();state.wafers.clear();}
     fillMonitors();
     await update();

@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 class TestEnglishInterface(unittest.TestCase):
     def test_owned_runtime_text_contains_no_chinese(self):
-        for name in ('web/index.html','web/app.js','web/lot.js','web/yield.js','web/vmin.js','web/fbm.js','web/correlation.js','web/chain.js','web/tree.js','web/report.js','wafer_report.py','web/recipe-tree.js','fail_chain.py','fail_tree.py','fail_logic.py','correlation_workspace.py','split_model.py','split_readings.py','split_overview.py','web/split.js','split_table.py','split_compare.py','fbm_workspace.py','fbm_changes.py','data_folder.py','app.py','engine.py',
+        for name in ('web/index.html','web/app.js','web/lot.js','web/yield.js','web/vmin.js','web/fbm.js','web/correlation.js','web/margin.js','margin_workspace.py','sram_margin.py','wat_data.py','web/chain.js','web/tree.js','web/report.js','wafer_report.py','web/recipe-tree.js','fail_chain.py','fail_tree.py','fail_logic.py','correlation_workspace.py','split_model.py','split_readings.py','split_overview.py','web/split.js','split_table.py','split_compare.py','fbm_workspace.py','fbm_changes.py','data_folder.py','app.py','engine.py',
                      'exports.py','vmin_workspace.py','vmin_excel.py','workbook_settings.py'):
             with self.subTest(name=name):
                 self.assertIsNone(re.search(r'[\u3400-\u9fff]',(ROOT/name).read_text(encoding='utf-8')))

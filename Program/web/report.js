@@ -36,7 +36,7 @@ async function update(){
   part('result').hidden=true;
   if(state.making)return;
   part('create').disabled=!selectedRows().length;
-  status(!scopedSources().length?'Import Raw Data into Lot Database first.':selectedRows().length?'':pickHint);
+  status(!scopedSources().length?'Import Raw Data into the Database first.':selectedRows().length?'':pickHint);
 }
 async function create(){
   if(s.busy)throw new Error('Wait for the current operation to finish.');
@@ -80,7 +80,7 @@ async function refresh(){
     for(const row of catalog.sources)Object.assign(row,{realLot:row.lot,lot:lotName(row)});
     const previous=scope();
     state.catalog=catalog;
-    lotOptions(part('scope'),[...new Set(catalog.sources.map(row=>row.scope))].sort(numericOrder).map(name=>[name,name]),previous);
+    lotOptions(part('scope'),[...new Set(catalog.sources.map(row=>row.scope))].sort(numericOrder).map(name=>[name,stageMenuText(name)]),previous);
     if(scope()!==previous){state.lots.clear();state.wafers.clear();}
     await update();
   }catch(error){

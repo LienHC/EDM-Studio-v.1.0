@@ -49,7 +49,7 @@ from tempfile import mkdtemp
 import app
 app.LOT_DB = app.LotDatabase(Path(mkdtemp()))
 app.PROFILES = app.LOT_DB.folder / "Settings" / "settings.json"
-files = app.DesktopAPI().request("week-demo", {})["paths"]     # 合成範例
+files = app.DesktopAPI().request("measurement-demo", {"integrated": True})["paths"]     # 合成範例
 for path in files:
     print(app.LOT_DB.import_file(path, print))
 print(app.DesktopAPI().request("lot-catalog", {}))
@@ -90,8 +90,9 @@ excel_book.py（Excel）、ppt_book.py（PowerPoint）─ Database/Output/<Lot>/
 | --- | --- | --- |
 | Raw Data | `measurement.py` `measurement_report.py` `week_one.py` `raw_audit.py` | `app.js` |
 | Yield Table | `yield_table.py` | `yield.js` |
-| Wafer Maps、Lot Database | `lot_database.py` `wafer_zones.py` `lot_splits.py` `chart_tables.py` | `lot.js` |
+| Maps、Database | `lot_database.py` `wafer_zones.py` `lot_splits.py` `chart_tables.py` | `lot.js` |
 | Similar Wafers | `similar_wafers.py` | `analysis.js` |
+| WAT Analysis | `margin_workspace.py` `sram_margin.py` `wat_data.py` | `margin.js` |
 | Fail Tree、Data Chain | `fail_tree.py` `fail_logic.py` `fail_chain.py` | `tree.js` `chain.js` |
 | Report | `wafer_report.py` `ppt_book.py` | `report.js` |
 | Vmin info. | `vmin_workspace.py` `vmin_excel.py` | `vmin.js` |

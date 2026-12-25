@@ -14,9 +14,6 @@ Address_*/
 *.xlsm
 *.pptx
 Analysis_*/
-!Program/examples/week1/FAX000/W01_WT1.asc
-!Program/examples/week1/FAX000/W01_WT2.asc
-!Program/examples/week1/FAX000/W03_WT1.asc
 !Program/examples/measurement/General_TNO_Ver.EA.xlsx
 
 # Flow files of earlier versions.

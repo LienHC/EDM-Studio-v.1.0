@@ -196,7 +196,7 @@ function render(){
  paintFind();
 }
 
-// Maps follow the Wafer Maps page: movable cards, one readout for all of them and one export.
+// Maps follow the Maps page: movable cards, one readout for all of them and one export.
 const placed={order:[],pins:[]};
 const catName=cat=>{
  const standard=[...failColumns,...naturalColumns,...repairColumns].find(column=>column[0]===cat)?.[1]??'';
@@ -223,7 +223,7 @@ function drawMaps(rows){
   card.id='yt-run'+r.id;
   card.dataset.source=r.id;
   card.style.setProperty('--accent',lotTone(r.i));
-  title.append(el('strong',name),el('span',lotStageLabel(r)));
+  title.append(el('strong',name),el('span',stageText(lotStageLabel(r))));
   const grip=mapGrip(name,shown.length);
   head.append(title,grip);
   makePinnable(grid,card,grip,own,r.id);
@@ -595,7 +595,7 @@ async function update(){
  const cards=lots.map((lot,i)=>({...group.find(s=>s.lot===lot),lot:lotText(lot),tone:lotTone(i)}));
  paintRunPicker('yield',cards,lot=>group.filter(s=>lotText(s.lot)===lot),{lots:active,wafers:chosen},update);
  const ids=group.filter(s=>active.has(lotText(s.lot))&&chosen.has(s.id)).sort(waferRunOrder).map(s=>s.id);
- if(!sources.length)return message('Import Raw Data into Lot Database first.');
+ if(!sources.length)return message('Import Raw Data into the Database first.');
  if(!ids.length)return message(pickHint);
  message('Loading…');
  try{
@@ -678,7 +678,7 @@ async function refresh(){
   if(ticket!==revision)return;
   sources=result.sources.map(s=>({...s,realLot:s.lot,lot:escapeLot(lotName(s))}));
   const scopes=[...new Set(sources.map(s=>s.scope))], old=$('scope').value;
-  $('scope').replaceChildren(...scopes.map(v=>new Option(v,v,false,v===old)));
+  $('scope').replaceChildren(...scopes.map(v=>new Option(stageMenuText(v),v,false,v===old)));
   reset($('scope').value===old);
  }catch(err){
   s.shown.delete('yield');

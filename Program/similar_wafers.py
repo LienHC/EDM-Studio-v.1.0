@@ -72,7 +72,7 @@ def vmin_summary(cells):
 
 
 def find(db, query, profiles):
-    """Compare every wafer in the Lot Database. zone and direction are chosen from the reference when they are not given."""
+    """Compare every wafer in the Database. zone and direction are chosen from the reference when they are not given."""
     config = wafer_zones.settings(query.get("zones"))
     if config is None:
         raise ValueError("Define at least one area first.")
@@ -82,7 +82,7 @@ def find(db, query, profiles):
     sources = catalog(db)["sources"]
     reference = next((row for row in sources if row["id"] == query["source"]), None)
     if reference is None:
-        raise ValueError("The reference wafer is no longer in the Lot Database.")
+        raise ValueError("The reference wafer is no longer in the Database.")
     if kind == "VMIN":
         bits = query["bits"]
         if type(bits) is not int or not 0 <= bits <= 1000000:

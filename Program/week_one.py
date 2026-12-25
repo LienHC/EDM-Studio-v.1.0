@@ -105,7 +105,7 @@ def weekly_report(db, entries, profiles, expected, progress, warnings):
                 plan = plans.get(key)
                 overlap = {n for n, lots in seen.items() if len(lots)>1}
                 status = "No plan" if plan is None else "Check list" if got != plan or overlap else "Matched"
-                flow = stages.get(key, stages.get(version))
+                flow = stages.get(version)
                 coverage.append(dict(lot=lot, version=version, expected=None if plan is None else len(plan),
                                      received=len(got), files=len(group), status=status,
                                      missing=wafer_list(plan-got) if plan is not None else "",
@@ -125,7 +125,7 @@ def weekly_report(db, entries, profiles, expected, progress, warnings):
                 with db.connection() as sql:
                     for key, group in sorted(groups.items()):
                         lot, version = key
-                        flow = stages.get(key, stages.get(version))
+                        flow = stages.get(version)
                         plan = plans.get(key)
                         for row in group:
                             n += 1
@@ -143,7 +143,7 @@ def weekly_report(db, entries, profiles, expected, progress, warnings):
                                     if tno in flow:
                                         data.values[wt,tno,"FBC"][wno,x,y] = value
                                         src.found.add(tno)
-                                read_function_evidence(src, flow, marker_cats(profiles[key if key in profiles else version]["rows"]), progress)
+                                read_function_evidence(src, flow, marker_cats(profiles[version]["rows"]), progress)
                                 found = len(src.found)
                                 state = "Measured" if found else "No Function records"
                                 if src.function_issues:

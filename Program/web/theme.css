@@ -31,6 +31,7 @@
 .nav[data-page=vmin],body[data-page=vmin] {--film:#9c6a00}
 .nav[data-page=fbm],body[data-page=fbm] {--film:#bf4a22}
 .nav[data-page=correlation],body[data-page=correlation] {--film:#13795b}
+.nav[data-page=margin],body[data-page=margin] {--film:#3f6f8f}
 .nav[data-page=split],body[data-page=split] {--film:#c02a7a}
 .nav[data-page=analysis],body[data-page=analysis] {--film:#0b7d86}
 .nav[data-page=guide],body[data-page=guide] {--film:#5a5fd6}
@@ -117,7 +118,7 @@ nav::before {content:"";position:absolute;z-index:-1;position-anchor:--here;inse
 
 /* Sheets */
 .card,:is(#page-vmin,.vm-view) :is(.vm-map-card,.vm-block-card,.vm-audit-card,.vm-box-card),:is(#page-vmin,.vm-view) .vm-graphs .card,
-#page-yield :is(section,article),.wm-tile,.wm-key,.lot-plot,#split-card,#split-parts,#split-cmp-card,:is(#page-fbm,#page-correlation) .fbm-card,.zone-ref .wm-tile {border:0;border-radius:22px;box-shadow:var(--rim)}
+#page-yield :is(section,article),.wm-tile,.wm-key,.lot-plot,#split-card,#split-parts,#split-cmp-card,:is(#page-fbm,#page-correlation,#page-margin) .fbm-card,.zone-ref .wm-tile {border:0;border-radius:22px;box-shadow:var(--rim)}
 #page-settings .card,.import-card {overflow:clip}
 #split-parts {z-index:9;background:var(--pane);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:var(--edge),var(--lift)}
 #page-yield article {border-top:0}
@@ -153,7 +154,7 @@ button:active:enabled:not([data-die],.vm-cell,.wm-grip,.nav) {transform:scale(.9
 .primary {background:linear-gradient(170deg,color-mix(in oklab,var(--film) 84%,#fff),var(--film) 60%);color:#fff;box-shadow:inset 0 1px 1px #ffffff80,0 4px 14px color-mix(in srgb,var(--film) 34%,transparent)}
 .primary:hover:enabled {background:color-mix(in srgb,var(--film) 88%,#000)}
 .chips button.active,.vm-range-tools button.active,#page-yield #yt-switch button[aria-pressed=true] {background:var(--film);border-color:var(--film);color:#fff}
-#vm-box-tools,:is(#page-fbm,#page-correlation) .fbm-options {--accent:var(--film)}
+#vm-box-tools,:is(#page-fbm,#page-correlation,#page-margin) .fbm-options {--accent:var(--film)}
 
 /* Segmented switch */
 .chips,#page-yield #yt-switch {gap:2px;padding:3px;border-radius:99px;background:var(--track);box-shadow:inset 0 1px 2px #1d1d2514}
@@ -177,6 +178,12 @@ input[type=range]:active::-webkit-slider-thumb {transform:scale(1.18)}
 .flow-ok {color:#1f7a3d}
 #notice {border-left:0;border-radius:18px;padding:9px 16px;background:#dff2e4;color:#1c4a2b;animation:drop .5s var(--spring)}
 #notice.failure {background:#fbe3df;color:#8a1f17}
+#notice:not([hidden]) {display:flex;align-items:flex-start;gap:10px}
+#notice-text {flex:1;min-width:0}
+#notice.busy::before {flex:none;margin:7px 0 0}
+#notice-close {flex:none;width:26px;height:26px;margin:-2px -6px -2px 0;padding:0;border:0;border-radius:99px;background:none;color:inherit;font-size:13px;line-height:1}
+#notice-close[hidden] {display:none}
+#notice-close:hover {background:#80808040}
 tr[aria-selected=true] :is(th,td),#page-yield .yt-find tr[aria-selected=true] td,.lot-picked tr.here td {background:color-mix(in srgb,var(--film) 22%,var(--paper))}
 .fbm-table thead th.fbm-now {background:var(--film)}
 .fbm-table td.fbm-now {background:color-mix(in srgb,var(--film) 14%,var(--paper))}
@@ -201,10 +208,13 @@ tr[aria-selected=true] :is(th,td),#page-yield .yt-find tr[aria-selected=true] td
 /* Select all and clear: one round tinted mark, one grey. */
 .pick-icon.pick-icon.pick-icon[aria-label] {width:30px;height:30px;border:0;border-radius:99px;background:var(--track);color:var(--ink)}
 .pick-icon.pick-icon.pick-icon[aria-label]:hover {background:color-mix(in srgb,var(--track),var(--ink) 14%)}
-.pick-icon.pick-icon.pick-icon[aria-label^="Select all"] {background:linear-gradient(170deg,color-mix(in oklab,var(--film) 80%,#fff),var(--film) 60%);color:#fff;box-shadow:inset 0 1px 1px #ffffff80}
-.pick-icon.pick-icon.pick-icon[aria-label^="Select all"]:hover {filter:brightness(1.1)}
+.pick-icon.pick-icon.pick-icon[aria-pressed=true] {background:linear-gradient(170deg,color-mix(in oklab,var(--film) 80%,#fff),var(--film) 60%);color:#fff;box-shadow:inset 0 1px 1px #ffffff80}
+.pick-icon.pick-icon.pick-icon[aria-pressed=true]:hover {filter:brightness(1.1)}
+/* Some are chosen: a ring and a half-filled O. */
+.pick-icon.pick-icon.pick-icon[aria-pressed=mixed] {background:color-mix(in srgb,var(--film) 16%,var(--solid));color:color-mix(in srgb,var(--film) 75%,var(--ink));box-shadow:inset 0 0 0 1.5px var(--film)}
 .pick-icon svg {stroke-width:2}
 .pick-icon[aria-label^="Select all"] path {d:path("M8 3.9a4.1 4.1 0 1 0 0 8.2a4.1 4.1 0 1 0 0-8.2z")}
+.pick-icon[aria-pressed=mixed][aria-label^="Select all"] path {d:path("M8 3.9a4.1 4.1 0 1 0 0 8.2a4.1 4.1 0 1 0 0-8.2zM8 3.9a4.1 4.1 0 0 0 0 8.2z");fill:currentColor;fill-rule:evenodd}
 .pick-icon[aria-label^="Clear"] path {d:path("M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6")}
 
 /* Light and dark */
@@ -252,8 +262,16 @@ tr[aria-selected=true] :is(th,td),#page-yield .yt-find tr[aria-selected=true] td
 .dark #split-trash {background:#ff6b5e1a;border-color:#ff8a7e80;color:#ffb3aa}
 .dark #split-trash.split-hot {background:#ff6b5e47}
 
-/* Lot Database: the chart takes the room, its texts share one line. */
+[data-lot-label] {cursor:text}
+rect[data-lot-label]:hover {filter:brightness(1.12)}
+input.lot-label-edit.lot-label-edit.lot-label-edit {background:#fff;color:#1d2430;backdrop-filter:none;opacity:1}
+.dark input.lot-label-edit.lot-label-edit.lot-label-edit {background:#26262e;color:#fff}
+.lot-label-reset {position:fixed;z-index:60;box-shadow:0 6px 22px #0005}
+.lot-label-edit {position:fixed;z-index:60;height:30px;text-align:center;font-weight:700;box-shadow:0 6px 22px #0005}
+
+/* Database: the chart takes the room, its texts share one line. */
 .lot-plot .toolbar {padding:8px 12px;gap:6px 14px}
+.chart-side {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 14px;margin-left:auto}
 .lot-chart-heading {align-items:center;padding:8px 14px 2px;gap:10px}
 .lot-chart-heading>div:first-child {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;min-width:0;flex:1}
 .lot-chart-subtitle {margin:0;font-size:12.5px}
@@ -285,11 +303,14 @@ details[open]::details-content {height:auto}
 .picker-row>b:not(.pill) {text-align:left!important}
 .picker-list {display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:1 1 450px;min-width:0}
 .picker-count {margin-left:auto;font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
-.picker-fold {margin-left:auto}
+.picker-fold,.picker-reset {margin-left:auto}
+.picker-reset:not([hidden])+.picker-fold {margin-left:0}
 .picker .pick-icon[aria-expanded=false] svg {transform:rotate(180deg)}
 .picker .pick-icon[aria-expanded] svg {transition:transform .3s var(--ease)}
 .picker-folded .picker-list button {color:color-mix(in srgb,var(--accent) 50%,var(--ink));background:color-mix(in srgb,var(--accent) 12%,var(--solid))}
 .picker-rows .pill {user-select:none}
+.lot-sweep-items {padding:6px 15px}
+.lot-sweep-items>b:first-child {min-width:0;margin-right:4px}
 .picker-rows[aria-busy=true] .picker-list {opacity:.6}
 .pick {border:1px solid var(--border);background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pick:hover {border-color:var(--accent)}
@@ -364,6 +385,9 @@ body[data-page=guide] #look {margin-left:auto}
 .dark :is(#page-yield td.warn,#page-yield .yt-repair b,#page-yield .yt-soft b,#yt-empty,.yt-warning,.an-warning) {color:#f2ab62!important}
 .dark .wm-stats div:nth-last-child(2) b {color:#c79bef}
 .dark :is(.wm-stats div:last-child b,#page-yield .yt-hard b) {color:#ff7b92}
+/* Min and Max of a WAT map are no outliers. */
+#page-margin #mar-maps .wm-stats b {color:var(--ink)}
+.dark #mar-legend .chart-legend span:first-child i {background:#2b2b33 !important}
 .dark #db-warning {background:#33270f;color:#f3cd8d}
 .dark .split-result .split-lower {background:#1a2a47;color:#8fbcff}
 .dark .split-result .split-higher {background:#46211d;color:#ffb9b0}
@@ -450,7 +474,8 @@ body[data-page=guide] #look {margin-left:auto}
 @keyframes work-up {from {opacity:0;transform:translateY(12px)}}
 @keyframes work-move {from {transform:translateX(-100%)} to {transform:translateX(286%)}}
 
-/* The box plot of the Lot Database inside the card of Vmin info. */
+/* The box plot of the Database inside the card of Vmin info. */
 .vm-range-chips.lot-plot {margin-top:16px;padding:0;border:0;border-radius:0;box-shadow:none;background:none}
 .vm-range-chips .chart-legend {padding-inline:14px}
 .dark .tree-map .tree-hit.tree-hit {color:#17334b}
+.stage-temperature {width:fit-content}

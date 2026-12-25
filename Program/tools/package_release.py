@@ -21,17 +21,15 @@ def main():
     # The top folder shows the start file and Program. Database is made at the first start.
     files = (
         "requirements.txt", "VERSION", "defaults.json", "docs/user-guide.md",
-        "app.py", "chart_tables.py", "data_folder.py", "correlation_workspace.py", "split_model.py", "split_overview.py", "split_readings.py", "engine.py", "fail_logic.py", "fail_chain.py", "fail_tree.py", "ppt_book.py", "wafer_report.py", "excel_book.py", "exports.py", "fbm_workspace.py", "fbm_changes.py", "lot_database.py", "lot_splits.py", "measurement.py", "measurement_report.py",
+        "app.py", "chart_tables.py", "data_folder.py", "correlation_workspace.py", "split_model.py", "split_overview.py", "split_readings.py", "engine.py", "fail_logic.py", "fail_chain.py", "fail_tree.py", "ppt_book.py", "wafer_report.py", "excel_book.py", "exports.py", "fbm_workspace.py", "fbm_changes.py", "lot_database.py", "lot_splits.py", "margin_workspace.py", "sram_margin.py", "wat_data.py", "measurement.py", "measurement_report.py",
         "raw_audit.py", "similar_wafers.py", "split_compare.py", "split_table.py", "text_display.py", "vmin_excel.py", "vmin_workspace.py", "wafer_zones.py", "week_one.py",
         "workbook_settings.py", "yield_table.py",
         "web/index.html", "web/style.css", "web/yield.css", "web/vmin.css", "web/split.css", "web/tree.css", "web/theme.css", "web/theme.json", "web/theme.js", "web/guide-zh.js", "web/guide.js", "web/studio.ico",
-        "web/app.js", "web/lot.js", "web/yield.js", "web/vmin.js", "web/fbm.js", "web/correlation.js", "web/split.js", "web/chain.js", "web/tree.js", "web/report.js", "web/recipe-tree.js", "web/analysis.js",
+        "web/app.js", "web/lot.js", "web/yield.js", "web/vmin.js", "web/fbm.js", "web/correlation.js", "web/margin.js", "web/split.js", "web/chain.js", "web/tree.js", "web/report.js", "web/recipe-tree.js", "web/analysis.js",
         "examples/measurement/General_TNO_Ver.EA.xlsx",
         "examples/measurement/Integrated_01.asc", "examples/measurement/Integrated_02.asc",
         "examples/measurement/01.asc", "examples/measurement/01_step30.asc",
-        "examples/measurement/25.asc", "examples/measurement/lotB.asc",
-        "examples/week1/wafer_plan.csv", "examples/week1/Function.csv",
-        "examples/week1/FAX000/W01_WT1.asc", "examples/week1/FAX000/W01_WT2.asc", "examples/week1/FAX000/W03_WT1.asc",
+        "examples/wat/WAT_6T_Example.csv", "examples/measurement/25.asc", "examples/measurement/lotB.asc",
     )
     try:
         subprocess.run(

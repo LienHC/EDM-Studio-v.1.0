@@ -167,7 +167,7 @@ function paintMap(map,view=pageView){
     el('p',bitsOf(map)+' bit Vmin'+typesText(map.only)));
   const grip=mapGrip(waferLabel(row)+' '+shortMonitor(map.monitor),view.count());
   card.dataset.key=mapKeyOf(map);
-  title.firstChild.append(el('span',lotStageLabel(row),'vm-map-stage'));
+  title.firstChild.append(el('span',stageText(lotStageLabel(row)),'vm-map-stage'));
   const about=view.about?.(map);
   if(about?.badge)title.firstChild.append(el('span',about.badge,'an-badge'));
   header.append(title,grip);
@@ -883,7 +883,7 @@ function paintRange(monitors){
   frame.append(plot);
   side.append(chartWidthControl(frame,redrawCurves),el('span',maps.length+(maps.length===1?' wafer':' wafers'),'vm-chip-count'));
   top.append(title,side);
-  // The same frame as in the Lot Database. Its height is shared with the charts there.
+  // The same frame as in the Database. Its height is shared with the charts there.
   const chips=el('section',null,'vm-range-chips lot-plot'),wide=el('div',null,'lot-plot-wide'),scroller=el('div',null,'lot-plot-scroll'),marked=el('div'),chipsHead=el('div',null,'lot-chart-heading');
   chipsHead.append(el('h3',chipsTitle(monitors)),lotHeightInput());
   wide.append(scroller,lotHeightGrip());
@@ -1047,7 +1047,7 @@ function drawCallouts(add,items,busy,{left,right,top,bottom}){
     add('text',{x:x+wide/2,y:y+14.5,'text-anchor':'middle',fill:'#fff'},text,group);
   }
 }
-// The chips behind the Level column, drawn by the box plot of the Lot Database on the voltage steps.
+// The chips behind the Level column, drawn by the box plot of the Database on the voltage steps.
 function rangeChips({sets,base,several},voltages,monitors,room){
   const byLot=ranges.by==='lot',places=voltages.length+2,volts=level=>placeText(Math.round(level),voltages),marks=rangeLabels.on?bestAndWorst(sets):new Map();
   const groups=sets.filter(set=>set.n).map(set=>{
@@ -1063,7 +1063,7 @@ function rangeChips({sets,base,several},voltages,monitors,room){
       note:set.name+(set===base(set)?' · Reference':'')+(mark?' · '+(mark==='better'?'Best':'Worst'):'')+'\nMedian level '+shortNumber(set.level)+' · ≈ '+volts(set.level)+' V · Q1 '+shortNumber(q1)+' · Q3 '+shortNumber(q3)+
         '\nn '+set.n.toLocaleString()+' · '+(values.length-inside.length)+' outliers'+(set.open?'\nLeft out '+set.open:'')};
   });
-  const result={title:chipsTitle(monitors),unit:'V',groups,batches:[],room,stats:{n:groups.reduce((sum,g)=>sum+g.n,0)},span:{min:-.5,max:places-.5,forward:level=>level},
+  const result={title:chipsTitle(monitors),unit:'V',fixedLots:true,groups,batches:[],room,stats:{n:groups.reduce((sum,g)=>sum+g.n,0)},span:{min:-.5,max:places-.5,forward:level=>level},
     ticks:Array.from({length:places},(_,rank)=>rank),format:volts,tone:(g,bar)=>bar||!several?accentOf(g.lot):g.set.color,marks:shown=>shown.map(g=>marks.get(g.set)??null)};
   const svg=lotGroupPlot(result),names=new Map(groups.map(g=>[g.label,g.set.group]));
   for(const node of svg.querySelectorAll('[data-wafer]')){node.classList.add('vm-range-line');node.dataset.set=names.get(node.dataset.wafer);}
@@ -1684,7 +1684,7 @@ function showHist(target,hist,unit){
     legend.append(key);
   });
 
-  // Use the shared Lot Database chart axis and type styles for discrete Vmin bins.
+  // Use the shared Database chart axis and type styles for discrete Vmin bins.
   const width=Math.max((target.clientWidth||pageWidth()/2-34)-4,360,voltages.length*Math.max(44,data.length*14)+80);
   const height=250, left=52, right=width-16, top=32, bottom=198;
   const svg=exportSvgNode('svg',{viewBox:'0 0 '+width+' '+height,role:'img',
@@ -1957,7 +1957,7 @@ async function update(){
   part('map-legend').hidden=true;
   eraseDetails();
   const ids=selectedRows().map(row=>row.id);
-  if(!scopedSources().length)return status('Import Raw Data into Lot Database first.');
+  if(!scopedSources().length)return status('Import Raw Data into the Database first.');
   if(!ids.length)return status(pickHint);
   if(!state.monitors.size)return status('Select a Monitor.');
   if(!bitInput.checkValidity()||!bitInput.value)return status('Enter a valid bit threshold.',true);
@@ -2134,7 +2134,7 @@ async function refresh(){
     ranges.wafers.clear();ranges.sets.clear();
     const previous=scope();
     state.catalog=catalog;
-    lotOptions(part('scope'),[...new Set(catalog.sources.map(row=>row.scope))].sort(numericOrder).map(name=>[name,name]),previous);
+    lotOptions(part('scope'),[...new Set(catalog.sources.map(row=>row.scope))].sort(numericOrder).map(name=>[name,stageMenuText(name)]),previous);
     if(!previous||scope()!==previous){resetSelection();return;}
     for(const name of state.monitors)if(!availableMonitors().includes(name))state.monitors.delete(name);
     await update();
