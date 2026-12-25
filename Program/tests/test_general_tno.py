@@ -166,6 +166,16 @@ class TestCatTests(TestCase):
             path.write_bytes(flow_workbook("Ver.FA", flow))
             self.assertEqual(workbook_versions(path)["Ver.FA"], flow)
 
+    def test_afm_reset_belongs_to_the_next_test(self):
+        reset, test = [None, None, None, "AFM Reset"], lambda tno: ["Scan0", tno, None, "Scan0", "1V/1V/1V"]
+        flow = GeneralTNO.from_table([self.HEAD, test(1), reset, test(2), test(3), reset, reset, test(4), reset]).json()
+        self.assertEqual([row.get("afm_reset") for row in flow["rows"]], [None, True, None, True])
+        self.assertEqual(GeneralTNO.create(flow["rows"]).json(), flow)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "General TNO Ver.FA.xlsx"
+            path.write_bytes(flow_workbook("Ver.FA", flow))
+            self.assertEqual(workbook_versions(path)["Ver.FA"], flow)
+
     def test_another_kind_is_refused_and_another_column_is_not_read(self):
         with self.assertRaisesRegex(ValueError, "TNO 1: Test Cat. must be"):
             self.flow("Voltage")

@@ -29,9 +29,9 @@ class TestNavigation(unittest.TestCase):
 
     def test_pages_with_a_picker_share_the_choice(self):
         linked = re.search(r"const linkedChoice=(.*?)\n\}\)\(\);", read("lot.js"), re.S)[1]
-        for page in ("yield", "maps", "lot", "vmin", "fbm", "correlation", "tree", "report"):
+        for page in ("yield", "maps", "lot", "vmin", "fbm", "correlation", "margin", "tree", "report"):
             self.assertRegex(linked, rf"\b{page}:\(\)=>")
-        for name in ("yield.js", "vmin.js", "fbm.js", "correlation.js", "tree.js", "report.js"):
+        for name in ("yield.js", "vmin.js", "fbm.js", "correlation.js", "margin.js", "tree.js", "report.js"):
             self.assertRegex(read(name), r"\bchosen:\(\)=>")
             self.assertRegex(read(name), r"\bchoose:\(\{lots")
 

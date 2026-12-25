@@ -33,7 +33,7 @@ Database              全部資料
 ## 量測範例驗收
 
 1. 在另一份解壓的 Studio 驗收，避免影響正式的 Flow。將 examples/measurement/Integrated_TNO.csv 複製到 Database/TNO_Flows，改名為 Ver.EA.csv，並移除同資料夾的 General TNO Ver.EA.xlsx。
-2. 在 Raw Data 選 Lot Database only → Save to library，匯入同資料夾的 Integrated_01.asc 和 Integrated_02.asc。選取 FAX000 和兩片 wafer。
+2. 在 Raw Data 選 Database only → Save to library，匯入同資料夾的 Integrated_01.asc 和 Integrated_02.asc。選取 FAX000 和兩片 wafer。
 3. 選 Pin voltage (mV) → Open → Pin01，應有 24 筆，第一片第一顆為 −408 mV。切換 Pin45 可比較不同腳位。
 4. 選 All groups，再切換 CURRENT → ISB Judge，只會看到示範 TNO 702。在 Box plot 把滑鼠移到片上，可比較兩片的平均與極值。切回 All groups 可分別檢視 FBC、VMIN。
 
@@ -49,11 +49,11 @@ Database              全部資料
 
 ## 導覽與原始資料查核
 
-- 側欄的 **Wafer Analysis** 含 Yield Table、Wafer Maps、Lot Database、Similar Wafers、Fail Tree、Report，**Vmin & Fail Bits** 含 Vmin info.、FBM info.、Correlation，在標題列切換分頁。選取的 Lot 與晶圓會帶到這兩組的其他頁面，可在 Setting 的 **Same choice on all pages** 關閉。
-- 點左上角按鈕收折或展開側欄。切換頁面時，各頁保留原本的結果與捲動位置；匯入新資料或 Flow 有變更時才重新載入。側欄入口為 **Raw Data**、**Lot Database**、**Yield Table**、**Wafer Maps**、**Vmin info.**、**FBM info.**、**Split Analysis**、**Analysis**、**Setting** 與 **Guide**。Extra BLK Analysis 與 Batch export 已自 Claude version 移除，待日後重建，舊輸出檔仍可從 **Saved outputs** 開啟。
+- 側欄的 **Wafer Analysis** 含 Database、Yield Table、Maps、Similar Wafers、WAT Analysis、Fail Tree、Report，**Vmin & Fail Bits** 含 Vmin info.、FBM info.、Correlation，在標題列切換分頁。選取的 Lot 與晶圓會帶到這兩組的其他頁面，可在 Setting 的 **Same choice on all pages** 關閉。
+- 點左上角按鈕收折或展開側欄。切換頁面時，各頁保留原本的結果與捲動位置；匯入新資料或 Flow 有變更時才重新載入。側欄入口為 **Raw Data**、**Database**、**Yield Table**、**Maps**、**Vmin info.**、**FBM info.**、**Split Analysis**、**Analysis**、**Setting** 與 **Guide**。Extra BLK Analysis 與 Batch export 已自 Claude version 移除，待日後重建，舊輸出檔仍可從 **Saved outputs** 開啟。
 - 一般顯示、報表和輸出檔名只取 Lot 前六碼。子批仍保留於原始 ASC 及內部索引，同名來源以來源編號區別。
-- **Lot Database → Raw Data sources → Raw audit** 在 Raw_ASC 匯出 Excel。依原順序保留可辨識的量測、DUT／DC／CATLST、256 BLK 向量與地址事件（含重複和未定義的 Field 0）。統計索引不重複計數。工作表只在有相應資料時建立，文字預覽每列最多 32,767 字元。需要完整原文時用 **Export original**，會先驗證分段、大小及 SHA-256。
-- Lot Database 匯入途中因格式或同站內容衝突而拒收的完整快照放在 Database/Records/Review，依 SHA-256 命名，不列入資料庫統計。原始檔及拒收快照可能含子批資訊，請留在本機。分析或量測報表的有效設定連同來源編號保存在 Database/Flow_History，不變更資料庫結構。
+- **Database → Raw Data sources → Raw audit** 在 Raw_ASC 匯出 Excel。依原順序保留可辨識的量測、DUT／DC／CATLST、256 BLK 向量與地址事件（含重複和未定義的 Field 0）。統計索引不重複計數。工作表只在有相應資料時建立，文字預覽每列最多 32,767 字元。需要完整原文時用 **Export original**，會先驗證分段、大小及 SHA-256。
+- Database 匯入途中因格式或同站內容衝突而拒收的完整快照放在 Database/Records/Review，依 SHA-256 命名，不列入資料庫統計。原始檔及拒收快照可能含子批資訊，請留在本機。分析或量測報表的有效設定連同來源編號保存在 Database/Flow_History，不變更資料庫結構。
 
 ## TNO 設定分類
 
@@ -69,13 +69,13 @@ Flow 檔案放在 `Database/TNO_Flows`，每個版本一個檔案，例如 `Gene
 版本以檔名為準，支援兩個英文字母的版本碼。活頁簿內有版本分頁時，分頁名稱須與檔名相同（例如 Ver.FA），其他分頁會略過；只有一個未命名版本的分頁時直接採用。沒有可讀取的 Ver.EA 檔時使用內建清單。
 
 - **General TNO** 支援舊版 TNO、Item Name、Voltage，也支援 Type、Test Number、Fail Cat、Test Name、VDD/VDDC/VDDIT 的 Test Flow。三路電壓依序拆欄，保留負值、零與空白。格式範例見 `examples/measurement/General_TNO.csv`。首列為欄名，TNO 不可重複，電壓單位為 V，可留白。
-- **Lot Database** 會依各 Lot 的測試版本自動套用對應的 Flow，顯示名稱、順序與設定電壓，不需另外選擇。不同測試版本分開顯示。不在 Flow 內的已歸檔 TNO 排在最後並標示 Not in Flow。所選的片有多個 Stage 時才會出現 **Stage** 選單。一般清單不改動量測值、報表 Test Flow 或 Extra BLK 的 Vmin 規則。
-- **CURRENT** 在 Lot Database 或 Wafer Maps 選擇 Index → Current，Item 依群組列出。Open、Short 與 Leak 屬於 Power pin，不列在選單中。Judge 僅顯示版本符合、Type 標為 ISB Judge、名稱預判電流且 ASC 確認 CURRENT 的項目，逐一選擇 TNO 檢視，未設定合格門檻。
+- **Database** 會依各 Lot 的測試版本自動套用對應的 Flow，顯示名稱、順序與設定電壓，不需另外選擇。不同測試版本分開顯示。不在 Flow 內的已歸檔 TNO 排在最後並標示 Not in Flow。所選的片有多個 Stage 時才會出現 **Stage** 選單。一般清單不改動量測值、報表 Test Flow 或 Extra BLK 的 Vmin 規則。
+- **CURRENT** 在 Database 或 Maps 選擇 Index → Current，Item 依 ISB_VDD、ISB_VDDC、ISB_VDDIT 列出。Open、Short 與 Leak 屬於 Power pin，不列在選單中。Judge 僅顯示版本符合、Type 標為 ISB Judge、名稱預判電流且 ASC 確認 CURRENT 的項目，逐一選擇 TNO 檢視，未設定合格門檻。
 - 圖表按 ASC 的 CURRENT、FBC、VMIN 分開。輸出不符的 Judge 項目列入 Check item。
 
 ## Wafer Measurement 與 Test Flow
 
-在 **Raw Data** 選 **Select files** 或 **Select folder**，輸出選 **Measurement Excel**。**Generate reports** 會依 Lot 前六碼和 ASC 的測試版本分開產生 Excel，並歸檔原始 ASC。選 **Lot Database only** 可只匯入資料庫。
+在 **Raw Data** 選 **Select files** 或 **Select folder**，輸出選 **Measurement Excel**。**Generate reports** 會依 Lot 前六碼和 ASC 的測試版本分開產生 Excel，並歸檔原始 ASC。選 **Database only** 可只匯入資料庫。
 
 1. 先把各測試版本的 Test Flow 放入 `Database/TNO_Flows`，**Raw Data** 第 1 步會列出已讀取的版本。
 2. **Generate reports** 使用各份 ASC 的 Program 版本對應的 Flow。同一批匯入 Ver.EA 和 Ver.EB 時，各自產生工作簿。沒有對應 Flow 的版本會先歸檔，並在 **Import results** 提示加入 Flow 後重跑。
@@ -94,7 +94,7 @@ Flow 檔案放在 `Database/TNO_Flows`，每個版本一個檔案，例如 `Gene
 7. **By Wafer** 與 **By Chip** 直方圖位於頁面最上方，在 Monitor 選單與 Box Plot 之間。**By Wafer** 圖以 Chip 數為單位，可選單片或合併統計。**By Chip** 圖以該顆的 BLK 數為單位。兩類圖都只計入有確定 Vmin 的資料。
    - Box Plot 工具列的 **ECDF** 可切換為累積圖：每個 Lot（多選 Monitor 時每個 Lot 與 Monitor）一條曲線，縱軸為 Vmin 在該電壓以下（含）的 Chip 百分比。整段沒有 Fail 與 `≤最低電壓` 的 Chip 從最低電壓階起計入；最高電壓仍超過 n bit 的 Chip 計入總數但沒有 Vmin，因此曲線可能到不了 100%；缺資料或無法判定的 Chip 不計入，顆數列在圖例的 left out。
    - 拖曳 **Reach** 滑塊或輸入 1～100%，圖上會畫出該百分比的水平線，並在 X 軸標出各曲線首次達到的電壓階，圖例同步列出，到不了時顯示 not reached。設定會保留。
-   - 圖表標題、寬度把手與 **Width** 的用法和 Lot Database 相同。**Export Excel** 輸出各電壓階的百分比與 Reach 電壓表。
+   - 圖表標題、寬度把手與 **Width** 的用法和 Database 相同。**Export Excel** 輸出各電壓階的百分比與 Reach 電壓表。
    - **Sigma** 分頁是 bit 等級的統計：把每片（**By wafer**）或每個 Lot（**By Lot**）所有 Chip 在各電壓的累計不重複 Fail Bit 加總，除以測試的總 bit 數得到 bit fail rate，再換算成單邊常態的 σ。線越高越好。此圖直接使用 Fail Bit 數，與 **Vmin(FBC1)** 無關。橫軸依電壓比例排列，Bitcell 接近常態分布時會大致成直線，彎折或變平可能是 defect。
    - **Chip size** 為每顆 Chip 的測試 bit 數，預設 64 Mbit（256 BLK × 1024 WL × 16 BL × 16 IO = 67,108,864 bit）。**Target** 設定目標 σ（預設 5.5），表格最右欄列出各線達到目標的電壓，由相鄰兩個測試電壓直線內插；`≤` 表示較高的電壓沒有 Fail Bit，只能算出上限，`—` 表示 bit 數不足，看不到這麼高的 σ。空心點表示該電壓沒有 Fail Bit，實際 σ 高於該點。
    - 勾選 **Exclude outlier chips** 會排除離群 Chip：在任一電壓的 Fail Bit 數超過同片的 Q3 + 3 × IQR，而且至少 100 個。預設不排除，表格仍列出顆數。點圖上的點或表格的 σ 會列出該電壓有 Fail Bit 的 Chip，由多到少排列，按 **Open chip** 開啟該顆的 **Chip Vmin Check**。**Max value** 限制橫軸最高電壓，結果仍使用全部電壓。缺少任一電壓資料的 Chip 不計入。
@@ -104,9 +104,9 @@ Flow 檔案放在 `Database/TNO_Flows`，每個版本一個檔案，例如 `Gene
    - 選兩個以上 Monitor 時，按 **Side by side** 可把各 Pattern 整合在同一張圖、同一張表比較，**Separate** 則每個 Pattern 一張圖。整合時 **Compare with** 選擇當作對照的 Pattern，每顆 Chip 和自己在對照 Pattern 的 Level 相減：**Δ Level** 為差值的中位數（正值代表 Vmin 較高），**Higher／Same／Lower** 是較高、相同、較低的 Chip 比例（By Lot 以每片的中位數差計算，需至少 7 片）。較高或較低的比例 ≥ 67%（相同的算一半）、符號檢定機率 < 1%、曲線至少差一個電壓階，才顯示 **Higher Vmin** 或 **Lower Vmin**。各 Pattern 的 Vmin 仍各自計算；測試電壓不同時，只在共同的電壓階上比較，共同電壓少於兩階則維持分開。任一 Pattern 無法判定的 Chip 不計入。Excel 另附 **Same chip** 工作表，列出同一顆 Chip 在各 Pattern 的 Level 與差值。
    - 圖上以箭頭標籤標出 Level 最低（藍，**Best**）與最高（紅，**Worst**）的一片（By Lot 時為 Lot，需至少 3 個 Lot），中位數相同時比平均值，多個 Pattern 時各自標示，表格的 Level 同步上色。標籤不顯示 Level 數值。**Best / worst labels** 可開關。
    - 表格上方的 **Level – Pairs**（多個 Pattern 整合時為 **Level – Lower**）可展開或收折 Level 到 Result 之間的欄位，預設收折，設定會保留。有些列在每個 bit 數都高於最高測試電壓（例如 `>1.20`）時，會多出 **Hide … rows all >1.20 V**，一鍵從表格與兩張圖隱藏這些列，再按一次顯示。重開程式會恢復顯示，**Export Excel** 一律包含全部的列與欄位。
-   - 表格下方的 **Vmin level of every chip** 是每顆 Chip 的分布圖：每片（By Lot 時每個 Lot）一欄，每顆 Chip 一個點，高度為該 Chip 的 Level，並疊上 box，紅點為離群的 Chip。圖與 Lot Database 的 Box plot 相同，Level 最低的一片為藍色、最高的為紅色，高度可拖曳下緣調整。用來查看被中位數與 Reach 蓋掉的少數 Chip，不影響 Result。點選任一點可開啟該顆的 **Chip Vmin Check**。
+   - 表格下方的 **Vmin level of every chip** 是每顆 Chip 的分布圖：每片（By Lot 時每個 Lot）一欄，每顆 Chip 一個點，高度為該 Chip 的 Level，並疊上 box，紅點為離群的 Chip。圖與 Database 的 Box plot 相同，Level 最低的一片為藍色、最高的為紅色，高度可拖曳下緣調整。用來查看被中位數與 Reach 蓋掉的少數 Chip，不影響 Result。點選任一點可開啟該顆的 **Chip Vmin Check**。
    - 列出的 bit 數中有任何一個無法判定的 Chip 不計入。**Export Excel** 附比較表與每顆 Chip 在各 bit 數的 Vmin；圖片包含曲線、比較表與 Chip 分布圖。
-8. Vmin Map 可按住標題拖曳調整順序，或在標題右側的 ⠿ 上按左右方向鍵；**Reset order** 還原。在 Map 上按右鍵選 **Pin to top** 可釘選到最上方，依釘選先後由左往右排，標題出現 📌；再按右鍵選 **Unpin** 或點 📌 取消，Map 回到原本的位置。釘選的 Map 之間仍可拖曳換順序，**Reset order** 會一併取消釘選。Wafer Maps、Yield Table 與 Analysis 的 Map 操作相同，各頁分開記錄，保留到關閉 Studio 為止。Map 的 Excel 依畫面順序輸出，Box Plot 維持 Lot 與片號順序。
+8. Vmin Map 可按住標題拖曳調整順序，或在標題右側的 ⠿ 上按左右方向鍵；**Reset order** 還原。在 Map 上按右鍵選 **Pin to top** 可釘選到最上方，依釘選先後由左往右排，標題出現 📌；再按右鍵選 **Unpin** 或點 📌 取消，Map 回到原本的位置。釘選的 Map 之間仍可拖曳換順序，**Reset order** 會一併取消釘選。Maps、Yield Table 與 Analysis 的 Map 操作相同，各頁分開記錄，保留到關閉 Studio 為止。Map 的 Excel 依畫面順序輸出，Box Plot 維持 Lot 與片號順序。
 
 ### 只看部分 Failure Type
 
@@ -123,7 +123,7 @@ Flow 檔案放在 `Database/TNO_Flows`，每個版本一個檔案，例如 `Gene
 
 ## Fail Address 去重比對
 
-`address_dedup.py` 用同一份 Lot Database 產生兩個完整版本：`baseline.sqlite3` 依 TNO 逐筆保存 Address，`candidate.sqlite3` 在同一 Run／Chip／AFM Reset 區間內每個 Address 只存一次，並記錄輸出過的 TNO。原資料庫只供讀取，Studio 目前不使用候選版。
+`address_dedup.py` 用同一份 Database 產生兩個完整版本：`baseline.sqlite3` 依 TNO 逐筆保存 Address，`candidate.sqlite3` 在同一 Run／Chip／AFM Reset 區間內每個 Address 只存一次，並記錄輸出過的 TNO。原資料庫只供讀取，Studio 目前不使用候選版。
 
 ```powershell
 python address_dedup.py --database ..\Database\lot.sqlite3 --flow "..\Database\TNO_Flows\General TNO Ver.EA.xlsx"
@@ -136,7 +136,7 @@ python address_dedup.py --database ..\Database\lot.sqlite3 --flow "..\Database\T
 從側邊欄進入 **Yield Table** 並選擇 Flow 版本與 WT。同一版本及 WT 自動採用 TNO=0 不重複座標最多的已匯入晶圓作為共同基準。切換 Lots、片號或 BL 時，分母固定。
 
 - 開啟時不預選任何 Lot 或片號。勾選多批 Lots，每批可獨立選片。表格依片號排列，每片比例最高的 Fail Cat 以紅字標示，同分時一併標示，點選列可跳到該片 Cat Map。點總表的欄位代號（C10～C2、BL=1 時含 C3、C4，以及 **Fail %**、**Yield**）可排序：第一下由大到小，第二下由小到大，第三下恢復片號順序；匯出的 Excel 總表依畫面順序，下方 Map 不受影響。片數較多時按 **Expand all** 展開整張表，不必在表內捲動，捲動頁面時表頭固定在上方；**Collapse** 收合。**First Fail Summary** 的兩張表也有相同按鈕，兩處分開記錄，重開後保留。
-- Cat Map 的排列與匯出和 Wafer Maps 相同：一列最多四片，gross die 較多時卡片放大、每列片數減少，按住標題可拖曳排序，**Reset order** 還原順序，指向晶粒時只在該片下方顯示 X／Y 與 Cat。**Export all SVG／PNG／Excel** 會依畫面順序輸出目前 BL 的所有 Map，並附 Cat 圖例與顆數。每片標示 Yield、Hard Fail（C9）與 Soft Fail（C5～C8、C18、C19）的顆數，BL=1 另列 Repair（C3、C4）。其他 Fail Cat 不計入這兩項，總數見 Excel 的 Summary。
+- Cat Map 的排列與匯出和 Maps 相同：一列最多四片，gross die 較多時卡片放大、每列片數減少，按住標題可拖曳排序，**Reset order** 還原順序，指向晶粒時只在該片下方顯示 X／Y 與 Cat。**Export all SVG／PNG／Excel** 會依畫面順序輸出目前 BL 的所有 Map，並附 Cat 圖例與顆數。每片標示 Yield、Hard Fail（C9）與 Soft Fail（C5～C8、C18、C19）的顆數，BL=1 另列 Repair（C3、C4）。其他 Fail Cat 不計入這兩項，總數見 Excel 的 Summary。
 - **BL=1** 取 TNO=1000 CATLST 第一個為 1 的 Cat。**BL=0** 對每顆 TNO=0 受測晶粒，依同版 Flow 的列順序取第一個有 Fail Cat 且 FBC > 0 的測項的 Cat，包含 C9 之前的測項（例如 SWT 的 C14）。Pass Cat 跳過，Reject 欄位不參與判定。找不到正值時，C3／C4 或缺 CATLST 顯示 Missing，其餘沿用原 Cat。
 - Yield 為 C1～C4 之和除以固定分母。虛線空格為未測，灰色橫線為已測但缺分類，兩者都不計 Fail。僅有缺分類時顯示 Missing。未測時各比例合計可小於 100%。超出參考範圍的座標會警示並排除，沒有有效測試座標的片顯示橫線。
 - 點選表頭第三列的測項名稱（例如 **O/S**、**0.90 V**）可直接修改。Enter 儲存，Shift + Enter 換行，Esc 取消，清空後儲存會恢復預設名稱。名稱依 Flow 版本分開保存在 `Database/Settings/settings.json`，BL=1 與 BL=0 共用，不影響 Cat 編號與計算。
@@ -150,12 +150,22 @@ python address_dedup.py --database ..\Database\lot.sqlite3 --flow "..\Database\T
 3. 在 Map 上拖曳框選或逐顆點選 Fail 區域。對已選的 Die 再框一次可取消，**Clear area** 全部清除。
 4. 用 **Fail** 選擇要比對的 Cat：全部 Fail、Hard Fail（C9）、Soft Fail（C5～C8、C18、C19）或單一 Cat。
 
-程式會比較 Lot Database 中同一 Flow 版本與 WT 的每一片 wafer，計算區域內與區域外的 Fail 比例，依兩者差距由大到小排列。區域內比例較高，且偶然發生的機率低於 1%（Fisher 單尾檢定）才列為類似。整片都 Fail 的 wafer 差距小，不會列入。比對的片數很多時，仍可能有少數因巧合列入，請看 Map 確認。
+程式會比較 Database 中同一 Flow 版本與 WT 的每一片 wafer，計算區域內與區域外的 Fail 比例，依兩者差距由大到小排列。區域內比例較高，且偶然發生的機率低於 1%（Fisher 單尾檢定）才列為類似。整片都 Fail 的 wafer 差距小，不會列入。比對的片數很多時，仍可能有少數因巧合列入，請看 Map 確認。
 
 - 分母只計有分類的 Die。區域內或區域外有分類的 Die 不到一半時顯示 Too few dies，不列為類似。
 - 點選清單中的 wafer 會在旁邊顯示它的 Map，**＋ Add** 可加入目前選取的 wafer。**Show all wafers** 列出全部片數。
 - 目前為 BL=1 或 BL=0 時，分別以該模式的 Cat 比對。**Export Excel** 輸出清單與區域座標。
 - 結果只代表 Fail 位置相似，不代表原因相同。
+
+## WAT Analysis
+
+位於 **Wafer Analysis → WAT Analysis**，在 Fail Tree 左方。
+
+- 用 Device team 的 WAT（PU、PG、PD 的 Vt、Idsat、Ioff，左右已合併）計算每個 site 的 Read SNM 與 Write trip，再與良率或 Monitor 的 n bit Vmin 做關聯。
+- **Import WAT** 接受 Excel、CSV。欄位為 Lot、Wafer、Site，以及例如 `PU Vt (mV)`、`PU Idsat (uA)`、`PU Ioff (pA)`；也可用 Device 欄逐列記錄。Ion 視為 Idsat，須在 |Vgs| = |Vds| 下量測；電壓在 **Cell model** 的 **Ion at Vg = Vd** 設定，預設 0.9 V，檔案有 VDD 欄時以檔案為準。未寫單位時 Vt 為 V、Idsat 為 µA，Ioff 不採用。
+- **By site**（預設）：site 使用固定位置的預設 Map，適用於所有 Lot。可在晶圓圖上點選或框選 chip 修改，每次修改都會立即儲存，匯入 WAT 前也能先設定；也可套用內建的 5、9、13 點配置。在 **Positions of** 選擇 Lot 或晶圓，可另設自己的 Map。**Remove Site** 移除選取的 site，**Clear** 只清除 chip，**Reset map** 全部重置。**Mapping**：依檔案的 X、Y 對應 chip。
+- 報表：WAT Summary（Mean、σ、Cpk、Ppk、LSL／Target／USL）、各片趨勢、散佈圖與 R²、Vmin ECDF／Sigma、晶圓圖、關聯表、分區表與蝴蝶圖，都可匯出圖片，表格可匯出 Excel。
+- 結果代表各 site 的典型 cell，不含 mismatch，適合排序與關聯分析，不可用於 sign-off。
 
 ## Fail Tree
 
@@ -193,19 +203,19 @@ python address_dedup.py --database ..\Database\lot.sqlite3 --flow "..\Database\T
 - 可能原因是 Logic 的規則，未確認前標示 Suggested。
 - 在 Split Analysis 排除或移除的晶圓，只從 recipe 影響中略過。recipe 對原因的影響只用有 Function 資料的晶圓。
 
-## SQLite Wafer Maps & Log
+## SQLite Maps & Log
 
-**Item** 依 Test Flow 群組列出 TNO、名稱與 VDDC 電壓（V），與 FBM info. 相同；電流的三路電壓不同時，依 VDD / VDDC / VDDIT 順序全部顯示，缺值以「—」標記，沒有設定時省略電壓。游標停留在選單可查看完整測項和電壓。
+**Item** 依測項名稱把相同類別放在一起，列出 TNO、名稱、VDDC 電壓（V）與 Test Flow 群組，與 FBM info. 相同；電流分成 ISB_VDDIT、ISB_VDD 與 ISB_VDDC。選 **Current sweep** 可同時比較同一測項的各電壓，或同一電壓的各 pattern；圖表上方的 **Items** 可逐一關閉或開啟測項（O 全開、✕ 全關、Shift + 點擊只留一項），圖表、表格與匯出只包含開啟的測項；電流的三路電壓不同時，依 VDD / VDDC / VDDIT 順序全部顯示，缺值以「—」標記，沒有設定時省略電壓。**Sweep · AFM Reset before every step** 等群組為 Fail Bit Count 的 Sweep Group，用法與 Current sweep 相同，顯示同一 pattern 在各電壓的 FBC。游標停留在選單可查看完整測項和電壓。
 
 Die 數值依視窗及字串長度調整字級和字寬。圖表加粗字體並加入外框。共用的 WT 和版本列在副標題。
 
-**Show values** 預設開啟。每顆 Die 會直接顯示目前單位的量測值，缺值或狀態碼顯示「—」。同一畫面的 Map 使用相同的小數位數：計數顯示整數，其他顯示一位小數，數值很小時自動增加位數。Vmin Map 例外，依各電壓階原本的位數顯示，例如 0.90 與 0.765。Log 只改色階。卡片大小依每片的 gross die 數自動調整：約 80 顆以內一列四片，128 顆一列三片，256 顆一列兩片，視窗較窄時每列片數減少；Wafer Maps、Vmin info.、Yield Table 與 Analysis 相同。Map 一律縮放到卡片寬度，不需左右捲動；晶粒很多而數字太小時，可指向晶粒看數值，或取消勾選只看色塊分布。PNG 和 SVG 會依當前選項匯出整片地圖。
+**Show values** 預設開啟。每顆 Die 會直接顯示目前單位的量測值，缺值或狀態碼顯示「—」。同一畫面的 Map 使用相同的小數位數：計數顯示整數，其他顯示一位小數，數值很小時自動增加位數。Vmin Map 例外，依各電壓階原本的位數顯示，例如 0.90 與 0.765。Log 只改色階。卡片大小依每片的 gross die 數自動調整：約 80 顆以內一列四片，128 顆一列三片，256 顆一列兩片，視窗較窄時每列片數減少；Maps、Vmin info.、Yield Table 與 Analysis 相同。Map 一律縮放到卡片寬度，不需左右捲動；晶粒很多而數字太小時，可指向晶粒看數值，或取消勾選只看色塊分布。PNG 和 SVG 會依當前選項匯出整片地圖。
 
-在 **Wafer Maps** 選擇 Version、Index 與 Item，再用按鈕選 Lot 和 Wafer；開啟時不預選任何 Lot。有多個 Stage 時會多出 Stage 選單。Item 只列 Current 與 FBC 測項，電流群組以 Current 開頭並排在最前面。**Index** 預設兩類都列，也可只看 **Current** 或 **Fail Bit Count**，分類來自 Test Flow 的 Test Cat.。座標來自該次測試已索引的量測資料。圖上的灰色表示缺值或狀態碼，未出現在任何量測中的位置留白。
+在 **Maps** 選擇 Version、Index 與 Item，再用按鈕選 Lot 和 Wafer；開啟時不預選任何 Lot。有多個 Stage 時會多出 Stage 選單。Item 只列 Current 與 FBC 測項，依名稱分類，電流排在最前面。**Index** 預設兩類都列，也可只看 **Current** 或 **Fail Bit Count**，分類來自 Test Flow 的 Test Cat.。座標來自該次測試已索引的量測資料。圖上的灰色表示缺值或狀態碼，未出現在任何量測中的位置留白。
 
 ### 晶圓分區（Wafer zones）
 
-在 **Wafer Maps** 或 **Vmin info.** 勾選 **Wafer zones**，兩頁共用同一組設定。開關每次啟動時為關閉，設定會保留。
+在 **Maps** 或 **Vmin info.** 勾選 **Wafer zones**，兩頁共用同一組設定。開關每次啟動時為關閉，設定會保留。
 
 - **Center / Middle ring / Edge**：依顆數由中心往外分成三區，預設各約三分之一，距離相同的 Die 不會被拆開。可拖曳 **Center %** 與 **Edge %** 滑塊自訂比例，其餘歸 Middle ring，至少保留 5%。
 - **Cartesian quadrants (rotatable)**：以晶圓中心為原點，可選 **Q1–Q2**（兩半）、**Q1–Q3**（各 120°）或 **Q1–Q4**（四象限）。未旋轉時 Q1–Q4 依序為右上、左上、左下、右下。拖曳模擬 wafer 軸線頂端的圓形把手可旋轉，每 5° 一格；也可用 **Rotation** 滑塊調整順時針角度，或在把手上按方向鍵（加 Shift 為 1°）。**Reset** 轉回 0°。角度與區數會一起存入 Saved zones。
@@ -213,21 +223,21 @@ Die 數值依視窗及字串長度調整字級和字寬。圖表加粗字體並�
 - 每區（含剩餘的 rest）可在旁邊輸入名稱，例如 Notch，圖例、表格與 Excel 會顯示為 `A: Notch`，箱型圖的橫軸仍用字母。
 - **Saved zones** 可將目前的分區連同區域名稱存檔：輸入名稱後按 **Save**，之後從清單選取即可套用。同名會改為 **Replace saved**，**Delete** 需按兩次才會刪除。檔案為 `Database/wafer_zones.json`，更新 Studio 版本時隨 Database 一起複製即可沿用。
 - **Center X／Center Y**：內中外模式的中心，拖曳滑塊調整，預設取該 Lot 晶粒座標的中間。顯示 Auto 代表使用預設值，**Auto** 按鈕可全部恢復。
-- 拖動滑塊或旋轉把手時，模擬 wafer 會立即更新。**Wafer Maps** 與 **Vmin info.** 顯示八張 Map 以內時，Map 上的邊界線與中位數也同步更新；張數較多時在停手後更新。
+- 拖動滑塊或旋轉把手時，模擬 wafer 會立即更新。**Maps** 與 **Vmin info.** 顯示八張 Map 以內時，Map 上的邊界線與中位數也同步更新；張數較多時在停手後更新。
 - 同一 Lot 的各片使用相同分區，以該 Lot 所有出現過的 Die 計算。
-- 在 **Wafer Maps** 與 **Vmin info.** 可按住任一片 Map 的標題，拖到上方的分區區塊，放在模擬 wafer 旁邊對照；Custom 模式下兩邊都能框選或點選區域，結果同步；也可從 **Compare with a wafer…** 選擇，✕ 移除。下方的 Map 保留原位。
+- 在 **Maps** 與 **Vmin info.** 可按住任一片 Map 的標題，拖到上方的分區區塊，放在模擬 wafer 旁邊對照；Custom 模式下兩邊都能框選或點選區域，結果同步；也可從 **Compare with a wafer…** 選擇，✕ 移除。下方的 Map 保留原位。
 
 設定好後可按 **Hide wafer** 收起模擬 wafer，分區照常套用；按 **Show wafer** 展開。收折狀態會保留到下次開啟。
 
 #### 尋找類似的 wafer（Analysis）
 
-在 **Wafer Maps** 或 **Vmin info.** 選好對照的 wafer 並定義區域後，按 **Find similar wafers →**，**Similar Wafers** 頁會列出資料庫中同一區域有相同異常的所有 Wafer Map，不限目前選取的 Lot 與片號。
+在 **Maps** 或 **Vmin info.** 選好對照的 wafer 並定義區域後，按 **Find similar wafers →**，**Similar Wafers** 頁會列出資料庫中同一區域有相同異常的所有 Wafer Map，不限目前選取的 Lot 與片號。
 
 - 每片 wafer 都拿區域內的 Die 與自己區域外的 Die 相比，所以整片都偏高或偏低的 wafer 不會列入。
 - **Separation** 為區域內讀值較高（或較低）的 Die 配對比例，50% 代表沒有差別。達 67% 且偶然發生的機率低於 1%（Mann-Whitney 檢定）才列為類似，依 Separation 由高到低排列，參考片排第一。**Difference** 為區域內外中位數的差距。
 - 內中外與象限模式會自動選參考片差異最大的一區，自訂模式使用目前選取的區域。**Area** 與 **Readings in the area** 可改選區域與方向。
 - 比對所有 WT 與 Flow 版本。其他版本以相同的測項名稱與電壓找到對應的 TNO。沒有該測項、沒有讀值或 Die 太少（區域內或區域外少於三顆或不到一半）的 wafer 列在 **not compared**，附上原因。
-- Map 可拖曳排序，點數值跳到 Lot Database。**Export all SVG／PNG／Excel** 輸出全部類似的 Map，Excel 另附所有比對結果，檔案存在參考片的 Lot 資料夾。單位沿用開始分析時的設定，Scale、Colors 與 Show values 跟隨 Wafer Maps。
+- Map 可拖曳排序，點數值跳到 Database。**Export all SVG／PNG／Excel** 輸出全部類似的 Map，Excel 另附所有比對結果，檔案存在參考片的 Lot 資料夾。單位沿用開始分析時的設定，Scale、Colors 與 Show values 跟隨 Maps。
 - 結果只代表異常位置相似，不代表原因相同。
 
 從 **Vmin info.** 開始時：
@@ -237,21 +247,21 @@ Die 數值依視窗及字串長度調整字級和字寬。圖表加粗字體並�
 - 第一次比對要逐片讀取 Fail Address，頁面會顯示進度。結果存在 `Database/Cache/vmin_cache.sqlite3`，之後不必重讀，可隨時刪除，只會重新計算。
 - 點 Die 會在 **Vmin info.** 開啟該顆的 Chip Vmin Check，按 **← Analysis** 返回。可輸出 SVG、PNG 與 Excel，Excel 附各片區域內外的 Vmin 中位數與各狀態顆數。
 
-開啟分區時，模擬 wafer 會以顏色顯示目前的分區與各區顆數。Map 會以粗線畫出分區邊界並框住整片 wafer 外圈，模擬 wafer 相同。**Border** 設定線條顏色：**Auto color** 依畫面上所有 Map 的 chip 顏色選出最容易分辨的顏色，**Custom color** 可自行選色，重開後保留。每顆 Die 底部有該區顏色，下方列出各區中位數。**Vmin info.** 的分區作用於 Wafer Maps：中位數只計算有確切 Vmin 的 Chip，No fail、低於最低電壓與無法判定的顆數可將滑鼠移到該區查看；Box Plot 與 Histogram 不分區。Excel 表格會多出分區欄位與 Zones 分頁。
+開啟分區時，模擬 wafer 會以顏色顯示目前的分區與各區顆數。Map 會以粗線畫出分區邊界並框住整片 wafer 外圈，模擬 wafer 相同。**Border** 設定線條顏色：**Auto color** 依畫面上所有 Map 的 chip 顏色選出最容易分辨的顏色，**Custom color** 可自行選色，重開後保留。每顆 Die 底部有該區顏色，下方列出各區中位數。**Vmin info.** 的分區作用於 Maps：中位數只計算有確切 Vmin 的 Chip，No fail、低於最低電壓與無法判定的顆數可將滑鼠移到該區查看；Box Plot 與 Histogram 不分區。Excel 表格會多出分區欄位與 Zones 分頁。
 
-**Lots** 可點選或再點一次取消。**Wafers** 每批各一列，同樣可逐片點選、用左側圖標全選或清除。一列最多四張，只選一片時 Map 大小不變。缺少測項的片會標示無資料。移到 Die 上可同步查看各片相同 X／Y 的數值。點選有數值的 Die 會跳到 **Lot Database** 的 Box plot，自動選好相同的 Lot、片號與測項，標出該顆的點，並在圖表下方列出它的資料（該顆列在第一列並上色）；按 **← Wafer Maps** 返回。缺值或狀態碼的 Die 不會跳轉。拖動 Map 標題可調整排列順序（也可在把手上按左右鍵），**Reset order** 恢復原本順序。**Export all SVG**／**Export all PNG** 將畫面上所有 Map 依目前順序與欄數存成一張圖。
+**Lots** 可點選或再點一次取消。**Wafers** 每批各一列，同樣可逐片點選、用左側圖標全選或清除。一列最多四張，只選一片時 Map 大小不變。缺少測項的片會標示無資料。移到 Die 上可同步查看各片相同 X／Y 的數值。點選有數值的 Die 會跳到 **Database** 的 Box plot，自動選好相同的 Lot、片號與測項，標出該顆的點，並在圖表下方列出它的資料（該顆列在第一列並上色）；按 **← Maps** 返回。缺值或狀態碼的 Die 不會跳轉。拖動 Map 標題可調整排列順序（也可在把手上按左右鍵），**Reset order** 恢復原本順序。**Export all SVG**／**Export all PNG** 將畫面上所有 Map 依目前順序與欄數存成一張圖。
 
 **Unit** 可切換 PIN／VMIN 的 V、mV、µV，或 CURRENT 的 A、mA、µA、nA。SQLite 與原始檔不會被換算覆寫。對應版本的 Flow 中只有 Open／Short 會顯示為腳位電壓，ISB 只讀電流。舊索引若無 CURRENT，請核對原始測試紀錄。
 
 色階依所選晶圓的同一測項共同計算，可選 5、7、9 階。同一片內低於 Q1 − 1.5 × IQR 的 Die 為紫色，高於 Q3 + 1.5 × IQR 為紅色。色階端點只採用界內最小與最大實測值，界內數值相同時合併為一色。切換比較對象時，色階會重新計算。
 
-SQLite 地圖與 Lot Database 的 Box plot、Histogram、ECDF 可切換 **Linear / Log**。正值使用 Log10，色階或數值軸含零或負值時使用 SymLog，轉換為 sign(x) × log10(1 + |x|/k)，k 顯示於圖上。原始統計值、離群判定及直方圖分組維持不變。
+SQLite 地圖與 Database 的 Box plot、Histogram、ECDF 可切換 **Linear / Log**。正值使用 Log10，色階或數值軸含零或負值時使用 SymLog，轉換為 sign(x) × log10(1 + |x|/k)，k 顯示於圖上。原始統計值、離群判定及直方圖分組維持不變。
 
-## Lot Database
+## Database
 
-在 **Lot Database** 的 **Box plot** 中，晶圓由左往右排列。片數多時可左右捲動，PNG 和 SVG 會匯出整張圖。
+在 **Database** 的 **Box plot** 中，晶圓由左往右排列。片數多時可左右捲動，PNG 和 SVG 會匯出整張圖。
 
-在 **Raw Data → Lot Database only** 可選擇多份 ASC。Studio 把原始檔和可分析的數值儲存在 **Database/lot.sqlite3**。上方按鈕顯示 Lot 前六碼，資料庫有多種測試版本時加註版本，例如 FAX001 · Ver.EA，同一個 Lot 的不同版本各有一個按鈕。可選多個 Lot，並分別選取下方的 wafer。每片只顯示片號，例如 #01。Item、圖表、ASC 來源與報表會依選取範圍更新。既有未標記版本的報表可在 Version not recorded 按鈕查詢。 **Raw Data sources → Export original** 可以還原原始檔到該 Lot 的 Raw_ASC。
+在 **Raw Data → Database only** 可選擇多份 ASC。Studio 把原始檔和可分析的數值儲存在 **Database/lot.sqlite3**。上方按鈕顯示 Lot 前六碼，資料庫有多種測試版本時加註版本，例如 FAX001 · Ver.EA，同一個 Lot 的不同版本各有一個按鈕。可選多個 Lot，並分別選取下方的 wafer。每片只顯示片號，例如 #01。Item、圖表、ASC 來源與報表會依選取範圍更新。既有未標記版本的報表可在 Version not recorded 按鈕查詢。 **Raw Data sources → Export original** 可以還原原始檔到該 Lot 的 Raw_ASC。
 
 - **Current** 統一為 µA，**Vmin** 統一為 V。**Fail Bit Count**（FBC）讀自 ASC 的 FCNTD 欄位。選 Fail Bit Count 測項時，**Block** 可由 Whole chip 改為所有 BLK 或指定 BLK0～BLK255（FBC by BLK）。有效的零值會計入統計。Vmin 的 Pass 代碼、缺值和電流過量程另外計數。
 - 所有圖表與 Excel 表格的標題都是測項、VDDC 電壓與單位，例如 ISB VDDIT 0.90V (µA)，副標題列出 TNO、片數、WT、版本及三路電壓。使用 Log 刻度或 Sigma range 時，匯出的圖片會一併註明。
@@ -260,14 +270,14 @@ SQLite 地圖與 Lot Database 的 Box plot、Histogram、ECDF 可切換 **Linear
 - **ECDF** 的 **Reach** 可拖曳滑塊或輸入 0.1～100%，圖上畫出該累積百分比的水平線，並標出各 Lot 對應的 X 值（至少這個比例的讀值小於或等於它），圖例與 Excel 的 Reach 工作表同步列出。滑鼠移到圖上可即時讀取其他百分比，點一下即設為 Reach。設定會保留。此值取實際讀值，Box plot 的 P95 則為內插值，兩者可能略有不同。
 - **Max value**可輸入讀值軸的最大數值，避免少數離群值壓縮圖形；留白為自動。每個測項分別記住，切換單位會自動換算。超出的讀值不畫出，Box plot 以紅色 ▲ 標示各片顆數，圖下方列出總數與最高值，統計仍使用全部讀值。
 - 點圖表標題可直接修改文字，Enter 儲存、Esc 取消、**Reset title** 還原，匯出的圖片與 Excel 使用相同標題。Vmin Box Plot 也適用。修改的標題保留到關閉 Studio 為止。
-- 五個頁面選取 Lot 與 wafer 的方式相同：點 Lot 展開該批，不預選片號，再逐片點選。Lots 列的 O／✕ 選取或清除全部 Lot，每個 Lot 列的 O／✕ 選取或清除該批的片號。按住 Shift 點擊只保留該 Lot 或該片。右側顯示已選的批數與片數。各頁 25 片以內的片號都排在同一列，視窗較窄時省略 `#`。
-- **拆分 Lot（子批）**：在任一頁的 Lot 列按分岔圖標（**Split or rename**），選一組後點選或拖曳片號，即可把片號分給該組；**+ Add group** 增加組別，最多 12 組。每組的 Lot ID 可自行輸入（1～24 字，可用中文，不可與其他 Lot 重複），只改名不拆分也可以，沒有片號的組別不會保存。儲存後每組在各頁都當成獨立的 Lot：各有一列、一個顏色，圖表統計、圖例與 Excel 分開計算。**Restore** 還原成一批。
+- 五個頁面選取 Lot 與 wafer 的方式相同：點 Lot 展開該批，不預選片號，再逐片點選。Lots 列的 O／✕ 選取或清除全部 Lot，每個 Lot 列的 O／✕ 選取或清除該批的片號。未選取時 ✕ 亮起，全選時 O 亮起，只選部分時 O 改為外框與半滿的圓，移到上面會顯示已選數量。按住 Shift 點擊只保留該 Lot 或該片。右側顯示已選的批數與片數。各頁 25 片以內的片號都排在同一列，視窗較窄時省略 `#`。
+- **拆分 Lot（子批）**：在任一頁的 Lot 列按分岔圖標（**Split or rename**），選一組後點選或拖曳片號，即可把片號分給該組；**+ Add group** 增加組別，最多 12 組。每組的 Lot ID 可自行輸入（1～24 字，可用中文，不可與其他 Lot 重複），只改名不拆分也可以，沒有片號的組別不會保存。儲存後每組在各頁都當成獨立的 Lot：各有一列、一個顏色，圖表統計、圖例與 Excel 分開計算。**Restore** 還原成一批。**Restore** 也會取消圖表標籤。只想改圖表上的名稱時，直接點 Database 圖上的 Lot 標籤（box plot 上方色條或圖例），輸入後按 Enter；只有 Database 的圖表與匯出圖改用這個標籤，Lot 選單、其他頁面與 Excel 仍顯示 Lot ID。Esc 取消，清空恢復。每個標籤只改自己：色條或圖例代表單片晶圓（By wafer）或 Lot 的某一站時，只改那一片或那一站，不影響同批其他標籤。**Ctrl + Z** 逐步回到上一個名稱（關閉程式後不保留步驟）。輸入框旁的重置圖示直接恢復原名。也可按該 Lot 列右側的重置圖示，把該 Lot 與其晶圓恢復成 Lot ID；Lots 列的重置圖示一次重置所有已選的 Lot。圖示只在有標籤時出現。
 - 拆分只影響顯示與統計，資料庫的原始資料不變。設定存於 `Database/Settings/lot_splits.json`，更新 Studio 時隨 `Database` 一起帶走。輸出資料夾仍使用原本的 Lot 前六碼；Analysis 顯示原本的 Lot。
-- **By Lot／By wafer**：Gaussian、ECDF 與 Sigma 可切換為每片晶圓一條曲線，預設 By Lot。Gaussian 在 By wafer 只畫曲線，不畫長條。滑鼠移到曲線或圖例名稱上會突顯該片。圖例使用簡寫，例如 FAX000 #01 寫成 X00#01；簡寫後會重複的 Lot 保留較長的名稱。Excel 逐片列出並使用完整名稱。
+- **By Lot／By wafer**：Gaussian、ECDF 與 Sigma 可切換為每片晶圓一條曲線，預設 By Lot。Gaussian 在 By wafer 只畫曲線，不畫長條。滑鼠移到曲線或圖例名稱上會突顯該片。每片晶圓使用對比明顯的不同顏色，多個 Lot 時各用一段色系；Sigma 則維持每個 Lot 同一色系。三種圖都將中位數最好與最差的晶圓標為藍色與紅色粗線，其他晶圓不使用這兩種顏色，以 **Lower is better ⇄** 對調。圖例使用簡寫，例如 FAX000 #01 寫成 X000#01；簡寫後會重複的 Lot 保留較長的名稱。Excel 逐片列出並使用完整名稱。
 - **Legend** 開關圖例，匯出的圖片一致，設定會保留。Box plot 的圖例是最好／最差標記，不受影響。
-- **標記線**：按 **+ Mark line** 在指定讀值畫線，例如 ISB Current 區分 C1 與 C2 的界線。數值可輸入或拖曳，旁邊可寫註解（最多 60 字），點圖上的註解也能修改。每條線顯示高於、以及等於或低於它的顆數，**List chips** 列出 Lot、片號、X／Y 與讀值。每個測項最多 4 條，五種圖共用並自動保存。圖片匯出包含標記線，Excel 增加 Mark lines（每片顆數）與 Line 1～4（chip 清單）工作表。
+- **標記線**：按 **+ Mark line** 在指定讀值畫線，例如 ISB Current 區分 C1 與 C2 的界線。數值可輸入或拖曳，旁邊可寫註解（最多 60 字），點圖上的註解也能修改。每條線顯示高於、以及等於或低於它的顆數，**List chips** 列出 Lot、片號、X／Y 與讀值。每個測項最多 4 條，五種圖共用並自動保存。圖片匯出包含標記線，Excel 增加 Mark lines（每片顆數）與 Line 1～4（chip 清單）工作表。Sweep 也可使用，計數為所有開啟測項的讀值筆數，清單與 Excel 分別列出各測項。
 - 同時看兩種圖：按住圖表上方的類型（例如 **Gaussian**）往下拖到左半或右半放開。拖動中間的分隔桿調整左右寬度，按兩下恢復各半，推到最邊緣或按 **✕** 關閉那一側。**Both charts** 列的 Scale、Unit、Max value 兩張圖共用。視窗太窄時改為上下排列。
-- 所有圖都可拖曳圖表右側的把手縮短寬度，或在 **Width** 直接輸入 30～100%。各圖共用同一個寬度，重開後會保留，匯出的圖片相同。按兩下把手恢復 100%。Lot Database 的圖還可以拖曳底部的把手，或在 **Height** 輸入 260～900 px 調整高度，按兩下把手或清空欄位恢復預設。片數太多放不下時可左右捲動。Vmin Box Plot 使用自己的 **Width** 滑塊調整每片寬度。
+- 所有圖都可拖曳圖表右側的把手縮短寬度，或在 **Width** 直接輸入 30～100%。各圖共用同一個寬度，重開後會保留，匯出的圖片相同。按兩下把手恢復 100%。Database 的圖還可以拖曳底部的把手，或在 **Height** 輸入 260～900 px 調整高度，按兩下把手或清空欄位恢復預設。片數太多放不下時可左右捲動。Vmin Box Plot 使用自己的 **Width** 滑塊調整每片寬度。
 - 已存在的相同 ASC 會依 SHA-256 跳過。同一完整 Lot／wafer／STEP 可保存不同測試版本。同一版本的來源若有內容衝突，Studio 會保留先前匯入的檔案並提示。若 ASC 只有 Fail Address 等非數值分布資料，仍可保存及還原原檔。
 
 ### 常態分布檢查
@@ -283,9 +293,11 @@ SQLite 地圖與 Lot Database 的 Box plot、Histogram、ECDF 可切換 **Linear
 
 圖表寬度、Sigma 範圍、Wafer zones、側欄收折與 Show values 等畫面設定存於 `Database/Settings/settings.json`，重開後保留，更新版本時隨 `Database` 一起帶走。
 
+**Setting → Stage Temperature** 為 WT2、WT3、FT2、FT3、QT2、QT3 選擇高溫（**High**）或低溫（**Low**），再點一次取消。**Test data** 欄與資料庫比對，列出該站晶圓數；有資料但未設定溫度時以紅字提醒。溫度顯示於 Flow / Stage 選單、Wafer Map 與圖表標題下方的站別後面，不影響計算；報告（PowerPoint）與 Excel 的站別欄位不變。設定存於 `Database/Settings/settings.json`。
+
 **Setting → Address Failure Type** 設定 WL（同一條 WL 上共幾顆 Fail Bit，跨 16 個 IO）、BL（同一個 IO 的同一條 BL 上共幾顆），不連續都算，以及 Huge-Bits（相連區域內幾顆 Fail Bit）的門檻，以及 IO 是否跨鄰近 IO 相連。**Whole line** 設定整條線至少多少比例 Fail 才算整條。留空時使用灰字的預設值 8、8、16、90 %。預設只是起始值，請依產品調整。
 
-**FBM info.** 依位址將 Fail Bit 分類。在 **Item** 選擇測項，再選 Lot 和 Wafer。**Index** 預設為 **Address items**，只列出會記錄 Fail Bit 位址的測項（Monitor 掃描與指定的 TNO），依 Test Flow 群組排列；資料庫還沒有資料的列在最下方 **No data yet**，不能點選。改成 **All items** 會加上其他在 Raw Data 中有 FCNTD 的測項。Flow 使用不同 TNO 編號時，會列出所有測項。Monitor 由高電壓往下累計；**Function sweeps** 把同一 pattern 的 Function 測項依電壓串起來，也由高電壓往下累計；其他測項各自獨立，不累加。表格列出各電壓每一類的筆數或 Fail Bit 數；**Ratio** 改為「有這一類的 Chip 數 ÷ **Chip count**」的百分比，同一顆 Chip 有多種類別時每類都算，因此各類相加可能超過 100 %，點電壓切換下方 Wafer Map。
+**FBM info.** 依位址將 Fail Bit 分類。在 **Item** 選擇測項，再選 Lot 和 Wafer。**Index** 預設為 **Address items**，只列出會記錄 Fail Bit 位址的測項（Monitor 掃描與指定的 TNO），依測項名稱分類；資料庫還沒有資料的列在最下方 **No data yet**，不能點選。改成 **All items** 會加上其他在 Raw Data 中有 FCNTD 的測項。Flow 使用不同 TNO 編號時，會列出所有測項。**Sweep** 群組由高電壓往下累計，包含各 Monitor 與同一 pattern 的其他測項，並依 AFM Reset 標示是否可能含其他 pattern 的 Fail；其他測項各自獨立，不累加。Test Flow 的 **AFM Reset** 列會清除 Fail address，下一個測項不繼承前面的位址；選單群組標示 **no AFM Reset, TNO … to …** 時，該段測項共用位址，後面的測項可能包含前面測項（含其他 pattern）的 Fail。表格列出各電壓每一類的筆數或 Fail Bit 數；**Ratio** 改為「有這一類的 Chip 數 ÷ **Chip count**」的百分比，同一顆 Chip 有多種類別時每類都算，因此各類相加可能超過 100 %，點電壓切換下方 Wafer Map。
 
 | 類別 | 判斷方式 |
 | --- | --- |
@@ -300,6 +312,7 @@ SQLite 地圖與 Lot Database 的 Box plot、Histogram、ECDF 可切換 **Linear
 | Others | 其他相連形狀 |
 | 1-Bit | 單獨 1 顆，斜角不算相連 |
 
+- Wafer Map 預設為 **All types**：一顆 chip 有多種類型時同時顯示，每種一個字母並使用該類型的底色，最多三個。1 = 1-Bit、V／H = 2-Bits、4 = 4-Bits、G = Huge-Bits、B = BL、W = WL、X = Others，例如 `1V`、`1BW`、`1BX`。超過三種時保留較大的類型並加底線，游標移到 chip 上會列出全部。只有一種類型時沿用原本的代號（例如 BLw）。匯出 Excel 時文字相同，儲存格只能有一種底色，使用最主要的類型。
 - **Failure Types** 以圖片說明每一類，BL、WL、Huge-Bits 的圖與數字隨 Setting 的門檻更新。判斷規則、判斷順序的流程圖與範圍示意圖在 **Guide → FBM info.**。右上角可收折，點圖片只看該類別的 Map，再點一次還原。
 - Map 以 Huge-Bits、BL、WL、4-Bits、2-Bits、Others、1-Bit 的順序取最前面的一類代表 Chip。**Show** 可改看單一類別的數量。
 - 點 Chip 列出每筆 Fail 的 BLK、WL、IO、BL 與佔整條線的比例。上方按鈕篩選類別，清單、圖與 Excel 只含篩選結果。左側清單先列 100 筆，按 **Show all** 顯示其餘的；點任一筆，右上方會顯示它的 Bit map 與在 **BLK Map** 上的位置。Bit map 可用 **+**、**−** 或 Ctrl＋滾輪在 6～256 bit 之間縮放，**Fit** 恢復。右下方 **Chip Map** 是全部 256 個 BLK，BLK 0 在左上角，由上往下排，每欄 16 個，和 Vmin info. 的 **BLK Vmin Map** 相同：圓圈越大失效越多，長條是 BL 或 WL。**BLK** 選單從 Fail bit 最多的 BLK 排起，選擇後（或直接點擊 BLK）只看該 BLK。
@@ -371,14 +384,14 @@ Item Name 取自 Flow，沒有名稱時使用 TNO 編號。一張圖包含多個
 
 | 頁面 | Excel 內容 |
 | --- | --- |
-| Lot Database | 每片統計值、每顆讀值、Histogram、ECDF、Gaussian（±1σ～±6σ 內外筆數）、Sigma |
-| Wafer Maps | 保留顏色與排列的 Map、每片摘要、每顆 Die 的 X／Y／數值 |
+| Database | 每片統計值、每顆讀值、Histogram、ECDF、Gaussian（±1σ～±6σ 內外筆數）、Sigma |
+| Maps | 保留顏色與排列的 Map、每片摘要、每顆 Die 的 X／Y／數值 |
 | Yield Table | Yield Table、Cat Map、First Fail 統計 |
 | Vmin | Box Plot、ECDF、0–n bit 比較、Sigma（各電壓 σ、Fail Bit 與 bit fail rate、每顆 Chip）、Wafer Map、兩張直方圖、Chip Vmin Check 與 BLK Vmin Map |
 
 **Vmin info.** 的 Box Plot、ECDF、0–n bit、Sigma、Wafer Map、兩張直方圖、Chip Vmin Check 與 BLK Vmin Map 也可用 **Export SVG**／**Export PNG** 輸出圖片。Wafer Map 依畫面順序合成一張；Box Plot、ECDF 與 Sigma 選 **Separate** 時各圖上下排成一張。
 
-所有 Excel 輸出（含圖表）使用 Calibri，欄寬自動符合內容；超長文字最多約 100 個字元寬，Map 的各欄同寬。Lot Database、Wafer Maps 和 Yield Table 的 Excel 儲存格顯示一位小數，點選儲存格可看到完整數值。
+所有 Excel 輸出（含圖表）使用 Calibri，欄寬自動符合內容；超長文字最多約 100 個字元寬，Map 的各欄同寬。Database、Maps 和 Yield Table 的 Excel 儲存格顯示一位小數，點選儲存格可看到完整數值。
 
 ### 匯出後自動開啟資料夾
 
@@ -386,6 +399,6 @@ Item Name 取自 Flow，沒有名稱時使用 TNO 編號。一張圖包含多個
 
 ### 圖片格式
 
-圖表旁提供 **Export SVG**（可縮放向量原圖）及 **Export PNG**（白底高解析圖片）。支援 Lot Database 的各圖與 Wafer Maps。三張 Vmin Map 可各別匯出並保留共同色階圖例。
+圖表旁提供 **Export SVG**（可縮放向量原圖）及 **Export PNG**（白底高解析圖片）。支援 Database 的各圖與 Maps。三張 Vmin Map 可各別匯出並保留共同色階圖例。
 
-匯出會保存整張圖的座標、電壓標籤、雙座標軸、顏色與適用的圖例，另附圖名及 Lot／測項範圍；不含按鈕與提示浮窗，不受目前捲動位置裁切。SVG 嵌入圖形樣式，Wafer Maps 的色階條位於標題列右側，數值標在兩色交界處，圖片較窄時移到標題下方。PNG 一般使用原圖尺寸的 3 倍；大圖自動降低倍率以限制為最多 3,200 萬像素、單邊 16,000 像素。單檔上限 32 MiB。檔案副檔名依所選格式統一。
+匯出會保存整張圖的座標、電壓標籤、雙座標軸、顏色與適用的圖例，另附圖名及 Lot／測項範圍；不含按鈕與提示浮窗，不受目前捲動位置裁切。SVG 嵌入圖形樣式，Maps 的色階條位於標題列右側，數值標在兩色交界處，圖片較窄時移到標題下方。PNG 一般使用原圖尺寸的 3 倍；大圖自動降低倍率以限制為最多 3,200 萬像素、單邊 16,000 像素。單檔上限 32 MiB。檔案副檔名依所選格式統一。

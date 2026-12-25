@@ -93,6 +93,8 @@ def flow_workbook(version, config):
         sorted_tests = any("test_cat" in row for row in config["rows"])
         sheet.append(["Type", "Test Number", "Fail Cat", "Test Name", "VDD/VDDC/VDDIT", "Reject"] + ["Test Cat."] * sorted_tests)
         for row in config["rows"]:
+            if row.get("afm_reset"):
+                sheet.append([None, None, None, "AFM Reset"])
             sheet.append([row.get("type") or None, row["tno"], row.get("fail_cat"), row["name"], rails(row), row.get("reject")]
                          + [row.get("test_cat")] * sorted_tests)
     else:

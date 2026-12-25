@@ -25,7 +25,7 @@
 #page-yield tbody tr{cursor:pointer}
 #page-yield tbody tr:hover td{background:#e2f1fc}
 #page-yield td.warn{color:#9e530f}
-/* As many maps in a row as on Wafer Maps, fewer in a narrow window. */
+/* As many maps in a row as on Maps, fewer in a narrow window. */
 #page-yield #yt-maps{grid-template-columns:repeat(auto-fill,minmax(max(min(100%,var(--map-least,320px)),calc((100% - 14px*(var(--map-across,4) - 1))/var(--map-across,4) - .5px)),1fr))}
 #page-yield #yt-maps .wm-tile:only-child .wm-tile-head{cursor:default}
 #page-yield #yt-map-bar{margin:12px 0}
@@ -35,7 +35,6 @@
 #page-yield button.wm-grip{border:0;background:none;color:#7c93a5;font-size:18px;line-height:1;padding:4px 6px;cursor:inherit}
 #page-yield article{border-top:4px solid var(--accent)}
 #page-yield article strong{color:var(--accent)}
-#page-yield .wm-stats{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto;justify-content:space-between;gap:10px}
 #page-yield .wm-stats div:first-child b{color:#086c59}
 #page-yield .wm-stats .yt-repair b{color:#b7530b}
 #page-yield .wm-stats .yt-hard b{color:#c92648}

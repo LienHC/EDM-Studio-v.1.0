@@ -2,19 +2,19 @@
 // Names of controls (**...**) stay as they are written on the screen. tests/test_guide.py compares the two editions.
 const guideChinese={
 start:[
-  ['快速上手',['1. **Raw Data**：放好 Test Flow，匯入 ASC 檔案。2. **Yield Table** 和 **Wafer Maps**：看哪幾片、哪個區域 Fail。3. **Vmin info.**：比較最低可工作的電壓。','4. **FBM info.**：看 Fail bit 的形狀。5. **Correlation**：看 Function 的 Fail 能由哪個 Monitor 解釋。6. **Split Analysis**：填入 recipe，看哪一個影響最大。','**Fail Tree** 把這些步驟串在一起：從每個 fail Cat 追到 judge 測項、Monitor、失效類型和可能原因。']],
-  ['頁面在哪裡',['**Wafer Analysis** 包含 Yield Table、Wafer Maps、Lot Database、Similar Wafers、Fail Tree 和 Report。**Vmin & Fail Bits** 包含 Vmin info.、FBM info. 和 Correlation。分頁按鈕在標題列，點側邊欄會打開上次使用的分頁。','選好的 Lot 和晶圓會帶到這兩組的其他頁面，但只限該頁的 Flow / Stage 裡有的晶圓。可以在 Setting 關閉 **Same choice on all pages**。**Split Analysis** 使用自己的 Lot 表格。']],
-  ['選擇 Lot 和晶圓',['點擊 Lot 可以打開它，再點選要看的晶圓；再點一次就取消。','**O** 是全選，**✕** 是清除。放在某個 Lot 旁邊時只作用於該 Lot 的晶圓，放在 **Lots** 旁邊時作用於所有 Lot。','按住 **Shift** 點擊，只留下該 Lot 或該片晶圓。右側的數字是目前選取的數量。']],
+  ['快速上手',['1. **Raw Data**：放好 Test Flow，匯入 ASC 檔案。2. **Yield Table** 和 **Maps**：看哪幾片、哪個區域 Fail。3. **Vmin info.**：比較最低可工作的電壓。','4. **FBM info.**：看 Fail bit 的形狀。5. **Correlation**：看 Function 的 Fail 能由哪個 Monitor 解釋。6. **Split Analysis**：填入 recipe，看哪一個影響最大。','**Fail Tree** 把這些步驟串在一起：從每個 fail Cat 追到 judge 測項、Monitor、失效類型和可能原因。']],
+  ['頁面在哪裡',['**Wafer Analysis** 包含 Database、Yield Table、Maps、Similar Wafers、WAT Analysis、Fail Tree 和 Report。**Vmin & Fail Bits** 包含 Vmin info.、FBM info. 和 Correlation。分頁按鈕在標題列，點側邊欄會打開上次使用的分頁。','選好的 Lot 和晶圓會帶到這兩組的其他頁面，但只限該頁的 Flow / Stage 裡有的晶圓。可以在 Setting 關閉 **Same choice on all pages**。**Split Analysis** 使用自己的 Lot 表格。']],
+  ['選擇 Lot 和晶圓',['點擊 Lot 可以打開它，再點選要看的晶圓；再點一次就取消。','**O** 是全選，**✕** 是清除。放在某個 Lot 旁邊時只作用於該 Lot 的晶圓，放在 **Lots** 旁邊時作用於所有 Lot。未選取時 ✕ 亮起，全選時 O 亮起，只選部分時 O 為半滿的圓。','按住 **Shift** 點擊，只留下該 Lot 或該片晶圓。右側的數字是目前選取的數量。']],
   ['收折很多 Lot',['每個 Lot 那一列最右側的箭頭會收折它的晶圓。**Lots** 那一行最右側的箭頭會一次收折或展開全部 Lot，所有頁面一起適用。','收折的 Lot 集中在 **Folded** 一行，並顯示已選的晶圓數，選取狀態不變。點擊其中一個可以展開它的晶圓。']],
-  ['拆分或重新命名 Lot',['點擊 Lot 那一列的分叉圖示可以打開分組。先選一組，再點擊或拖過晶圓，把它們分到該組。最多 12 組，每組可以有自己的 Lot ID。','所有頁面都會把一組當成一個 Lot，有自己的一列、顏色和統計。已封存的資料不會改變，匯出檔案仍放在原 Lot 的資料夾。']],
+  ['拆分或重新命名 Lot',['點擊 Lot 那一列的分叉圖示可以打開分組。先選一組，再點擊或拖過晶圓，把它們分到該組。最多 12 組，每組可以有自己的 Lot ID。只想在 Database 的圖表上改名時，點擊 box plot 上方或圖例中的 Lot 標籤，輸入後按 Enter。標籤代表單片晶圓時（例如 By wafer 的 sweep），只會改那一片。按 Ctrl + Z 可以回到上一個名稱。Lot 選單和其他頁面仍顯示 Lot ID。清空或按輸入框旁的重置圖示會恢復原名；Lot 那一列的重置圖示會重置該 Lot 和其中的晶圓，Lots 列的則重置所有已選的 Lot。','所有頁面都會把一組當成一個 Lot，有自己的一列、顏色和統計。已封存的資料不會改變，匯出檔案仍放在原 Lot 的資料夾。']],
   ['移動與釘選晶圓圖',['拖曳晶圓圖的標題可以移動位置，也可以使用左右方向鍵。在晶圓圖上按右鍵選擇 **Pin to top**，可以固定在最前面。**Reset order** 會恢復所有位置。']],
   ['匯出圖片和表格',['檔案存在 Database/Output，依 Lot、類別和項目分資料夾。完成後會自動打開資料夾，不會覆蓋舊檔。','圖片和 Excel 一律是淺色，在深色模式下也一樣。']],
-  ['圖表標題、大小與座標軸',['點擊鉛筆可以修改標題。拖曳圖表右側的把手，或在 **Width** 輸入數值，可以縮小寬度；在把手上按兩下恢復全寬。','Lot Database 的圖表可以拖曳底部的把手，或在 **Height** 輸入數值來調整高度。在把手上按兩下或清空欄位，會恢復預設高度。']],
+  ['圖表標題、大小與座標軸',['點擊鉛筆可以修改標題。拖曳圖表右側的把手，或在 **Width** 輸入數值，可以縮小寬度；在把手上按兩下恢復全寬。','Database 的圖表可以拖曳底部的把手，或在 **Height** 輸入數值來調整高度。在把手上按兩下或清空欄位，會恢復預設高度。']],
   ['計算進度條',['視窗下方出現進度條，代表電腦正在計算，不是數據有問題。結果準備好後會自動消失。','知道晶圓片數時，進度條會依完成的片數增加，例如 5 / 25 wafers；無法預估時只會持續移動。超過 3 秒會顯示已經過的時間。']],
   ['深色模式與側邊欄',['標題列的太陽或月亮用來切換淺色和深色。標題左側的按鈕會把側邊欄收成只剩圖示。兩者都會記住。']]],
 import:[
   ['匯入 Raw Data',['1. 每個測試版本各放一份 Test Flow 檔案到 Flow 資料夾。2. 選擇 ASC 檔案或資料夾，會包含子資料夾。3. 選擇輸出方式後開始。','資料庫裡已經有的檔案會自動略過。']],
-  ['輸出方式',['**Function Excel**：輸出所選 Lot 和版本的所有已封存晶圓。可以另外提供 wafer plan（CSV），核對預期的片號和實際收到的片號。','**Measurement Excel**：依程式版本對應 Test Flow 檔案。每份報表都包含 Test Flow 和量測涵蓋範圍。','**Lot Database only**：只保存檔案和量測值，供之後使用。']],
+  ['輸出方式',['**Function Excel**：輸出所選 Lot 和版本的所有已封存晶圓。可以另外提供 wafer plan（CSV），核對預期的片號和實際收到的片號。','**Measurement Excel**：依程式版本對應 Test Flow 檔案。每份報表都包含 Test Flow 和量測涵蓋範圍。','**Database only**：只保存檔案和量測值，供之後使用。']],
   ['Test Flow 檔案',['每個版本一份 Excel 或 CSV。直接用 Excel 修改，回到本視窗時就會重新讀取。**Setting** 會列出每個檔案，以及無法讀取的原因。','G 欄 **Test Cat.** 將測項分成 -、Power pin、Fail Bit Count、Vmin、Current 五類，選單只使用 Current 與 Fail Bit Count。沒有這一欄的版本，會套用其他版本中編號與名稱都相同的測項分類；找不到時依 ASC 的讀值判斷。']]],
 yield:[
   ['BL=1 與 BL=0',['**BL=1** 取 TNO 1000 的 CATLST 中第一個值為 1 的 Cat。**BL=0** 對 TNO 0 有測試的每顆 die，取 Test Flow 順序中第一個失效的測項。']],
@@ -24,8 +24,8 @@ yield:[
   ['First Fail Summary',['針對 BL=1 和 BL=0 的 Cat 不同的 die，統計第一個失效的 Pattern 和當時的 VDDC 電壓。']],
   ['尋找類似的失效',['選擇一片晶圓，或把它的 Map 拖進面板，再框選或點選 die；在相同的 die 上再做一次就會移除。會比對同版本、同站點的所有晶圓。','判定為類似的條件：區域內的失效率高於區域外，而且碰巧發生的機率低於 1%（Fisher 精確檢定）。位置相同不代表原因相同。']]],
 maps:[
-  ['看懂晶圓圖',['每顆 die 顯示它的讀值。灰色代表沒有讀值，或是狀態碼。點擊數值會在 Lot Database 打開該片晶圓。','**Scale**、**Colors** 和 Map 上方的滑塊只改變顏色，不會改變數值。']],
-  ['晶圓分區',['打開 **Wafer zones** 可以把晶圓分區。Wafer Maps 和 Vmin info. 共用同一個設定。','**Center / Middle ring / Edge**：三個 die 數相同的環，可以用滑塊調整比例。**Quadrants**：分成 2 到 4 份，用圓形把手旋轉。','**Custom**：在模擬晶圓上框選或點選 die 來定義一個區域，再按 **+ Area** 新增下一個。在相同的 die 上再做一次就會移除。其餘的 die 自動成為最後一區。','**Saved zones** 可以替分區命名並保存在 Database。']],
+  ['看懂晶圓圖',['每顆 die 顯示它的讀值。灰色代表沒有讀值，或是狀態碼。點擊數值會在 Database 打開該片晶圓。','**Scale**、**Colors** 和 Map 上方的滑塊只改變顏色，不會改變數值。']],
+  ['晶圓分區',['打開 **Wafer zones** 可以把晶圓分區。Maps 和 Vmin info. 共用同一個設定。','**Center / Middle ring / Edge**：三個 die 數相同的環，可以用滑塊調整比例。**Quadrants**：分成 2 到 4 份，用圓形把手旋轉。','**Custom**：在模擬晶圓上框選或點選 die 來定義一個區域，再按 **+ Area** 新增下一個。在相同的 die 上再做一次就會移除。其餘的 die 自動成為最後一區。','**Saved zones** 可以替分區命名並保存在 Database。']],
   ['和模擬晶圓對照',['抓住 Map 的標題拖到分區面板，或在 **Compare with a wafer** 選擇晶圓。兩片晶圓上都可以畫區域。']],
   ['各分區的中位數',['每片晶圓一列。紅色是該列最高的分區。Gap 是最高和最低中位數的差，以及這個差占最低值的百分比。']]],
 lot:[
@@ -33,13 +33,20 @@ lot:[
   ['直方圖與高斯分布',['長條是實際數量，所有資料使用相同的分組，每個 Lot 或分區一種顏色。Gaussian 會加上相同平均值和標準差的常態曲線，虛線是 ±σ。','CURRENT 至少要有 8 個數值，其中 4 個不同，才會畫曲線。FBC 是計數、Vmin 是階梯電壓，所以不畫曲線。']],
   ['ECDF（累積分布）',['小於或等於某個數值的讀值占多少百分比。曲線越靠左，讀值越低。','**Reach** 輸入一個累積百分比，圖上會標出每個 Lot 有這麼多比例的讀值小於或等於多少。滑鼠移到圖上可以讀其他百分比，點一下就會保留。']],
   ['Sigma',['常態機率圖。虛線通過 Q1 和 Q3，讀值貼著虛線代表接近常態分布，彎曲代表有尾端。**Sigma range** 設定尾端要畫到多遠。']],
-  ['By wafer 與圖例',['**By wafer** 讓 **Gaussian**、**ECDF**、**Sigma** 每片晶圓各畫一條曲線，**By Lot** 是預設的畫法。滑鼠移到曲線或圖例的名稱上，該片就會突顯。ECDF 會標出 **Reach** 處最低與最高的晶圓。Gaussian 只畫曲線，Expected count 是常態曲線在 **Histogram** 一個分組裡應有的讀值數。','名稱採簡寫：X00#01 是 FAX000 的 #01。簡寫後會重複的 Lot 會保留較長的名稱。**Legend** 可以隱藏或顯示圖例，匯出的圖片也一樣。這時 **Export Excel** 會逐片列出，並使用完整名稱。']],
-  ['標記線',['**+ Mark line** 在指定的讀值畫一條線，例如 C1 和 C2 之間的電流界線。可以輸入數值或直接拖曳，並在旁邊寫註解。每條線會顯示有幾顆 chip 高於它、幾顆等於或低於它；超過 **Max value** 的讀值也算在內。註解會放在遮住最少資料的位置，點擊它就能修改文字。','**List chips** 列出線任一側 chip 的 X / Y。每個測項最多保留 4 條線，各種圖都看得到。匯出的圖片會包含標記線，**Export Excel** 會加上每片晶圓的顆數，以及每條線的 chip 清單。']],
+  ['By wafer 與圖例',['**By wafer** 讓 **Gaussian**、**ECDF**、**Sigma** 每片晶圓各畫一條曲線，**By Lot** 是預設的畫法。滑鼠移到曲線或圖例的名稱上，該片就會突顯。ECDF 會標出 **Reach** 處最低與最高的晶圓。Gaussian 只畫曲線，Expected count 是常態曲線在 **Histogram** 一個分組裡應有的讀值數。','每片晶圓各有一種顏色，選多個 Lot 時每個 Lot 各用一段色系。**Sigma** 維持每個 Lot 一種色系。三種圖都會標示兩片：藍色的中位數最好，紅色最差。按 **Lower is better ⇄** 可以對調。名稱採簡寫：X000#01 是 FAX000 的 #01。簡寫後會重複的 Lot 會保留較長的名稱。**Legend** 可以隱藏或顯示圖例，匯出的圖片也一樣。這時 **Export Excel** 會逐片列出，並使用完整名稱。']],
+  ['標記線',['**+ Mark line** 在指定的讀值畫一條線，例如 C1 和 C2 之間的電流界線。可以輸入數值或直接拖曳，並在旁邊寫註解。每條線會顯示有幾顆 chip 高於它、幾顆等於或低於它；超過 **Max value** 的讀值也算在內。註解會放在遮住最少資料的位置，點擊它就能修改文字。','**List chips** 列出線任一側 chip 的 X / Y。每個測項最多保留 4 條線，各種圖都看得到。匯出的圖片會包含標記線，**Export Excel** 會加上每片晶圓的顆數，以及每條線的 chip 清單。在 sweep 中，標記線計算所有開啟測項的讀值，清單會列出每個測項各有幾筆。']],
   ['兩張圖並排',['把圖表類型（例如 **Gaussian**）往下拖到左半邊或右半邊。拖曳中間的分隔線可以調整寬度，按 **✕** 關閉其中一張。']],
-  ['Index 與 Item',['**Item** 的排列方式與 FBM info. 相同：依 Test Flow 的群組列出編號、名稱與電壓。電流排在最前面，群組名稱以 **Current** 開頭。滑鼠停在選單上可看三路電壓。','**Index** 可選 **Current**、**Fail Bit Count** 或兩者都列。分類來自 Test Flow 的 G 欄 **Test Cat.**，標為 -、Power pin、Vmin 的測項不列出。選 Fail bit 測項時，**Block** 可以從整顆 chip 切換成所有 block 或單一 BLK。','Wafer Maps 有相同的兩個選單，Split Analysis 的測項也用相同的分類。']]],
+  ['Index 與 Item',['**Item** 依測項名稱把相同類別放在一起，不受 Test Flow 群組限制，例如 Scan0、Scan1、pBL Write、Retention。電流排在最前面，分成 **ISB_VDDIT**、**ISB_VDD** 與 **ISB_VDDC**。每一列有編號、名稱、電壓與 Test Flow 群組。','Database 的 **Current sweep** 可同時看多個電流測項：同一測項的各個電壓，或同一電壓的各個 pattern。每個 Lot 的每個測項各有一個 box，以線連接中位數，下方可展開的表格列出數值。**By wafer** 改為顯示每片晶圓。點擊圖表上方的測項可以關閉或再打開，圖表、表格和匯出只包含開啟的測項。不同階段的測項（例如 After Function）各自成組。下方的 **Sweep** 群組以相同方式顯示同一 pattern 在各電壓的 Fail Bit Count，群組名稱與 FBM info. 相同，說明 AFM Reset 的情況。每個 box 是該測項自己的 FBC。','**Index** 可選 **Current**、**Fail Bit Count** 或兩者都列。分類來自 Test Flow 的 G 欄 **Test Cat.**，標為 -、Power pin、Vmin 的測項不列出。選 Fail bit 測項時，**Block** 可以從整顆 chip 切換成所有 block 或單一 BLK。','Maps 有相同的兩個選單，Split Analysis 的測項也用相同的分類。']]],
 analysis:[
-  ['尋找類似的晶圓',['在 Wafer Maps 或 Vmin info. 打開 **Wafer zones**，把一片晶圓放到模擬晶圓旁邊，再按 **Find similar wafers**。會比對 Lot Database 裡的所有晶圓，不限於目前選取的。']],
+  ['尋找類似的晶圓',['在 Maps 或 Vmin info. 打開 **Wafer zones**，把一片晶圓放到模擬晶圓旁邊，再按 **Find similar wafers**。會比對 Database 裡的所有晶圓，不限於目前選取的。']],
   ['Separation（分離度）',['從區域內和區域外各取一顆 die，區域內較高（或較低）的比例。50% 代表沒有差異。','判定為類似的條件：至少 67% 的配對偏向同一邊，而且碰巧發生的機率低於 1%（Mann-Whitney）。每片晶圓只和自己比較，所以整片都偏高的晶圓不會列入。','比較 Vmin 時，沒有失效和 ≤ 視為最低，在最高電壓就失效視為最高；**?** 和缺少的資料不計入。位置相同不代表原因相同。']]],
+margin:[
+  ['匯入 WAT',['**Import WAT** 可以選 Excel 或 CSV，欄位要有 Lot、Wafer、Site，以及 PU、PG、PD 的 Vt、Idsat、Ioff。Ion 會當作 Idsat 使用；**Cell model** 裡的 **Ion at Vg = Vd** 是量測時的電壓，預設 0.9 V，可以修改。單位請寫在欄名裡，例如 PU Vt (mV)。**Load example** 會匯入一份模擬資料。','左右元件必須先合併成一組 PU、PG、PD。同一片晶圓重新匯入時，會取代先前的 site。可以沒有 Ioff，這時改用 **Cell model** 裡的 swing。']],
+  ['在晶圓上設定 site',['**By site**：先選 site，再點選 chip，或框選 test key 附近的 chip。再選一次相同的 chip 就會取消。**Use X, Y of file** 用檔案的座標設定還沒標記的 site，**Undo** 回到上一步。每次修改都會立即儲存；還沒匯入 WAT 也可以先設定，用 **＋ Site** 增加 site。**Remove Site** 移除選取的 site，**Clear** 只清除 chip，**Reset map** 全部重置。','**Positions of**：預設 Map 適用於所有 Lot，一開始使用檔案的 X、Y。檔案沒有座標時，編號為 1 到 5、9 或 13 的 site 會套用內建配置，請和實際的 test key 位置核對。選擇某個 Lot 或某片晶圓，就可以設定它自己的 Map；**Use default map** 會取消這份設定。','**Mapping**：每個 WAT 點依檔案的 X、Y 對應到 chip。','**Chips around a site**：只標一顆 chip 的 site 會連同鄰近的 chip 一起計算；標了好幾顆時，就只用這幾顆。']],
+  ['Read SNM 與 Write trip',['**Read SNM** 是讀取蝴蝶圖中最大的正方形，代表讀取時能承受多少雜訊。**Write trip** 是 word line 為 VDD 時，使 cell 翻轉的 bit line 電壓：越高越容易寫入，低於 0 就需要負的 bit line。','兩者都由模型算出，代表每個 site 的典型 cell，適合比較 site 和晶圓，不能用來 sign-off。最弱的 bit 由左右 mismatch 決定，這份 WAT 沒有這項資料。Cell VDD 請設在想看的 Vmin 附近。']],
+  ['WAT Summary 與規格',['點擊參數，可以看它的趨勢、關聯和晶圓圖。**Edit limits** 可以輸入 LSL、Target、USL。Cpk 使用晶圓內的 σ，Ppk 使用全部 site 的 σ；Ioff 兩者都先取對數。']],
+  ['WAT 能解釋 Vmin 嗎？',['**Compare with** 可以選良率，或任一 Monitor 的 n bit Vmin。R-Low 對應 Read SNM，W-Low 對應 Write trip。**Between wafers** 和 **Between sites** 比的是平均值；中心和邊緣幾乎什麼都不同，所以只有 site 之間有關聯，說明不了什麼。**Within wafer and site** 是最有力的線索。','機率已依參數數量校正，低於 5% 才算有關聯。有關聯仍不代表就是原因。']],
+  ['Vmin 的 ECDF 與 Sigma',['所有 site 依參數的低、中、高分成三組。**ECDF** 顯示各電壓下能工作的 chip 比例，**Sigma** 是同一份資料的常態座標。三條線左右分開，代表這個參數會讓 Vmin 平移。','每片晶圓的 μ 和 σ 來自 ECDF 的擬合線。這裡的 σ 是 chip 之間的分布，不是 Vmin info. 的 Bit Fail Sigma。WAT 沒有 mismatch，所以比較可能和 μ 有關，而不是 σ。']]],
 tree:[
   ['追蹤一個失效',['每顆失效的 chip（BL=1）由左到右經過：**Fail**、**Cat**、**Fail voltage**、**Monitors at this voltage**、**Failure type**、**Suspected cause**。卡片上的數字是 chip 數，線越粗代表越多。點擊卡片會選取並展開；**+** 和 **−** 展開或收起分支。','在 Yield Table 點擊失效率，會直接打開該 Cat 的分支。']],
   ['Fail 電壓與 Monitor',['Fail 電壓取該 Cat 在 Flow 順序中，這顆 chip 第一個失效的 judge 測項電壓。同電壓的 Monitor 列出 judge 測項至少一半的 fail address 時，才算重現這個失效。Retention 只和 Retention Monitor 中最接近的電壓比較，差距在 0.02 V 以內。','**Write side**：W-Low pBL 重現，R-Low pBL 沒有。**Read side**：相反。**Write + Read**：兩者都重現，或合在一起才達到一半。**Other Monitor**：同電壓的其他測項重現。**No Monitor**：沒有任何 Monitor 重現。','**From the Monitors**：原始資料沒有 judge 測項，改用 Monitor 有失效的最高 judge 電壓。**No test shows it**：沒有 judge 測項的紀錄，也沒有 Monitor 失效。']],
@@ -64,13 +71,13 @@ vmin:[
   ['0–n bit：圖表',['在一整段允許的 Fail bit 數內比較晶圓或 Lot。每條線代表能涵蓋 **Reach** 比例的 chip 的 Vmin 電壓。線與線之間稍微錯開，避免互相遮住。','範圍和 Reach 不受頁面最上方的 Vmin(FBC1) 影響。']],
   ['0–n bit：Level、Gap 與 Pairs',['**Level**：先算每顆 chip 在整段範圍內的平均電壓階，再取所有 chip 的中位數。第 1 階是最低電壓，所以越低越好。**≈ V** 是對應的電壓。','**Gap**：n bit 比 0 bit 低了幾階。Gap 大，代表 Vmin 是由少數弱 bit 決定。','**Pairs**：和參考組兩兩相比，一顆 chip（By Lot 時為一片晶圓）較高或較低的比例。']],
   ['0–n bit：判定結果',['判定有差異必須同時符合：至少 67% 的配對偏向同一邊、碰巧發生的機率低於 1%（Mann-Whitney）、兩條線相差至少一階。By Lot 時每一邊需要 5 片晶圓。','同一張圖有多個 Pattern 時，每顆 chip 和自己比較：至少 67% 偏向同一邊、機率低於 1%（符號檢定），而且相差至少一階。By Lot 時需要 7 片晶圓。','只要有任何一個 bit 數無法判定，該 chip 就不列入。']],
-  ['每顆 chip 的 Vmin level',['每顆 chip 一個點，代表它在整段範圍內的平均電壓階。可以看出被中位數蓋掉的個別異常 chip。點擊任一點會打開它的 Chip Vmin Check。','這張圖和 Lot Database 的 Box plot 相同：藍色是最好的晶圓，紅色是最差的。**Median labels** 顯示最接近中位數的電壓階。拖曳下緣可調整高度，兩頁共用同一個高度。']],
+  ['每顆 chip 的 Vmin level',['每顆 chip 一個點，代表它在整段範圍內的平均電壓階。可以看出被中位數蓋掉的個別異常 chip。點擊任一點會打開它的 Chip Vmin Check。','這張圖和 Database 的 Box plot 相同：藍色是最好的晶圓，紅色是最差的。**Median labels** 顯示最接近中位數的電壓階。拖曳下緣可調整高度，兩頁共用同一個高度。']],
   ['Sigma',['σ 的算法：所有 chip 的 Fail bit 總數 ÷ 測試的 bit 總數，再換算成單邊常態分位數。線越高越好。正常的 bit cell 會接近直線，彎曲或變平代表可能有缺陷。','空心符號代表沒有 Fail bit，所以實際的 σ 比符號更高。目標 σ 的電壓取自兩個測試電壓之間的直線。結果不受 Vmin(FBC1) 影響。','**Exclude outlier chips** 會排除 Fail bit 超過該片 Q3 + 3 × IQR，而且至少有 100 個 Fail bit 的 chip。']],
   ['Chip Vmin Check',['點擊 Map 上的 chip。第一張表列出 0 到 10 bit 的 Vmin。第二張表列出每個失效位址：P 是通過，F 是失效，深紅色是第一次失效，★ 是 Vmin。','**Fail Bit**：測試回報的失效數。**Recorded**：有列出位址的數量。**Total**：到該電壓為止，不重複的 Fail bit 總數。']],
   ['BLK Vmin Map',['該 chip 256 個 BLK 各自的 Vmin。BLK 0 在左上角，由上往下編號，排滿一欄再換右邊一欄。點擊任一 BLK 會列出它的失效位址。']]],
 fbm:[
-  ['選擇測項（Item）',['**Monitor sweeps**：從最高電壓往下累計 Fail bit。其他在 Raw Data 中有 FCNTD 的測項各自獨立，列在 Test Flow 的群組下，因為同一群組可能使用不同的 pattern。','**Function sweeps**：把同一 pattern 的 Function 測項從最高電壓往下串起來，Fail bit 的累計方式相同。Stress 之前的測項自成一組。電壓沒有低於前面所有測項時不串入，例如最後才測的 March 1.26 V。每個 Function 測項仍可單獨選擇。Vmin info. 不使用這些 sweep。','**Index** 預設為 **Address items**，只列出會記錄 Fail bit 位址的測項，資料庫中還沒有資料的放在 **No data yet**。**All items** 會再加上其他有 FCNTD 的測項。','清單依已封存的檔案產生，只要有一片晶圓含有該測項就可以選。沒有該測項的晶圓顯示 **—**。']],
-  ['Fail bit 如何分類',['每個 Fail bit 只屬於一個失效，每個 BLK、每個電壓分開分類。在 Monitor 掃描中，失效過的 bit 在更低的電壓都算失效。只有角碰角的 bit 不算相連。','點擊類型，Map 只顯示該類型；點擊表格中的電壓，查看該電壓的 Map。**＊** 代表 Fail Bit > Recorded，只能分類有列出位址的部分。']],
+  ['選擇測項（Item）',['**Sweep** 群組從最高電壓往下累計 Fail bit，包含各 Monitor，以及 Monitor 以外同一 pattern 的測項。電壓沒有低於前面所有測項時不列入，例如最後才測的 March 1.26 V。其他測項各自獨立，與相同類別的測項放在一起。','Sweep 依 **AFM Reset** 分類。**AFM Reset before every step**：每個測項都不含前面的 Fail。**no AFM Reset, own patterns only**：會繼承 Fail，但只來自這組 sweep 的測項。**no AFM Reset, with fails of other patterns**：Fail 可能來自前面測過的其他 pattern，要確定時請用合併所有 pattern 的 sweep。Vmin info. 只使用 Monitor。','**AFM Reset** 會清除 Fail address，下一個測項不會繼承前面測項的位址。它在 Test Flow 中自成一列。標示 **no AFM Reset** 的群組會列出共用位址的第一個與最後一個測項：其中每個測項都可能包含前面測項的 Fail，也包含其他 pattern 的 Fail。Maps、Database 與 Split Analysis 的選單也用相同方式標示。','**Index** 預設為 **Address items**，只列出會記錄 Fail bit 位址的測項，資料庫中還沒有資料的放在 **No data yet**。**All items** 會再加上其他有 FCNTD 的測項。','清單依已封存的檔案產生，只要有一片晶圓含有該測項就可以選。沒有該測項的晶圓顯示 **—**。']],
+  ['Fail bit 如何分類',['每個 Fail bit 只屬於一個失效，每個 BLK、每個電壓分開分類。在 Monitor 掃描中，失效過的 bit 在更低的電壓都算失效。只有角碰角的 bit 不算相連。','點擊類型，Map 只顯示該類型；點擊表格中的電壓，查看該電壓的 Map。**＊** 代表 Fail Bit > Recorded，只能分類有列出位址的部分。','一顆 chip 有多種類型時，每種類型顯示一個字母，底色為該類型的顏色：1、V、H、4、G 是 Huge-Bits、B 是 BL、W 是 WL、X 是 Others。例如 1BW 是 1-Bit、BL 和 WL。超過三種時保留較大的類型，字母加底線。滑鼠移到 chip 上可以看到全部類型。']],
   ['各電壓的失效類型（Failure Types by Voltage）',['**Count** 是所選晶圓的失效筆數或 Fail bit 數。**Ratio** 是有該類別的 chip 數 ÷ **Chip count**，也就是在該電壓有測到的 chip 數。','同一顆 chip 有多種類別時，每一類都會計入，所以各類相加可能超過 100 %。']],
   ['失效類型',['數字會跟著 Setting 的設定改變。']],
   ['判斷順序',['前一步已經歸類的 bit，後面的步驟不會再看。']],
@@ -80,13 +87,13 @@ fbm:[
 correlation:[
   ['選擇要比對的項目',['把方塊拖進框裡，或直接點擊。**Function** 可以放 Scan、March 或兩者。**Monitor A** 和 **Monitor B** 可以放 Test Flow 裡的任何 Monitor。同一個框放多個 Monitor 時合併計算，其中一個有就算有。','預設 A 是 R-Low pBL，B 是 W-Low pBL，按 **Default** 可以回到預設。**Swap A and B** 把兩個框對調。']],
   ['四格怎麼看',['每一個 Function Fail address，都拿去比對同一片晶圓、同一次測試的 Monitor：X、Y、BLK、WL、BL、IO 完全相同才算對到，Monitor 任一電壓有就算。格子裡的數字是位址數。','左上：只有 Monitor A 有。右上：只有 Monitor B 有。左下：兩邊都有。右下 **No monitor item Fail**：兩邊都沒有。預設組合下，前三格就是 **Read Fail**、**Write Fail**、**Write&Read Fail**。','虛線框代表該 chip 有測項達到 1,000 個位址的輸出上限，可能有位址沒列出來。']],
-  ['哪些位址會列入',['依照測試流程一關一關過濾。1. **Hard Fail**（預設為 TNO 500 到 502）：這裡的 Fail bit 視為 defect 造成，該 BLK 後面都不再列入。2. **Scan**（到 TNO 598 為止）：比對在最後一個測項 Fail 的 BLK。3. **March**（TNO 706 到 785）：只比對 Scan Pass 的 BLK。','**Hard Fail Stop Sign** 設定 Hard Fail 到哪一個測項為止。到這個測項為止，任何一項 Fail 的 BLK 都會排除，Scan 從下一個測項開始。設得電壓越低，排除的 BLK 越多。**None** 表示不排除 Hard Fail，Scan 從第一個測項開始。選擇會保留，**Report** 也使用同一個設定；**Default** 還原預設值。','Scan 和 March 都選時，兩者放在同一張圖：Scan Fail，以及 Scan Pass 但 March Fail。只選 March 時，仍然會排除 Scan Fail。同一個位址不管被幾個測項列出，都只算一次。','WT2、WT3 規則相同，另外還會排除前面 WT 的 Hard Fail 或 Function 測項曾經 Fail 的 BLK，所以同一片晶圓前面的 WT 也要先匯入 Lot Database。','DC fail（C10、C11、C14 到 C17、C20）的 chip 不列入。']],
+  ['哪些位址會列入',['依照測試流程一關一關過濾。1. **Hard Fail**（預設為 TNO 500 到 502）：這裡的 Fail bit 視為 defect 造成，該 BLK 後面都不再列入。2. **Scan**（到 TNO 598 為止）：比對在最後一個測項 Fail 的 BLK。3. **March**（TNO 706 到 785）：只比對 Scan Pass 的 BLK。','**Hard Fail Stop Sign** 設定 Hard Fail 到哪一個測項為止。到這個測項為止，任何一項 Fail 的 BLK 都會排除，Scan 從下一個測項開始。設得電壓越低，排除的 BLK 越多。**None** 表示不排除 Hard Fail，Scan 從第一個測項開始。選擇會保留，**Report** 也使用同一個設定；**Default** 還原預設值。','Scan 和 March 都選時，兩者放在同一張圖：Scan Fail，以及 Scan Pass 但 March Fail。只選 March 時，仍然會排除 Scan Fail。同一個位址不管被幾個測項列出，都只算一次。','WT2、WT3 規則相同，另外還會排除前面 WT 的 Hard Fail 或 Function 測項曾經 Fail 的 BLK，所以同一片晶圓前面的 WT 也要先匯入 Database。','DC fail（C10、C11、C14 到 C17、C20）的 chip 不列入。']],
   ['統計表（Fail Type Summary）',['**% of chips** 是該類至少有一個位址的 chip 數 ÷ **DC Pass Chips**。一顆 chip 可以同時算在好幾類，所以加起來可能超過 100 %。','**BLKs without address**：該 BLK 有 Fail bit，但沒有列出位址，所以無法比對。']],
   ['單顆 chip 的位址清單',['點擊 chip 會列出它的位址，以及找到該位址的所有 Function 和 Monitor 測項。**Show** 可以只看其中一類。']]],
 split:[
   ['建立分批表',['從 **Parts** 把 Lot 和 layer 拖進表格，再把 recipe 拖到格子上；也可以選取格子後直接輸入 recipe。拉動色塊兩端可以改變長度。','相鄰的晶圓 recipe 相同時會合併成一塊。把任何元件拖到 **Drop here to remove** 就會移除。如果還有 Lot 在用這個 layer 或 recipe（包括沒顯示在表中的 Lot），按 **Remove everywhere** 才會一併移除，**Undo** 可以復原。修改會立即保存。']],
   ['複製、改名與貼上',['拖曳時按住 **Ctrl** 是複製。在元件上按右鍵可以改名、複製或移除。支援 Ctrl+C、V、Z、Y，也可以和 Excel 互相複製貼上。']],
-  ['排除或移除晶圓',['**Exclude from comparison** 會把晶圓留在表格裡並加上刪除線，但不列入任何比較，適合有異常的晶圓。**Compare again** 恢復比較。','**Remove wafer** 會移除該 Lot 實際上沒有的晶圓，把片號拖到 **Drop here to remove** 也一樣。Lot 名稱旁的數字（例如 −3）可以把晶圓連同 recipe 一起還原。**Remove wafers without test data** 在 Lot 的右鍵選單。','點擊片號，或用 Shift + 點擊選取多片，再使用表格上方的按鈕或滑鼠右鍵。測試資料仍留在 Lot Database 和其他頁面。匯出檔案會列出有測試資料但未列入比較的晶圓。']],
+  ['排除或移除晶圓',['**Exclude from comparison** 會把晶圓留在表格裡並加上刪除線，但不列入任何比較，適合有異常的晶圓。**Compare again** 恢復比較。','**Remove wafer** 會移除該 Lot 實際上沒有的晶圓，把片號拖到 **Drop here to remove** 也一樣。Lot 名稱旁的數字（例如 −3）可以把晶圓連同 recipe 一起還原。**Remove wafers without test data** 在 Lot 的右鍵選單。','點擊片號，或用 Shift + 點擊選取多片，再使用表格上方的按鈕或滑鼠右鍵。測試資料仍留在 Database 和其他頁面。匯出檔案會列出有測試資料但未列入比較的晶圓。']],
   ['晶圓的順序',['在 Lot 內拖曳片號，recipe 會跟著移動。**Group wafers** 把該 layer 相同的 recipe 排在一起，**Order by number** 恢復成 #01 到 #25。比較結果不會改變。']],
   ['全部讀值總表（All Readings）',['一次看每個 recipe 對多個讀值的影響：Monitor 的 Vmin、ISB，以及 Scan 和 March 最後一個測項的 Fail bit。數值和 **Impact Ranking** 相同：相對於參考 recipe 的變化量，已經扣掉 Lot 差異和其他 key layer 的影響。越低越好。','**Trade-off**：某個讀值明顯變好，另一個明顯變差，例如 Vmin 降低但 ISB 升高。**Better** 和 **Worse**：至少一個讀值有明顯變化，而且沒有相反的結果。結果不明顯不代表沒有變化，把滑鼠移到格子上可以看它的範圍。','在 Compare Conditions 選好讀值後按 **+ All Readings** 就會加入，最多 12 個；點欄位標題會在下方打開該讀值。每個讀值各自以 5% 機率判定，所以欄位很多時，單獨一個不強的結果可能只是碰巧。']],
   ['Recipe 分枝樹（Recipe Tree）',['從 recipe 往下追到原因：**Key layer**、**Recipe**、**Reading**、**Fail Cat**、**Failure type**、**Suspected cause**。讀值和影響量與 **All Readings** 相同。讀值以下的數字，是該分支每片失效 chip 比例的變化（百分點），已經固定 Lot 和其他 key layer。紅色是明顯變差，藍色是明顯變好，黃色是有好有壞，灰色是不明顯。','Monitor 底下是它在 judge 電壓重現失效的 chip；Function 或 Monitor 測項底下是在該測項失效的 chip；ISB 測項底下是它所屬的 Cat。同一顆 chip 可能出現在多個讀值底下，所以各分支不能相加。**Other fails** 是不屬於任何讀值的失效 chip。','**Only what gets worse** 會隱藏沒有增加的分支。因為同時比較很多分支，同一層會一起做 Holm 校正，以 5% 機率判定，所以小分支很少會判定為明顯。灰色分支只能當作線索，不是結論。','**Names this layer** 標出製程欄位提到這個 key layer 的原因。這代表它和分批結果一致，但不是證明。原因來自 Fail Tree 的 **Logic**。']],
@@ -98,6 +105,7 @@ split:[
   ['Compare Conditions：Shift 與 Result',['**Shift**：同一個 Lot 內，晶圓平均值的差異，單位是電壓階、µA 或百分點。小於 0 代表較好。和 **Impact Ranking** 不同，這裡沒有扣掉其他 layer 的影響。','比較的單位是晶圓，不是 chip。碰巧發生的機率低於 5% 才算有差異（排列檢定，並依條件數量校正），每一邊大約需要 4 片晶圓。','**Also changes**：同一批晶圓中，其他也不同的 key layer，所以差異也可能來自這些 layer。']]],
 settings:[
   ['Test Flow 資料夾',['每個版本一份 Excel 或 CSV。直接用 Excel 修改並存檔，回到本視窗時就會重新讀取。']],
+  ['站別溫度',['為 WT2、WT3、FT2、FT3、QT2、QT3 選擇 **High**（高溫）或 **Low**（低溫），再點一次已選的按鈕可取消。Raw data 沒有溫度資訊，所以未選擇時不會自行假設。','**Test data** 會和資料庫比對：該站有幾片晶圓；有資料但未選溫度時以紅字提醒。選好的溫度會顯示在 Flow / Stage 選單、Wafer Map 與圖表標題下方的站別後面，不影響任何計算結果。FT 與 QT 先保留設定，供日後使用。']],
   ['Address Failure Type',['**WL**：同一條 WL 上、跨所有 IO 的 Fail bit 數，不必連續。**BL**：同一個 IO、同一條 BL 上的 Fail bit 數，不必連續。','**Huge-Bits**：集中成一塊、互相連接的 Fail bit 數；細長的區域算 WL 或 BL。**Whole line**：整條線失效的比例，BL 以 1,024 bit、WL 以 256 bit 計算。','**IO**：一個 IO 的 BL15 和下一個 IO 的 BL0 是否算相鄰。欄位留空時使用灰色的預設值。']],
   ['各頁共用選片',['開啟時，頁面會沿用前一頁選取的 Lot 和晶圓。在別頁改過選取後才會再次沿用，因此某一頁另外選的晶圓會保留到那時。關閉時，每頁各自保留自己的選取。']],
   ['動畫與玻璃效果',['開啟：播放所有動畫，玻璃有模糊效果。關閉：換頁、收折和圖表直接切換，玻璃改為純色，電腦的負擔最小。選擇會保存；還沒選過時，跟隨 Windows 的動畫設定。']]]};

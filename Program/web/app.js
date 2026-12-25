@@ -1,8 +1,8 @@
 
 const $ = id => document.getElementById(id);
-const labels = {import:'Raw Data',maps:'Wafer Maps',yield:'Yield Table',tree:'Fail Tree',report:'Report',vmin:'Vmin info.',fbm:'FBM info.',correlation:'Correlation',split:'Split Analysis',analysis:'Similar Wafers',lot:'Lot Database',settings:'Setting',guide:'Guide'};
+const labels = {import:'Raw Data',maps:'Maps',yield:'Yield Table',tree:'Fail Tree',report:'Report',vmin:'Vmin info.',fbm:'FBM info.',correlation:'Correlation',margin:'WAT Analysis',split:'Split Analysis',analysis:'Similar Wafers',lot:'Database',settings:'Setting',guide:'Guide'};
 // Pages that answer one question share an entry of the sidebar. Their tabs stand in the title bar.
-const workspaces={wafer:['Wafer Analysis','yield','maps','lot','analysis','tree','report'],bits:['Vmin & Fail Bits','vmin','fbm','correlation']};
+const workspaces={wafer:['Wafer Analysis','lot','yield','maps','analysis','margin','tree','report'],bits:['Vmin & Fail Bits','vmin','fbm','correlation']};
 // stamp changes with the data or Flows; shown holds the stamp each page was last loaded with.
 const s = {page:'import', files:[], busy:false, stamp:0, shown:new Map(), scrolls:new Map()};
 const fileLabels = new Map();
@@ -71,9 +71,12 @@ function paintWork(){
   else bar.removeAttribute('aria-valuenow');
 }
 function notice(text, type='') {
-  const node = $('notice'); node.hidden = !text; node.textContent = text;
+  const node = $('notice'); node.hidden = !text; $('notice-text').textContent = text;
   node.className = type;
+  // The message of a running task stays until the task ends.
+  $('notice-close').hidden = type === 'busy';
 }
+$('notice-close').onclick = () => notice('');
 function safe(fn) {
   return async event => {
     try { await fn(event); }
@@ -150,7 +153,7 @@ function pageWidth(){
   const node=$('page-'+s.page), {paddingLeft,paddingRight}=getComputedStyle(node);
   return node.clientWidth-parseFloat(paddingLeft)-parseFloat(paddingRight);
 }
-const refreshPage={yield:()=>refreshYield(),tree:()=>refreshTree(),report:()=>refreshReport(),vmin:()=>refreshVmin(),fbm:()=>refreshFbm(),correlation:()=>refreshCorrelation(),split:()=>refreshSplit(),lot:()=>refreshLot(preferredLot()),maps:()=>loadDbMap('catalog'),analysis:()=>refreshAnalysis()};
+const refreshPage={yield:()=>refreshYield(),tree:()=>refreshTree(),report:()=>refreshReport(),vmin:()=>refreshVmin(),fbm:()=>refreshFbm(),correlation:()=>refreshCorrelation(),margin:()=>refreshMargin(),split:()=>refreshSplit(),lot:()=>refreshLot(preferredLot()),maps:()=>loadDbMap('catalog'),analysis:()=>refreshAnalysis()};
 // own: the page was just given its Lots and wafers, so it does not take over those of the page before.
 async function navigate(page,{own=false}={}) {
   const moved=s.page!==page;
@@ -162,7 +165,7 @@ async function navigate(page,{own=false}={}) {
   if(moved)restoreScroll();
   if(page==='lot'||page==='maps'||page==='vmin')void refreshZoneWafer();
   if(page==='vmin')safe(refreshVmin.paintZones)();
-  if(page==='settings')return refreshFlows();
+  if(page==='settings')return Promise.all([refreshFlows(),paintTemperatures()]);
   if(page==='guide')return openGuide();
   // A page keeps its content until the data or Flows change.
   if(!refreshPage[page])return;
@@ -191,7 +194,7 @@ function renderFiles() {
   $('pick-plan').hidden=mode!=='weekly';
   $('pick-plan').disabled=s.busy||!list.length;
   $('clear-plan').hidden=mode!=='weekly'||!s.plan;
-  $('pick-plan').textContent=s.plan?(s.weekDemo?'Demo plan · FAX000':'Plan · '+s.planCount+' lots'):'Wafer plan CSV (optional)';
+  $('pick-plan').textContent=s.plan?'Plan · '+s.planCount+' lots':'Wafer plan CSV (optional)';
   $('plots-option').hidden=mode!=='measurement';
   const flows=Object.entries(s.generalSaved??{}).filter(([,f])=>f.rows.length);
   const unread=(s.flowFiles??[]).filter(file=>file.error).length;
@@ -214,16 +217,13 @@ function renderFiles() {
 }
 function setBusy(value) {
   s.busy = value;
-  for(const id of ['pick-full','pick-folder','week-demo','pick-plan','clear-plan','raw-output','measurement-demo']) $(id).disabled = value;
+  for(const id of ['pick-full','pick-folder','pick-plan','clear-plan','raw-output','measurement-demo']) $(id).disabled = value;
   renderFiles();
 }
 function setRawFiles(data){
   if(!data.paths.length)return;
   rememberFiles(data);
   s.files=data.paths;
-  if(s.weekDemo)s.plan=null;
-  s.weekDemo=!!data.plan;
-  if(data.plan)s.plan=data.plan;
   document.querySelector('.raw-demos').open=false;
   put('measurement-results');
   renderFiles();
@@ -303,13 +303,9 @@ $('pick-full').onclick = safe(()=>selectAsc());
 $('pick-folder').onclick=safe(async()=>setRawFiles(await api('pick',{kind:'raw-folder'})));
 $('pick-plan').onclick=safe(async()=>{
   const picked=await api('pick',{kind:'plan'});
-  if(picked.plan){s.weekDemo=false;s.plan=picked.plan;s.planCount=picked.lots;renderFiles();}
+  if(picked.plan){s.plan=picked.plan;s.planCount=picked.lots;renderFiles();}
 });
 $('clear-plan').onclick=()=>{s.plan=null;renderFiles();};
-$('week-demo').onclick=safe(async()=>{
-  const data=await api('week-demo',{});
-  $('raw-output').value='weekly';setRawFiles(data);
-});
 $('run-weekly').onclick=safe(()=>{
   put('measurement-results');
   return run('measurement',{weekly:true,paths:s.files,plan:s.plan});
@@ -703,15 +699,54 @@ function renderFlows(){
     return row;
   }));
 }
+// High or low temperature of a stage, chosen in Setting. The raw data do not hold it.
+const temperatureNames={high:'High temp',low:'Low temp'},temperatureOf=stage=>temperatureNames[s.temperatures?.[stage]];
+// WT2 High temp. A stage without a choice stays as it is.
+const stageText=stage=>[stage,temperatureOf(stage)].filter(Boolean).join(' ');
+// Several stages: WT1-WT2, or WT2 High temp + WT3 Low temp.
+const stagesText=stages=>{const own=[...new Set(stages)].sort(numericOrder);return own.map(stageText).join(own.some(temperatureOf)?' + ':'-');};
+// A Flow / Stage menu also says when the choice is missing. Its values stay Ver.EA · WT2.
+function stageMenuText(text){
+  const stage=/(?:^| · )(WT[23])$/.exec(text)?.[1];
+  return stage?text+' · '+(temperatureOf(stage)??'Temperature not set'):text;
+}
+async function paintTemperatures(change={}){
+  const {stages,temperatures,wafers,unknown}=await api('stage-temperatures',change);
+  if(JSON.stringify(s.temperatures)!==JSON.stringify(temperatures)){s.temperatures=temperatures;s.stamp++;}
+  put('stage-temperatures',...stages.map(stage=>{
+    const row=el('tr'),field=el('td'),chips=el('div',null,'chips stage-temperature'),count=wafers[stage]??0,chosen=temperatures[stage];
+    chips.setAttribute('role','group');
+    chips.setAttribute('aria-label','Temperature of '+stage);
+    for(const [value,label] of [['high','High'],['low','Low']]){
+      const button=el('button',label,value===chosen?'active':'');
+      button.type='button';
+      button.setAttribute('aria-pressed',String(value===chosen));
+      button.title=value===chosen?'Click again to take the choice away':stage+' is tested at '+label.toLowerCase()+' temperature';
+      button.onclick=safe(async()=>{
+        await paintTemperatures({stage,temperature:value===chosen?null:value});
+        document.querySelector('#stage-temperatures [aria-label="Temperature of '+stage+'"]')?.children[value==='high'?0:1].focus({preventScroll:true});
+      });
+      chips.append(button);
+    }
+    field.append(chips);
+    const text=!stage.startsWith('WT')?'Not read yet. The choice is kept for later.':
+      count?nfmt.format(count)+(count===1?' wafer':' wafers')+(chosen?'':' · Choose High or Low'):'No test data';
+    row.append(el('td',stage),field,el('td',text,count?chosen?'flow-ok':'flow-error':''));
+    return row;
+  }));
+  const steps=Object.entries(unknown);
+  $('stage-unknown').hidden=!steps.length;
+  $('stage-unknown').textContent=steps.length?'Stage not known, so no temperature is shown: '+steps.map(([step,count])=>step+' ('+nfmt.format(count)+(count===1?' wafer)':' wafers)')).join(', '):'';
+}
 let flowRevision=0;
 async function refreshFlows(start=false){
   const revision=++flowRevision;
-  const {versions,files,folder}=await api('flows',{start});
+  const {versions,files,folder,sweeps,temperatures}=await api('flows',{start});
   if(revision!==flowRevision)return;
   const known=file=>file.name+file.error,before=new Set((s.flowFiles??[]).map(known));
   const problems=files.filter(file=>file.error&&!before.has(known(file)));
-  const changed=JSON.stringify(s.generalSaved)!==JSON.stringify(versions);
-  Object.assign(s,{generalSaved:versions,flowFiles:files,flowFolder:folder});
+  const changed=JSON.stringify([s.generalSaved,s.temperatures])!==JSON.stringify([versions,temperatures]);
+  Object.assign(s,{temperatures,generalSaved:versions,flowSweeps:sweeps,flowFiles:files,flowFolder:folder});
   renderFlows();
   renderFiles();
   if(changed)s.stamp++;
@@ -725,6 +760,14 @@ const failureTypes=[['Huge-Bits','HB','#7d1128','#fff'],['BL Whole','BLw','#123f
   ['2-Bits (V)','V','#0b6b57','#fff'],['2-Bits (H)','H','#6fcf9f','#17334b'],['Others','X','#8b96a3','#17334b'],['1-Bit','1','#f7e27a','#17334b']];
 const failureOrder=[11,8,9,7,0,10,1,2,3,4,5,6];  // Areas, then lines, for lists to choose from.
 const failureLines={BL:[1,2,3],WL:[4,5,6]};  // Whole, partial and scattered.
+// One letter per type for a chip with several types, small shapes first: 1BW is 1-Bit, BL and WL.
+const typeLetters=[['1',[11]],['V',[8]],['H',[9]],['4',[7]],['G',[0]],['B',[1,2,3]],['W',[4,5,6]],['X',[10]]];
+// Up to three letters, each with the first type it stands for. Of more types, those that come first in failureTypes stay.
+function typeParts(kinds){
+  const found=typeLetters.map(([letter,own])=>[letter,own.find(kind=>kinds.includes(kind))]).filter(([,kind])=>kind!==undefined);
+  const kept=found.map(([,kind])=>kind).sort((a,b)=>a-b).slice(0,3);
+  return {parts:found.filter(([,kind])=>kept.includes(kind)),more:found.length>3};
+}
 // All parts of a line together, and for a file name only the number of many types.
 function failureNames(names,most=Infinity){
   const list=failureOrder.map(kind=>failureTypes[kind][0]).filter(name=>names.includes(name));

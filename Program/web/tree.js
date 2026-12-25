@@ -666,7 +666,7 @@ part('add-rule').onclick=()=>editRule();
 // What is missing for the view on screen.
 function hint(){
   const rows=selectedRows();
-  if(!scopedSources().length)return status('Import Raw Data into Lot Database first.');
+  if(!scopedSources().length)return status('Import Raw Data into the Database first.');
   if(!base().cats.length)return status('This version has no Test Flow with a fail Cat. Put its file into the Flow folder.',true);
   if(state.view==='flow'||state.view==='logic')return status('');
   if(!rows.length)return status(pickHint+(state.view==='fails'?' Test Flow shows the branches without them.':''));
@@ -748,7 +748,7 @@ part('images').append(...['svg','png'].map(format=>exportButton('Export '+format
   state.view==='loss'?exportPageImage(part('loss-view'),'Yield Loss',plural(state.chips.length,'failing chip')+' · '+plural(state.wafersShown.length,'wafer'),fileScope('Yield Loss by '+lossViews[state.lossBy][0]),format):
   exportTree(part('canvas'),state.view==='flow'?'Test Flow Branches':'Fail Tree',state.view==='flow'?'Judge tests and the Monitor tests at the same voltage':plural(state.chips.length,'failing chip')+' · '+plural(state.wafersShown.length,'wafer'),fileScope(state.view==='flow'?'Test Flow Branches':'Fail Tree'),format))));
 part('tools').append(exportButton('Export Excel','Save the paths, chips, Test Flow branches and the logic',()=>{
-  if(!scopedSources().length)throw new Error('Import Raw Data into Lot Database first.');
+  if(!scopedSources().length)throw new Error('Import Raw Data into the Database first.');
   return saveTables(sheets(),fileScope('Fail Tree'));
 }));
 
@@ -761,7 +761,7 @@ async function refresh(){
     const previous=scope();
     state.catalog=catalog;
     state.key=null;
-    lotOptions(part('scope'),[...new Set(catalog.sources.map(row=>row.scope))].sort(numericOrder).map(name=>[name,name]),previous);
+    lotOptions(part('scope'),[...new Set(catalog.sources.map(row=>row.scope))].sort(numericOrder).map(name=>[name,stageMenuText(name)]),previous);
     if(scope()!==previous){state.lots.clear();state.wafers.clear();}
     await update();
   }catch(error){

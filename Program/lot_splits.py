@@ -13,13 +13,15 @@ _LOCK = Lock()
 
 
 def load(folder):
-    """Entries of {lot, version, parts: [{name, wafers}]}. The first part holds every wafer not listed in another one."""
+    """Entries of {lot, version, parts: [{name, wafers}]}. The first part holds every wafer not listed in another one.
+    A part can have a label: its name in the charts of Database, the Lot ID stays."""
     path = Path(folder) / SPLITS_FILE
     if not path.is_file():
         return []
     try:
         return [{"lot": str(entry["lot"]), "version": entry["version"],
-                 "parts": [{"name": str(part["name"]), "wafers": [int(wafer) for wafer in part["wafers"]]} for part in entry["parts"]]}
+                 "parts": [{"name": str(part["name"]), "wafers": [int(wafer) for wafer in part["wafers"]],
+                            **({"label": str(part["label"])} if part.get("label") else {})} for part in entry["parts"]]}
                 for entry in json.loads(path.read_text(encoding="utf-8"))["lots"] if entry["parts"]]
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise ValueError(f"Database/{SPLITS_FILE} could not be read. Move or repair the file first.") from exc
@@ -45,7 +47,7 @@ def save(folder, lot, version, parts, lots):
     """Store the parts of one Lot. lots holds the (lot, version) pairs of the archive, whose IDs stay taken."""
     lot = lot_key(lot)
     if (lot, version) not in lots:
-        raise ValueError("Select a Lot from the Lot database first.")
+        raise ValueError("Select a Lot from the Database first.")
     clean, used = [], set()
     for i, part in enumerate(parts):
         wafers = sorted({int(wafer) for wafer in part.get("wafers") or ()}) if i else []
@@ -57,7 +59,10 @@ def save(folder, lot, version, parts, lots):
         if used.intersection(wafers) or not all(1 <= wafer <= 25 for wafer in wafers):
             raise ValueError("Each wafer can belong to one group only.")
         used.update(wafers)
-        clean.append({"name": name, "wafers": wafers})
+        label = " ".join(str(part.get("label") or "").split())
+        if len(label) > NAME_LIMIT:
+            raise ValueError(f"Enter a label of up to {NAME_LIMIT} characters.")
+        clean.append({"name": name, "wafers": wafers, **({"label": label} if label and label != name else {})})
     if not clean:
         raise ValueError("Keep at least one group.")
     if len(clean) > PART_LIMIT:
@@ -72,7 +77,14 @@ def save(folder, lot, version, parts, lots):
             if part["name"].casefold() in taken:
                 raise ValueError(f"Lot ID {part['name']} is already in use.")
             taken.add(part["name"].casefold())
-        if len(clean) > 1 or clean[0]["name"] != lot:
+        # Two Lots of one chart cannot read the same.
+        shown = taken | {part["label"].casefold() for entry in entries if entry["version"] == version for part in entry["parts"] if part.get("label")}
+        for part in clean:
+            if part.get("label"):
+                if part["label"].casefold() in shown - {part["name"].casefold()}:
+                    raise ValueError(f"Lot ID {part['label']} is already in use.")
+                shown.add(part["label"].casefold())
+        if len(clean) > 1 or clean[0]["name"] != lot or clean[0].get("label"):
             entries.append({"lot": lot, "version": version, "parts": clean})
         _write(folder, sorted(entries, key=lambda entry: (entry["lot"], entry["version"] or "")))
         return load(folder)

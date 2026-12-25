@@ -1,4 +1,4 @@
-// Similar Wafers: every wafer in the Lot Database whose readings stand out in the same area as on a chosen wafer.
+// Similar Wafers: every wafer in the Database whose readings stand out in the same area as on a chosen wafer.
 const analysisState={
   page:'analysis',query:null,item:null,found:null,result:null,order:[],pins:[],revision:0,resetId:'an-reset-order',
   unit:()=>analysisState.item.unit,
@@ -51,7 +51,7 @@ async function refreshAnalysis(){
   Object.assign(analysisState,{found:null,result:null});
   $('an-head').hidden=true;
   const note=text=>analysisState.put(el('p',text,'card empty'));
-  if(!query)return note('Start with Find similar wafers on Wafer Maps or Vmin info.');
+  if(!query)return note('Start with Find similar wafers on Maps or Vmin info.');
   const vmin=query.page==='vmin';
   try{
     if(vmin){
@@ -63,7 +63,7 @@ async function refreshAnalysis(){
       }
       if(rev!==analysisState.revision)return;
     }
-    note('Comparing every wafer in the Lot Database…');progress('Comparing the wafers');
+    note('Comparing every wafer in the Database…');progress('Comparing the wafers');
     const found=await api('similar-wafers',query);
     if(rev!==analysisState.revision)return;
     analysisState.found=found;
@@ -119,7 +119,7 @@ function paintAnalysisHead(){
   fields.append(labelled('Area',area),labelled(query.page==='vmin'?'Vmin in the area':'Readings in the area',direction));
   const count=el('p',null,'an-count');
   count.append(el('strong',matches+(matches===1?' similar wafer':' similar wafers')),
-    ' · '+(found.wafers.length-1)+' of '+(found.total-1)+' other wafers in the Lot Database compared');
+    ' · '+(found.wafers.length-1)+' of '+(found.total-1)+' other wafers in the Database compared');
   const back=el('button','← '+labels[query.page],'secondary');
   back.type='button';
   back.dataset.page=query.page;

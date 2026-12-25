@@ -241,12 +241,14 @@ class FbmDatabaseTests(Lot):
                 flow_row(541, "Function (Typ)", "WT Pass Cat", .9), flow_row(560, "Function (-10%)", " Scan0 ", .81, .9),
                 flow_row(780, "Function (+40%)", "Scan0", 1.26)]
         flow = {"EA": {"rows": rows}}
-        groups = {name: [tno for tests in steps.values() for tno, _ in tests] for name, steps in fbm.function_groups(rows).items()}
+        groups = {name: [tno for tests in steps.values() for tno, _ in tests] for name, steps in fbm.pattern_sweeps(rows).items()}
         self.assertEqual(groups, {"Function Before Stress-1 · Scan0": [456, 457], "Function · Scan0": [500, 540, 560]})
+        self.assertEqual([sweep for sweep in fbm.fail_bit_sweeps(rows) if not sweep[1]],
+                         [["Function Before Stress-1 · Scan0", False, "", [[456, 1.2], [457, .9]]], ["Function · Scan0", False, "", [[500, 1.2], [540, .9], [560, .81]]]])
         one, two = (3, 7, 1, 0), (3, 7, 2, 0)
         self.load([{500: [], 540: [one], 560: [two], 780: [one]}, {456: [one], 457: [], 500: [], 540: [], 560: (1500, [one])}])
         found = fbm.catalog(self.db, flow)
-        self.assertEqual(found["functions"], {"EA": list(groups)})
+        self.assertEqual([row for row in found["sweeps"]["EA"] if not row[1]], [[name, False, ""] for name in groups])
         self.assertNotIn("Function · Scan0", found["monitors"]["EA"])  # Vmin info. has Monitors only.
         self.assertLessEqual({500, 540, 560, 780}, {row[0] for row in list(found["tests"].values())[0]})
         ask = {"ids": [self.source], "monitor": "Function · Scan0"}
@@ -259,6 +261,42 @@ class FbmDatabaseTests(Lot):
         self.assertEqual(chip["failures"], [[fbm.TWO_H, [list(one), list(two)]]])
         before = fbm.report(self.db, {**ask, "monitor": "Function Before Stress-1 · Scan0"}, flow)
         self.assertEqual(before["maps"][0]["cells"][1][2], [[False, {fbm.ONE: [1, 1]}]] * 2)
+
+    def test_afm_reset_decides_what_a_sweep_holds(self):
+        def flow(*items):
+            """(TNO, name, voltage), or None for an AFM Reset."""
+            rows, reset = [], False
+            for item in items:
+                if item:
+                    rows.append({**flow_row(item[0], item[3] if len(item) > 3 else "Function (Typ)", *item[1:3]), **({"afm_reset": True} if reset else {})})
+                reset = item is None
+            return rows
+
+        def kinds(rows):
+            return {name: fbm.sweep_kind(fbm.reset_sections(rows), steps)
+                    for name, steps in (fbm.joint_sweeps(rows) | fbm.pattern_sweeps(rows)).items()}
+        a, b, c, d = "Function · A", "Function · B", "Function · A + B", "Function · C"
+        one = [(1, "A", 1.2), (2, "A", 1), (3, "A", .9)]
+        self.assertEqual(kinds(flow(*one)), {a: ""})  # Without any AFM Reset the Flow does not tell.
+        self.assertEqual(kinds(flow(None, one[0], None, one[1], None, one[2])), {a: "reset"})
+        self.assertEqual(kinds(flow(None, *one)), {a: "own"})
+        self.assertEqual(kinds(flow((9, "C", 1), None, *one)), {a: "own"})
+        self.assertEqual(kinds(flow(None, (9, "C", 1), *one)), {a: "shared"})
+        # A result and a current hold no fail address.
+        self.assertEqual(kinds(flow(None, (8, "Pass Cat", 1), (9, "ISB VDD", 1), *one)), {a: "own"})
+        both = [(1, "A", 1.2), (2, "B", 1.2), (3, "A", 1), (4, "B", 1), (5, "C", .9), (6, "C", .8), (7, "A", .7)]
+        rows = flow(None, *both)
+        self.assertEqual(kinds(rows), {a: "shared", b: "shared", c: "own", d: "shared"})
+        self.assertEqual([[tno for tno, _ in tests] for tests in fbm.joint_sweeps(rows)[c].values()], [[1, 2], [3, 4]])
+        # The voltage in a name is not part of the pattern.
+        self.assertEqual(list(fbm.pattern_sweeps(flow(None, (1, "W with WAS_0.72v/R_1.035v", .72, "WAS"), None, (2, "W with WAS_0.68v/R_1.035v", .68, "WAS")))),
+                         ["WAS · W with WAS/R_1.035v"])
+
+        bits = [(3, 7, 1, 0), (3, 7, 2, 0), (9, 1, 1, 1)]
+        self.load([{1: bits[:1], 2: bits[:1], 3: bits[:2], 4: bits}])
+        report = fbm.report(self.db, {"ids": [self.source], "monitor": c}, {"EA": {"rows": rows}})
+        self.assertEqual(report["steps"], [[1.2, 1.2, [1, 2]], [1, 1, [3, 4]]])
+        self.assertEqual(report["maps"][0]["cells"][0][2], [[False, {fbm.ONE: [1, 1]}], [False, {fbm.TWO_H: [1, 2], fbm.ONE: [1, 1]}]])
 
     def test_types_follow_the_voltage(self):
         one, two = (3, 7, 1, 0), (3, 7, 2, 0)

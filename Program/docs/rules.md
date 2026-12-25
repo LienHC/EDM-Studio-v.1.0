@@ -23,7 +23,7 @@
 - BLK Vmin 使用相同規則，但只以該 BLK 已記錄的 Fail Address 決定電壓。因輸出上限而無法由已記錄的 Address 判定時，顯示灰色 ＊ 並在 Map 下方註明（2026-12-24 由 — 改為 ＊，避免與 >最高電壓的 — 混淆），不得顯示為無 Fail。FBC 能證明該 BLK 不足 n 個時，即使一筆都沒記錄到，也顯示 ≤最低測試電壓。邏輯圖見 blk-vmin-logic.png。
 - 所有 Excel 輸出（含圖表）使用 Calibri，欄寬自動符合內容，一律經由 `excel_book.py`（2026-12-24）。
 - Vmin Box Plot 每片 Wafer 一個 box。選多個 Monitor 時可切換並排（預設，合成一張圖）或每個 Monitor 一張圖，計算仍各自獨立（2026-12-24）。中位數最低與最高以藍色（較好）、紅色（較差）標示，中位數相同時比平均值，可交換好壞。縱軸依所選 Monitor 的 sweep 範圍，不使用固定電壓。每個測試電壓階等距排列，不按電壓差比例，只顯示電壓數字，不標示 break。只有確定電壓的 Chip 列入 box，不得以任何電壓代入計算。—、? 與缺資料合併為軸外的 Can't Judge，≤最低電壓畫在軸外；無 Fail 不畫在圖上，只列在 tooltip 與 Excel 資料表。片號一律顯示 #01 格式。提供 Studio 與 Excel 兩種風格；Export Excel 由 vmin_excel.py 產生可編輯的圖表，配色與頁面 Excel 風格一致。Wafer Map 下方不放電壓圖例。
-- 0–n bit 下方的 Vmin level of every chip 直接使用 Lot Database 的 `lotGroupPlot`（2026-12-25 使用者要求），外觀只改 `lot.js`，不得在 `vmin.js` 另畫一份。Chip Vmin Check 與 BLK 的 Fail Address 表不放 Why 欄（同日使用者要求移除）。
+- 0–n bit 下方的 Vmin level of every chip 直接使用 Database 的 `lotGroupPlot`（2026-12-25 使用者要求），外觀只改 `lot.js`，不得在 `vmin.js` 另畫一份。Chip Vmin Check 與 BLK 的 Fail Address 表不放 Why 欄（同日使用者要求移除）。
 - Sigma 分頁為 bit 等級統計（2026-12-24 使用者確認）：所有 Chip 在各電壓的累計不重複 Fail Bit ÷（Chip 數 × 每顆 bit 數），換算為單邊常態 σ。與 n bit 定義無關，不以 BLK 為 Base。Address 範圍為 256 BLK × 1024 WL × 16 BL × 16 IO = 64 Mbit（預設值，可修改）。Chip 的 Vmin 為離散且兩端截斷的電壓階，不套用高斯分布或 mean ± σ。離群 Chip 預設不排除。
 - 介面、匯出與文件一律稱 FBC，即 ASC 的 FCNTD 欄位（2026-12-24）。例外：Chip／BLK Vmin 檢查表的表頭寫 Fail Bit :、Recorded :、Total :，以免與 FBC1 混淆。讀取 ASC 的程式仍比對 FCNTD，不可改名。
 - ASC 的 FBC by BLK 記錄 256 個 BLK 各自的 FBC，加總等於該 TNO 的 FBC。Address 未超過 1,000 筆時，Address 筆數也等於這個加總。超過時用它判斷哪些 BLK 還有未記錄的 Fail Bit。
@@ -38,19 +38,45 @@
 - 手動更改類型（2026-12-25 使用者要求）：存於 `Database/Settings/failure_types.json`（`fbm_changes.py`），以 Raw data 的 sha256、X、Y 與確切的 Fail Address 記錄，不改動自動判斷與原始資料。所有頁面一律經由 `fbm_workspace.sorted_types` 取得類型，不得直接用 `classify`，以保持一致。只有當這些 Bit 剛好是一筆或多筆完整的失效時才套用。清單、匯出與晶圓圖須標明哪些是手動更改。All voltages 的一半 Bit 門檻、預設只套用到相同的 Bit、以及只能合併同一個 BLK，是開發時訂的，使用者未指定。
 - Sort again without …（2026-12-25 使用者要求）：排除目前較高優先的類型，由程式用後面的規則重新判斷（`sort_again`）。Huge-Bits 排除後判斷 BL／WL 與較小形狀（存為 `No Huge-Bits`），BL／WL 排除後只判斷較小形狀（存為 `Split`）。先於其他手動更改套用，由整體到部分。對任一筆按 Back to automatic 時整筆一起還原。4-Bits 以下不提供，因為排除後只會剩 Others。連續三顆以上歸為 Others，沿用原本的形狀定義。
 - BLK 0～255 的排列（2026-12-25 使用者確認）：BLK 0 在左上角，由上往下，每欄 16 個，再換右邊一欄。所有 BLK 排列圖與匯出一律用 `app.js` 的 `blkColumn`、`blkRow`、`blkAt`，不得另寫算式。
+- Wafer Map 同時顯示一顆 chip 的多種類型（2026-12-25 使用者要求）：每種一個字母，最多三個（`app.js` 的 `typeParts`）。使用者指定 1-Bit + 2-Bits (V) = `1V`、1 + BL + WL = `1BW`、1 + BL + Others = `1BX`。Huge-Bits 用 G，以及超過三種時依 `failureTypes` 的順序保留前三種並加底線，是開發時訂的。只影響顯示，不影響分類與計數。
 - 斜角不算相連。每個 BLK 分開看。每個電壓分開分類，並先補齊 shmoo hole。Fail Bit > Recorded 時只分類有紀錄的位址，並標記 ＊。
 - 門檻在 Setting 設定，留空時用預設 WL 8、BL 8、Huge-Bits 16、同一個 IO 內才算相連。這些預設是開發時訂的起始值，實際門檻以及 WL／BL／IO 編號是否為實體相鄰順序，待使用者以公司資料確認。
+- 站別溫度（2026-12-25 使用者要求）：Setting 為 WT2、WT3、FT2、FT3、QT2、QT3 選擇高溫或低溫，存於 `settings.json` 的 `stage_temperatures`。ASC 沒有溫度資訊，未選擇時不推測。目前資料只有 WT，FT／QT 僅保留設定，等使用者補充。溫度只用於顯示（`stageText`、`stageMenuText`）與資料比對，不影響任何判定；`lotStageLabel` 與 scope 是比對用的鍵值，不得加入溫度文字。
 
-### Function sweeps（2026-12-25 使用者確認清單）
+### Sweep Group（2026-12-25 使用者要求）
 
-- FBM info. 的 Item 把同一 pattern（名稱相同）的 Function 測項由高電壓往下串成 sweep，計算在 `fbm_workspace.function_groups`，由 Flow 產生，不寫死 TNO。類型名稱括號內的電壓不算階段，Before Stress 自成一組。
-- 電壓沒有低於前面所有測項時不串入（例如最後才測的 1.26 V、Stress 之後的 Scan4N）。每個 Function 測項仍可單獨選擇。
-- Function 為 Go/No-Go，這些 sweep 不得加入 Vmin info.。
+- FBM info. 的 sweep 由 Flow 產生，不寫死 TNO：各 Monitor（`vmin_workspace.monitor_groups`）、同一階段與 pattern 的測項（`fbm_workspace.pattern_sweeps`），以及從一次 AFM Reset 起輪流測試的多個 pattern 合併成一組（`joint_sweeps`）。名稱中等於測試電壓的數字與類型括號內的文字不算 pattern 或階段。
+- 電壓沒有低於前面所有測項時不列入（例如最後才測的 1.26 V、Stress 之後的 Scan4N）。沒有 Fail address 的測項（SWT、Register）不組成 sweep。
+- `sweep_kind` 依 AFM Reset 分三類：每一階前都有 Reset、沒有 Reset 但只含自己的 pattern、沒有 Reset 且可能含其他 pattern 的 Fail。Flow 沒有 AFM Reset 時不分類。
+- Database 的 Current sweep 由 `lot.js` 的 `currentSweeps` 產生：同一電源（ISB_VDD／VDDC／VDDIT）、階段與名稱的各電壓，或同一電壓的三個以上 pattern。電流不受 AFM Reset 影響。各測項可個別關閉（2026-12-25 使用者要求，`sweepItems`），程式關閉後恢復全開。
+- Database 的 Fail Bit Count Sweep Group 由 `fbm_workspace.fail_bit_sweeps` 提供，與 FBM info. 同一套分組與 AFM Reset 名稱，`failBitSweeps` 只列出已選晶圓測過的測項（2026-12-25 使用者要求）。圖表畫的是各測項自己的 FCNTD，不累計 Address；同一電壓有多個 pattern 的合併組只在 FBM info. 提供。
+- 這些 sweep 不得加入 Vmin info.。Vmin 的 n bit 功能以目前程式碼為準，除非使用者修正定義（2026-12-25 使用者確認）。
+- Flow 檔案的 Sweep Group 分頁只供查閱，程式不讀取；組別以 Flow 分頁即時計算。
+
+### AFM Reset（2026-12-25 使用者確認）
+
+- AFM Reset 會重置 Fail address，之後的測項不繼承前一個測項的 Fail bit address。沒有 Reset 的連續測項會繼承。
+- Flow 的 AFM Reset 列讀成下一個測項的 `afm_reset`，寫回 Flow 時還原成一列。Flow 沒有任何 AFM Reset 時，選單不標示。
+- 選單只對 Fail Bit Count 測項標示：同一段有兩個以上測項時，群組加註 `no AFM Reset, TNO 第一個 to 最後一個`（`lot.js` 的 `afmSections`）；FBM info. 的 sweep 由 `fbm_workspace.sweep_kind` 分類。只影響選單與可選的 sweep，不影響 Yield、Vmin、Cat 與 FBM 計算。
 
 ## Correlation 的 Hard Fail Stop Sign（2026-12-25 使用者要求）
 
 - 沿用 Extra BLK Analysis 的算法：Stop Sign 所在測項（含）以前為 Hard Fail，任一項 Fail 的 BLK 都排除，Scan 從下一個測項開始。預設為 TNO 502，None 為不排除。存於 `studio.hardStop`，Report 使用同一個設定，兩者數字必須一致。
 - 只影響 Correlation 與 Report 的關聯分析，不影響 Cat 的 Hard Fail（C9）、Fail Tree 與 Data Chain。Scan 與 March 的終點維持 Flow 中的最後一個測項。
+
+## WAT Analysis（2026-12-25 使用者要求）
+
+- 使用者確認：WAT 只有 PU、PD、PG 的 Vt、Idsat、Ioff（檔案可能寫 Ion，視為 Idsat），左右已合併。兩種模式：By site（預設，在晶圓上點選或框選 Site 1～N，以附近 chip 與 WAT 做關聯）與 Mapping（依檔案 X、Y）。報表採業界慣用格式。
+- Read SNM 為讀取蝴蝶圖的最大正方形（Seevinck）；只有一個穩定點時為 0。Write trip 為 WL = BLB = VDD 時使 cell 翻轉的 BL 電壓，愈高愈易寫，負值表示需要負 BL。兩者代表典型 cell，不含 mismatch，不可用於 sign-off。
+- Ion 在 Vg = Vd = 0.9 V 下量測，為預設值並可在頁面修改（使用者確認）；檔案有 VDD 欄時以檔案為準。
+- 元件模型（開發時訂，使用者尚未確認）：Cell VDD 0.9 V，速度飽和 N 0.3 V、P 0.6 V，Swing 由 Ioff 求得（60～140 mV/dec，超出時改用 90）。不含 body effect 與 DIBL。
+- 匯入時不猜單位：中位數超出可能範圍即停止並說明；Ioff 沒有單位時不採用；有左右欄位時拒絕。同一片重新匯入時取代舊資料。
+- 只標一顆 chip 的 site 取周圍 3 × 3（可選 1 顆或 5 × 5，開發時訂），標多顆時只用所標的。
+- Site 預設為固定位置，共用一份預設 Map，也可依 Lot 或晶圓另設（使用者要求）。順序為晶圓、Lot、預設 Map，整份取代、不逐點合併。預設 Map 未設定時用檔案的 X、Y；沒有座標且 site 編號剛好是 1～5、1～9 或 1～13 時用內建配置（由上方順時針編號，開發時訂），其他點數不推測。
+- Cpk 用晶圓內 σ，Ppk 用全部 site 的 σ，Ioff 先取對數（開發時訂）。
+- 關聯分成晶圓之間、site 之間、扣除晶圓與 site 平均後三種，不可混用；機率經 Holm 校正，低於 5% 才判定。第三種以整片晶圓置換計算機率。
+- Vmin 的 μ、σ 由 chip 的 ECDF 在常態座標上加權擬合，至少要三個電壓介於 0 與 100%；與 Vmin info. 的 Bit Fail Sigma 不同，不可混稱。
+- WAT 存於 `Database/WAT`，site 位置與規格存於 `Database/Settings/wat_sites.json`、`wat_specs.json`。更動計算後另外執行 `python tests/known_margin.py 10 1`。
 
 ## Split Analysis（2026-12-24 使用者要求）
 
@@ -130,8 +156,8 @@
 
 ### 測項選單（2026-12-25 使用者要求）
 
-- 所有以 TNO 選測項的選單都比照 FBM info.：Index 縮小範圍，Item 依 Test Flow 群組與順序列出「TNO · 名稱 · 電壓」。Wafer Maps、Lot Database、Split Analysis 與 FBM info. 共用 `lot.js` 的 `fillItemMenu`、`itemMenuText`、`inItemIndex`，不得各頁另寫一份。
-- 有電流的頁面，電流排在最前面，群組以 `Current ·` 開頭。FBM info. 只分析位址，沒有電流。
+- 所有以 TNO 選測項的選單都比照 FBM info.：Index 縮小範圍，Item 依名稱把相同類別放在一起（`itemFamilies`，其餘以名稱為類別），列出「TNO · 名稱 · 電壓 · Test Flow 群組」。Maps、Database、Split Analysis 與 FBM info. 共用 `lot.js` 的 `fillItemMenu`、`itemMenuRow`、`inItemIndex`，不得各頁另寫一份。
+- 有電流的頁面，電流排在最前面，分成 `Current · ISB_VDDIT`、`ISB_VDD`、`ISB_VDDC` 三類，無法歸類的放在 `Current · Other`（2026-12-25 使用者要求）。FBM info. 只分析位址，沒有電流。
 - Test Flow 的 G 欄 Test Cat. 將測項分成 `-`、Power pin、Fail Bit Count、Vmin、Current 五類，選單目前只使用 Current 與 Fail Bit Count（使用者要求）。沒有 G 欄的版本只套用其他版本中 TNO 與名稱都相同的分類，仍沒有時依 ASC 讀值。Test Cat. 只影響選單，不影響 Yield、Vmin 與 Cat 判定。
 - 選單文字只用於畫面。圖表標題、檔名與匯出內容沿用原本的名稱。
 
@@ -140,26 +166,29 @@
 - 外觀放在 `web/theme.css`、`web/theme.json`、`web/theme.js`。`desktop_html` 把原本四份 CSS 包進 `@layer base`，再接上 theme.css，因此 theme.css 的一般選擇器一定勝過原本的規則，不要為了蓋過舊樣式而提高選擇器權重。
 - 使用者規定風格完全一致：亮色模式全亮，黑色模式連表格、Wafer Map、圖表都是黑色。匯出的圖片與 Excel 一律維持亮色，由 theme.js 的 `inLight` 處理。新增會讀取畫面顏色的匯出函式時，也要包進去。
 - `theme.json` 的 `sheets` 是「原色 → 亮色、黑色模式文字與框線、黑色模式底色」，`drawn` 是圖表內以屬性寫入的中性色。帶有資料意義的顏色不列入，黑色模式的版本寫在 theme.css 最後一段。
-- 功能分區（2026-12-25 使用者要求整合零散的功能）：側欄只有六項，Wafer Analysis 含 Yield Table、Wafer Maps、Lot Database、Similar Wafers（原 Analysis）、Fail Tree 與 Report，Vmin & Fail Bits 含 Vmin info.、FBM info.、Correlation，其餘為 Raw Data、Split Analysis、Setting、Guide。分組寫在 `app.js` 的 `workspaces`，分頁按鈕在標題列。各頁的 `data-page` 與 `page-` id 不變；目前頁面寫在 `body[data-page]`，樣式從這裡判斷，不要從側欄按鈕判斷。新功能先考慮放進現有分組，不另加側欄項目。
+- 功能分區（2026-12-25 使用者要求整合零散的功能）：側欄只有六項，Wafer Analysis 含 Database（原 Lot Database，使用者要求改名並排在最左；與存放資料的 `Database` 資料夾不同）、Yield Table、Maps（原 Wafer Maps，匯出檔名仍用 Wafer Maps；均為 2026-12-25）、Similar Wafers（原 Analysis）、WAT Analysis（使用者指定名稱，並排在 Fail Tree 左方）、Fail Tree 與 Report，Vmin & Fail Bits 含 Vmin info.、FBM info.、Correlation，其餘為 Raw Data、Split Analysis、Setting、Guide。分組寫在 `app.js` 的 `workspaces`，分頁按鈕在標題列。各頁的 `data-page` 與 `page-` id 不變；目前頁面寫在 `body[data-page]`，樣式從這裡判斷，不要從側欄按鈕判斷。新功能先考慮放進現有分組，不另加側欄項目。
 - 六個選片頁共用 Lot 與 Wafer，由 `lot.js` 的 `linkedChoice` 在換頁時帶入，可在 Setting 關閉。新增選片頁時要提供 `chosen` 與 `choose`。程式自行指定選片後換頁時，用 `navigate(page,{own:true})`。
 - Split Analysis 的 All Readings、Recipe Tree 與單一讀值在同一張 Compare Conditions 卡片切換。
 - 每一頁一種主色（`--film`）。Logo 固定用藍紫色，由 `tools/make_icon.py` 同時產生 `studio.ico` 與 `index.html` 內的圖。
 - 計算進度條（2026-12-25 使用者要求）：全程式只有一個，在 `app.js`（`startWork`、`progress`），由 `api()` 自動帶出，超過 0.4 秒才顯示。新功能分批計算時呼叫 `progress(文字,完成片數,總片數)`，不要另做進度文字。只有真的知道比例時才填滿，否則只移動，不得顯示推估的百分比。會開啟檔案視窗的動作列入 `quietActions`。0.4 秒、3 秒後顯示時間是開發時訂的。
 - 動畫只給新出現、移動或收折的內容；滑塊、輸入與拖曳造成的重畫不播放。所有動畫須先問 `calm()`（CSS 用 `.calm`），由 Setting 的 Animations and glass effect 控制，未選過時跟隨 Windows。
 - 不依顯示卡自動降低效果。新增 `backdrop-filter` 時，須同時加上 `.calm` 的純色寫法。
+- 選單的 O／✕ 顯示目前狀態（`markChoice`）：未選取時 ✕ 高亮、全選時 O 高亮、只選部分時 O 為外框加半滿的圓。Lots 列依展開的 Lot 計算，Lot 列依選取的 wafer 計算。
 - 五個頁面的 Lot／Wafer 選單只有一份：`web/lot.js` 的 `paintPicker`（Vmin、FBM、Yield、Maps 經由 `paintRunPicker`），標記為 `.picker`，不要在個別頁面另做。行為也一致：點 Lot 只展開、不預選片號，✓／✕ 全選與清除，Shift + 點擊只留一個，右側顯示 `N lots · M wafers`，拆批套用到所有頁面。Lot 多時可逐一或一次全部收折（2026-12-25 使用者要求），收折狀態各頁共用，只影響顯示，不得改變選取。
 - `web/lots.js` 讓 Lot 上下移動，順序存在 `studio.lotOrder`，各頁共用，只影響選單順序，圖表與匯出不變。
 - 控制項只有一種尺寸：高 30 px、字 13 px／600（圖標、把手、分段切換也是），定義在 theme.css 的「One size for every control」。表格內的按鈕、選單與標籤一律高 24 px。例外為 Map 格、分批表色塊與類別卡片。
 - 解說文字一律放在 `web/guide.js` 的 Guide 頁，頁面上只留狀態、警告與短圖例。新功能要同時加一則說明，`guide.js` 寫英文，第三個欄位放中文搜尋關鍵字；`guide-zh.js` 在相同位置寫中文，按鈕名稱維持英文。圖內文字用 `guideSay()`。`tests/test_guide.py` 會比對兩個版本。Guide 以外的介面仍為英文。
 - 黑色模式中，保留原色的格子（Vmin、Cat、分區色）必須使用深色字。新增有底色的格子後，亮暗兩種模式都要量文字對比，至少 3.5。
-- Lot Database 的 Gaussian、ECDF、Sigma 可切換 By Lot（預設）與 By wafer（2026-12-25 使用者要求）。By wafer 的 Gaussian 只畫曲線；圖例用 `shortLots` 的簡寫（FAX000 #01 → X00#01），重複時保留較長名稱，Excel 與提示用完整名稱。圖例可關閉。
-- Lot Database 標記線（2026-12-25 使用者要求）：依測項存於 `studio.lotMarks`，以資料庫單位保存。分為高於與等於或低於兩側，計數一律用全部讀值，不受 Max value 影響。註解位置由 `paintMarks` 選擇遮住最少資料處（使用者要求以 UI 布局優先）。最多 4 條、註解 60 字、恰好等於線的讀值歸在下側，是開發時訂的，使用者未指定。標記線不改變任何 Cat 判定。
+- Database 的 Gaussian、ECDF、Sigma 可切換 By Lot（預設）與 By wafer（2026-12-25 使用者要求）。By wafer 的 Gaussian 只畫曲線；每片晶圓的顏色須有明顯對比，不用同一色系的深淺（2026-12-25 使用者要求，`waferTone`），但 Sigma 維持每個 Lot 同一色系的深淺（`shadeTone`）。三種圖的 best／worst 都用藍色與紅色標示（2026-12-25 使用者要求），`waferTone` 避開這兩個色相，判斷沿用 Box plot 的 `medianMarks`；圖例用 `shortLots` 的簡寫（FAX000 #01 → X000#01，2026-12-25 使用者改為三碼），重複時保留較長名稱，Excel 與提示用完整名稱。圖例可關閉。
+- Database 標記線（2026-12-25 使用者要求）：依測項存於 `studio.lotMarks`，以資料庫單位保存。分為高於與等於或低於兩側，計數一律用全部讀值，不受 Max value 影響。註解位置由 `paintMarks` 選擇遮住最少資料處（使用者要求以 UI 布局優先）。最多 4 條、註解 60 字、恰好等於線的讀值歸在下側，是開發時訂的，使用者未指定。標記線不改變任何 Cat 判定。Sweep 的標記線（2026-12-25 使用者要求）計算讀值筆數，同一顆 chip 在每個測項各算一次。
+- Database 工具列（2026-12-25 使用者要求）：Median labels／Legend、Width、Height 與匯出放在右側（`chartSide`），其他功能在左側。Sweep 的 Median 表預設收折。
 - Yield Table 的滑鼠提示顯示 Cat 與 judge 測項（2026-12-25 使用者要求），測項為該 Cat 在 Flow 順序中第一個 FBC > 0 的測項，必須與 Fail Tree 一致。
 - 功能上的其他改動在 `web/lot.js`：共用選單、圖表高度隨視窗放大、並排兩張等高。
 
 ## Lot 命名與輸出原則（上下文壓縮與交接時保留）
 
 - 新增 Demo、合成 ASC 與文件範例時，預設使用產品主批號 `FAX000`。實際資料沿用各自 Lot 的前六碼，第七碼起為子批識別。
+- Database 圖表的 Lot 標籤可直接改名（2026-12-25 使用者確認，`labelLots`；Lot 列右側有標籤時顯示重置圖示）。整批的標籤不連動到單片：By wafer 的每片、同批不同站的色條各自命名（`lotSections`，存於 `settings.json` 的 `studio.lotSections`，以封存 Lot、版本、站別、片號為鍵），允許重複。Ctrl + Z 由 `changeLabels` 逐步復原。整批標籤，只改圖表的標籤列、圖例與匯出圖。Lot ID、Lot 選單、位置、顏色、其他頁面與 Excel 都不變。標籤存在 `lot_splits.json` 該組的 `label`。要改所有頁面的 Lot ID 時使用 Split or rename。Split Analysis 的顯示名稱仍各自獨立。使用者輸入的名稱不縮寫。
 - 除非明確要求子批資訊，介面、提示、圖表、Excel、PPT、匯出檔名及資料夾等輸出一律只顯示主批號。檢查引用來源檔名、路徑及錯誤訊息時是否間接帶出完整 Lot。
 - 前六碼規則只適用於顯示與命名。原始 ASC、原檔還原內容與內部追溯保留完整 Lot，避免同主批不同子批誤合併或覆寫。
 

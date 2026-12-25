@@ -31,6 +31,7 @@ CHUNK_SIZE = 1024 * 1024
 VECTOR = Struct(f"<{BLKS}Q")
 BLK_COUNT = Struct("<Q")
 POINT_LIMIT = 1024  # Larger wafer groups are drawn without one dot per chip.
+SWEEP_POINTS = 12000  # As lotDotLimit in lot.js.
 OUTPUTS = {
     "measurement": "Wafer_Measurement", "full": "Full_Analysis", "address": "Fail_Address",
     "fbc": "Fail_BLK", "cat": "Cat_Map", "ppt": "Wafer_Maps_PPT", "batch": "Batch_Export",
@@ -110,7 +111,7 @@ class LotDatabase:
             app_id = db.execute("PRAGMA application_id").fetchone()[0]
             fresh = write and not (version or app_id) and not db.execute("SELECT 1 FROM sqlite_master").fetchone()
             if not fresh and (app_id != APP_ID or version not in (1, 2, 3, 4, SCHEMA_VERSION)):
-                raise ValueError(f"This Studio cannot open the Lot database format version {version}. "
+                raise ValueError(f"This Studio cannot open the Database format version {version}. "
                                  "Keep the original data folder and use a compatible Studio version.")
             if fresh:
                 db.execute(SOURCE_SCHEMA)
@@ -179,7 +180,7 @@ class LotDatabase:
         with self.connection(write=True) as db:
             existing = db.execute("SELECT id,lot,version FROM sources WHERE sha256=?", (key,)).fetchone()
             if existing:
-                return {"duplicate": True, "lot": existing["lot"], "id": existing["id"], "version": existing["version"], "message": "ASC is already in the Lot database."}
+                return {"duplicate": True, "lot": existing["lot"], "id": existing["id"], "version": existing["version"], "message": "ASC is already in the Database."}
             same_stage = db.execute("SELECT id FROM sources WHERE lot=? AND wafer=? AND step=? AND version=?",
                                     (meta.lot, meta.wafer, meta.step, meta.version)).fetchone()
             if same_stage:
@@ -496,7 +497,8 @@ class LotDatabase:
             if not ids:
                 return distributions({}, {}, kind)
             if wafer is None and step is None and query.get("wafers") is None and not query.get("version"):
-                return self._analyze_sources(ids, tno, kind, blk, wafer_zones.settings(query.get("zones")))
+                config = wafer_zones.settings(query.get("zones"))
+                return distributions(*self._source_groups(ids, tno, kind, blk, config), kind, wafer_zones.names(config), lot_splits.namer(self.folder))
             conditions.append("s.id IN (SELECT value FROM json_each(?))")
             params.append(json.dumps(ids))
         else:
@@ -575,7 +577,31 @@ class LotDatabase:
                     places += [[source, x, y, (i if blk is None else blk) if vectors else None, *([found] if side else [])] for i, found in hits]
         return {"total": total, "places": places[:limit], **({"wafers": dict(wafers)} if side else {})}
 
-    def _analyze_sources(self, ids, tno, kind, blk, config=None):
+    def sweep(self, query):
+        """The readings of several tests, one box per test for every Lot (lot) and for every wafer run (wafer)."""
+        kind, ids = query["kind"], sorted({int(value) for value in query["sources"]})
+        tnos = list(dict.fromkeys(int(tno) for tno in query["tnos"]))
+        if kind not in ("CURRENT", "FBC") or not 0 < len(tnos) <= 64:
+            raise ValueError("Choose the tests of one sweep.")
+        name, excluded, result = lot_splits.namer(self.folder), Counter(), {"lot": [], "wafer": []}
+        for tno in tnos:
+            groups, left_out = self._source_groups(ids, tno, kind, None)
+            excluded.update(left_out)
+            pooled = {"lot": defaultdict(Counter), "wafer": defaultdict(Counter)}
+            for (lot, version, wafer, step, wt, _), counts in groups.items():
+                if counts:
+                    lot = name(lot, version, wafer)
+                    pooled["lot"][lot, version, None, None, None].update(counts)
+                    pooled["wafer"][lot, version, wafer, step, wt].update(counts)
+            for by, sets in pooled.items():
+                result[by] += [({"tno": tno, **dict(zip(("lot", "version", "wafer", "step", "wt"), key)), **describe(counts)}, counts)
+                               for key, counts in sorted(sets.items(), key=lambda item: tuple(value or 0 if i > 1 else value for i, value in enumerate(item[0])))]
+        # Without points the chart draws the outliers only, as it does for one test.
+        few = sum(box["n"] for box, _ in result["lot"]) <= SWEEP_POINTS
+        return {"unit": UNITS[kind], "kind": kind, "excluded": dict(excluded),
+                **{by: [box | ({"points": sorted(counts.items())} if few else {}) for box, counts in boxes] for by, boxes in result.items()}}
+
+    def _source_groups(self, ids, tno, kind, blk, config=None):
         stamp = self._stamp()
         groups = defaultdict(Counter)
         excluded = Counter()
@@ -627,7 +653,7 @@ class LotDatabase:
                             self._counts.move_to_end((number, scope))
                     while len(self._counts) > 96:
                         self._counts.popitem(last=False)
-        return distributions(groups, excluded, kind, wafer_zones.names(config), lot_splits.namer(self.folder))
+        return groups, excluded
 
 
 def pack_original(chunk):
