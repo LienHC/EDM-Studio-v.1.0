@@ -6,10 +6,19 @@
 
 也可執行 `python -m pip install -r requirements.txt` 後執行 `python app.py` 開啟同一個桌面視窗。所有操作均在本機處理，無需開啟瀏覽器、輸入 IP 或使用連接埠。
 
+### macOS
+
+1. 安裝 Python 3.11 以上（macOS 內附的版本較舊），解壓縮下載檔。
+2. 雙擊 **EDM Studio.command**。第一次啟動會用 pip 安裝套件，只裝在這個資料夾內。視窗出現後可關閉終端機。
+3. 若 macOS 顯示無法驗證開發者，到 **系統設定 → 隱私權與安全性**，在下方按 **強制打開**，只需要一次。
+
+不需要 WebView2，畫面使用 macOS 內建的 WebKit。快捷鍵以 **⌘** 代替 Ctrl。資料格式與 Windows 相同，**Database** 可以在兩種系統之間搬移。免安裝版（Portable）只適用於 Windows。
+
 ## 資料夾與更新版本
 
 ```
-EDM Studio.cmd        開啟程式
+EDM Studio.cmd        開啟程式（Windows）
+EDM Studio.command    開啟程式（macOS）
 Program               程式，不需要更改
 Database              全部資料
   lot.sqlite3         Lot 資料庫，含原始 ASC

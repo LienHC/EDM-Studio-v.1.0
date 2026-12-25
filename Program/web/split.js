@@ -568,7 +568,7 @@ const kinds={
       const {first,last,to}=drag,size=last-first+1;
       if(at.trash)return removeWafers(wafersIn(first,last));
       if(to==null){
-        if(at.column!=null)status('A wafer stays in its Lot. Hold Ctrl to copy its recipes to another Lot.',true);
+        if(at.column!=null)status(keyNames('A wafer stays in its Lot. Hold Ctrl to copy its recipes to another Lot.'),true);
         return;
       }
       if(copy){
@@ -1119,7 +1119,7 @@ function lotHead(lot){
   cell.colSpan=orderOf(lot).length;
   cell.dataset.lot=lot;
   cell.style.setProperty('--accent',lotColor(lot));
-  cell.title=titled(lot)+'\nDrag to another place. With Ctrl, drag onto another Lot to copy all recipes. Click selects the Lot, right-click opens its menu.';
+  cell.title=titled(lot)+keyNames('\nDrag to another place. With Ctrl, drag onto another Lot to copy all recipes. Click selects the Lot, right-click opens its menu.');
   line.append(el('i','⠿'),name);
   if(state.removed[lot]){
     const back=button('−'+state.removed[lot].length,'Removed: '+numbersText(state.removed[lot])+'\nClick to bring wafers back.',event=>removedMenu(event,lot),'split-back');
@@ -1156,7 +1156,7 @@ function drawTable(){
       if(isMasked(lot,wafer))cell.classList.add('split-masked');
       if(!have.has(wafer))cell.classList.add('split-nodata');
       if(!place&&block)cell.classList.add('split-first');
-      cell.title=titleOf(lot)+' '+lotWafer(wafer)+(have.has(wafer)?'':' · no test data in the Database')+(isMasked(lot,wafer)?' · excluded from the comparison':'')+'\nRight-click to exclude or remove it. Drag to another place in the Lot, its recipes go along. With Ctrl they are copied to another wafer.';
+      cell.title=titleOf(lot)+' '+lotWafer(wafer)+(have.has(wafer)?'':' · no test data in the Database')+(isMasked(lot,wafer)?' · excluded from the comparison':'')+keyNames('\nRight-click to exclude or remove it. Drag to another place in the Lot, its recipes go along. With Ctrl they are copied to another wafer.');
       head.append(cell);
     });
   });
@@ -1169,7 +1169,7 @@ function drawTable(){
     field.setAttribute('list','split-layers');
     field.onchange=()=>renameLayer(r,field);
     field.onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();field.blur();select(r,0);}};
-    frame.title='Drag to another place. With Ctrl it is copied.';
+    frame.title=keyNames('Drag to another place. With Ctrl it is copied.');
     frame.append(el('i','⠿','split-grip'),field,button('⧉','Duplicate this key layer',()=>duplicateLayer(r,r+1)),
       button('✕','Remove this key layer from all Lots shown here',()=>change(rows=>{rows.splice(r,1);})));
     label.append(frame);
@@ -1230,6 +1230,7 @@ function exportTable(){
 }
 part('undo').onclick=undo;
 part('redo').onclick=redo;
+for(const name of ['undo','redo'])part(name).title=keyNames(part(name).title);
 part('add-layer').onclick=addLayer;
 part('export').onclick=safe(async()=>{part('export').disabled=true;try{await exportTable();}finally{part('export').disabled=false;}});
 part('new').onsubmit=event=>{

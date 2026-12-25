@@ -108,7 +108,7 @@ settings:[
   ['站別溫度',['為 WT2、WT3、FT2、FT3、QT2、QT3 選擇 **High**（高溫）或 **Low**（低溫），再點一次已選的按鈕可取消。Raw data 沒有溫度資訊，所以未選擇時不會自行假設。','**Test data** 會和資料庫比對：該站有幾片晶圓；有資料但未選溫度時以紅字提醒。選好的溫度會顯示在 Flow / Stage 選單、Wafer Map 與圖表標題下方的站別後面，不影響任何計算結果。FT 與 QT 先保留設定，供日後使用。']],
   ['Address Failure Type',['**WL**：同一條 WL 上、跨所有 IO 的 Fail bit 數，不必連續。**BL**：同一個 IO、同一條 BL 上的 Fail bit 數，不必連續。','**Huge-Bits**：集中成一塊、互相連接的 Fail bit 數；細長的區域算 WL 或 BL。**Whole line**：整條線失效的比例，BL 以 1,024 bit、WL 以 256 bit 計算。','**IO**：一個 IO 的 BL15 和下一個 IO 的 BL0 是否算相鄰。欄位留空時使用灰色的預設值。']],
   ['各頁共用選片',['開啟時，頁面會沿用前一頁選取的 Lot 和晶圓。在別頁改過選取後才會再次沿用，因此某一頁另外選的晶圓會保留到那時。關閉時，每頁各自保留自己的選取。']],
-  ['動畫與玻璃效果',['開啟：播放所有動畫，玻璃有模糊效果。關閉：換頁、收折和圖表直接切換，玻璃改為純色，電腦的負擔最小。選擇會保存；還沒選過時，跟隨 Windows 的動畫設定。']]]};
+  ['動畫與玻璃效果',['開啟：播放所有動畫，玻璃有模糊效果。關閉：換頁、收折和圖表直接切換，玻璃改為純色，電腦的負擔最小。選擇會保存；還沒選過時，跟隨 Windows 或 macOS 的動畫設定。']]]};
 // Words of the Guide itself and of its pictures. {0} is replaced by a number.
 const guideTerms={
   'Everywhere':'共通操作','All':'全部','Open page →':'開啟頁面 →','Search the Guide':'搜尋功能解說','{0} result':'{0} 筆結果','{0} results':'{0} 筆結果','Nothing found. Try another word.':'找不到，請換個關鍵字。',
@@ -124,7 +124,7 @@ const guideTerms={
   '≥ {0} connected bits, length < 2 × width, ≥ 40 % of the frame filled':'相連 ≥ {0} bit，長度 < 2 × 寬度，外框填滿 ≥ 40 %','Not: 3 lines':'不算：3 條線','Too long and narrow. Each line at its limit counts as 1':'太細長。每條達到門檻的線各算 1',
   'Not: BL + WL':'不算：BL + WL','Less than 40 % of the frame filled':'外框填滿不到 40 %','3 or more in a row, below the BL limit of {0}':'連續 3 個以上，但未達 BL 門檻 {0}','Corners and steps':'轉角和階梯形',
   'Blocks other than 2 × 2, below {0} bits':'2 × 2 以外的方塊，未達 {0} bit','Not: 2 × 1-Bit':'不算：2 個 1-Bit','Touching at a corner is not connected':'角碰角不算相連'};
-// Until someone chooses a language in the Guide, Windows decides.
+// Until someone chooses a language in the Guide, the system decides.
 const guideLanguage=()=>pageStore.get('studio.guideLanguage')??(/^zh/i.test(navigator.language)?'zh':'en');
 const guideFill=(text,...values)=>text.replace(/\{(\d)\}/g,(_,i)=>values[i]);
 const guideSay=(text,...values)=>guideFill(guideLanguage()==='zh'?guideTerms[text]??text:text,...values);

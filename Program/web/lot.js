@@ -129,7 +129,7 @@ function paintLabelReset(button,lots,next){
   button.hidden=!lots.length;
   const named=lots.filter(lot=>lotSplits.labels.has(lot)),sections=lots.flatMap(sectionsOf);
   const texts=[...named.map(lot=>chartLot(lot)+' → '+lot),...sections.map(key=>lotSections.get(key)+' → '+sectionName(key))];
-  button.title='Reset the chart label'+(texts.length>1?'s':'')+': '+texts.slice(0,8).join(', ')+(texts.length>8?' and '+(texts.length-8)+' more':'')+'. Ctrl + Z brings them back.';
+  button.title='Reset the chart label'+(texts.length>1?'s':'')+': '+texts.slice(0,8).join(', ')+(texts.length>8?' and '+(texts.length-8)+' more':'')+keyNames('. Ctrl + Z brings them back.');
   button.setAttribute('aria-label',button.title);
   button.onclick=safe(()=>changeLabels({lots:new Map(named.map(lot=>[lot,''])),sections:new Map(sections.map(key=>[key,'']))}));
 }
@@ -619,7 +619,7 @@ function openLotLabel(node){
   document.querySelector('input.lot-label-edit')?.dispatchEvent(new Event('blur'));  // One box at a time.
   const lot=node.dataset.lotLabel,section=node.dataset.lotSection,usual=section?node.dataset.usual:lot,now=section?lotSections.get(section)??usual:chartLot(lot);
   const box=node.getBoundingClientRect(),input=el('input',null,'lot-label-edit'),wide=Math.min(280,Math.max(160,box.width));
-  Object.assign(input,{type:'text',value:now,maxLength:24,spellcheck:false,title:'Enter saves the label for the charts of Database, Esc cancels. Empty brings back '+usual+'. Ctrl + Z takes back the last saved label.'});
+  Object.assign(input,{type:'text',value:now,maxLength:24,spellcheck:false,title:'Enter saves the label for the charts of Database, Esc cancels. Empty brings back '+usual+keyNames('. Ctrl + Z takes back the last saved label.')});
   input.setAttribute('aria-label','Chart label of '+usual);
   // A wide bar can reach beyond the visible part of its chart.
   const view=node.closest('.lot-plot-scroll,.vm-box-scroll')?.getBoundingClientRect(),from=Math.max(box.left,view?.left??0,8),to=Math.min(box.right,view?.right??innerWidth,innerWidth-8);
@@ -2171,7 +2171,7 @@ function lotGroupCanvas(result,title){
   add('line',{x1:left,x2:right,y1:bottom,y2:bottom,class:'chart-axis'});
   for(const bar of bars){
     const at=left+bar.from*column, wide=bar.count*column;
-    const lot=bar.group.batch?.lot??bar.group.lot,label=result.fixedLots?{}:{'data-lot-label':lot,...(bar.section?{'data-lot-section':bar.section,'data-usual':bar.usual}:{}),'data-tip':(bar.section?sectionName(bar.section):lot)+'\nClick to change '+(bar.section?'only this label':'the label of this Lot')+' · Ctrl + Z takes it back'};
+    const lot=bar.group.batch?.lot??bar.group.lot,label=result.fixedLots?{}:{'data-lot-label':lot,...(bar.section?{'data-lot-section':bar.section,'data-usual':bar.usual}:{}),'data-tip':(bar.section?sectionName(bar.section):lot)+'\nClick to change '+(bar.section?'only this label':'the label of this Lot')+keyNames(' · Ctrl + Z takes it back')};
     add('rect',{x:at+1,y:4,width:wide-2,height:22,rx:5,fill:color(bar),...label});
     add('text',{x:at+wide/2,y:20,'text-anchor':'middle',class:'chart-label lot-bar-label',...label},bar.text);
     if(bar.from)add('line',{x1:at,x2:at,y1:32,y2:height,class:'chart-axis'});
@@ -3252,7 +3252,7 @@ function lotChartCard(whole,pane='chart'){
     // One Lot alone has no batch of its own.
     const only=new Set(result.groups.map(group=>group.lot)),lotOf=set=>set.group?.lot??set.lot??(only.size===1?[...only][0]:'');
     const editable=drawn=>{
-      [...drawn.children].forEach((item,i)=>{const lot=lotOf(sets[i]);if(!lot)return;const {section,usual}=sets[i];item.dataset.lotLabel=lot;if(section)Object.assign(item.dataset,{lotSection:section,usual});item.title=(section?sectionName(section):lot)+' · Click to change '+(section?'only this label':'the label of this Lot')+' · Ctrl + Z takes it back';});
+      [...drawn.children].forEach((item,i)=>{const lot=lotOf(sets[i]);if(!lot)return;const {section,usual}=sets[i];item.dataset.lotLabel=lot;if(section)Object.assign(item.dataset,{lotSection:section,usual});item.title=(section?sectionName(section):lot)+' · Click to change '+(section?'only this label':'the label of this Lot')+keyNames(' · Ctrl + Z takes it back');});
       return drawn;
     };
     if(result.byWafer)return editable(chartLegend(sets.map(set=>set.short),sets.map(set=>set.color)));
