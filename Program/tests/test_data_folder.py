@@ -4,8 +4,9 @@ import json
 from pathlib import Path
 import shutil
 import sqlite3
+import sys
 from tempfile import TemporaryDirectory
-from unittest import TestCase, main
+from unittest import TestCase, main, skipUnless
 
 import data_folder
 from lot_database import LotDatabase
@@ -111,6 +112,7 @@ class DataFolderTests(TestCase):
         row = next(row for row in db.catalog(key="FAX000")["outputs"] if row["name"].startswith("a"))
         self.assertEqual(db.output_file(row["id"]).read_bytes(), b"Chart_Output/FAX000/ISB/a.png")
 
+    @skipUnless(sys.platform == "win32", "Only Windows keeps an open file in its place")
     def test_open_files_wait_for_the_next_start(self):
         self.old_version()
         before = self.files()

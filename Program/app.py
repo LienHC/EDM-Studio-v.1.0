@@ -116,8 +116,16 @@ def saved_flows():
     return {version: config for version, config in flows.items() if config.get("rows")}
 
 
+def open_file(path):
+    """Open a file or folder with its own program. Elsewhere than on Windows, for example in a cloud session, nothing opens."""
+    if sys.platform == "win32":
+        os.startfile(path)
+
+
 def show_in_folder(path):
     """Open the folder of a saved file with the file selected. An open window of that folder is reused."""
+    if sys.platform != "win32":
+        return
     import ctypes
 
     shell, ole = ctypes.WinDLL("shell32"), ctypes.WinDLL("ole32")
@@ -131,7 +139,7 @@ def show_in_folder(path):
         item = shell.ILCreateFromPathW(str(path))
         try:
             if not item or shell.SHOpenFolderAndSelectItems(item, 0, None, 0) < 0:
-                os.startfile(Path(path).parent)
+                open_file(Path(path).parent)
         finally:
             shell.ILFree(item)
     finally:
@@ -501,7 +509,7 @@ class DesktopAPI:
                     return dict(STATE)
             if action == "flow-folder":
                 flow_folder().mkdir(parents=True, exist_ok=True)
-                os.startfile(flow_folder())
+                open_file(flow_folder())
                 return {"opened": True}
             if action == "flows":
                 with LOCK:
@@ -636,14 +644,14 @@ class DesktopAPI:
                 return LOT_DB.locate(data)
             if action == "lot-folder":
                 LOT_DB.folder.mkdir(parents=True, exist_ok=True)
-                os.startfile(LOT_DB.folder)
+                open_file(LOT_DB.folder)
                 return {"opened": True}
             if action == "chart-folder":
                 LOT_DB.charts.mkdir(parents=True, exist_ok=True)
-                os.startfile(LOT_DB.charts)
+                open_file(LOT_DB.charts)
                 return {"opened": True}
             if action == "lot-output-open":
-                os.startfile(LOT_DB.output_file(data["id"]))
+                open_file(LOT_DB.output_file(data["id"]))
                 return {"opened": True}
             if action == "lot-export-source":
                 return self._export_asc(data["id"])
@@ -653,7 +661,7 @@ class DesktopAPI:
                     current = STATE.get("measurement_reports", [])
                 if str(path) not in current or not path.is_file():
                     raise ValueError("Generate a measurement report first.")
-                os.startfile(path)
+                open_file(path)
                 return {"opened": True}
             if action == "week-demo":
                 demo = HERE / "examples" / "week1"

@@ -18,7 +18,8 @@ Windows 桌面工具，分析 SRAM 晶圓測試的 ASC 檔。Python 負責計算
 3. **不碰使用者的資料**：開發與測試不得讀寫使用者正在用的 `Database`。用 `tools/preview.py` 的空資料夾，或請使用者提供副本。
 4. **升級相容**：新版必須能直接使用任何舊版的 `Database`。改格式時保留舊格式的讀取，並加測試。不得以內建範例覆蓋使用者的 Flow。
 5. **判定規則**：Vmin、Cat、失效類型等規則由使用者確認，未經同意不得更改。數字不確定時顯示 `?`、`＊` 或 `—`，不得推測。
-6. 新增套件前先問使用者。目前只有 `requirements.txt` 的三個，且都能以 pip 安裝。
+6. **README.md**：使用者會直接在 GitHub 上修改，推送前先 `git fetch` 並保留他的修改。說明書 PDF 的連結已由使用者移除，不得再加回。
+7. 新增套件前先問使用者。目前只有 `requirements.txt` 的三個，且都能以 pip 安裝。
 
 ## 3. 開始工作
 
@@ -55,6 +56,21 @@ print(app.DesktopAPI().request("lot-catalog", {}))
 ```
 
 `request` 失敗時回傳 `{"bridge_error": 說明}`，不會丟出例外。
+
+### 在雲端（Linux）開發
+
+雲端可以修改、測試、預覽、打包與推送，不能開啟 `EDM Studio.cmd` 與程式視窗，也不能用 Office 檢查匯出檔的外觀。
+
+```bash
+cd Program
+python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python tools/run_tests.py
+.venv/bin/python tools/preview.py    # http://127.0.0.1:8791，用 Chrome 截圖檢查
+```
+
+- 只用合成範例。雲端是外部主機，不得放入真實 ASC、`Database` 或實際 Flow，使用者提供時也先提醒。
+- Windows 專用的功能（`ctypes.windll`、`os.startfile`）只能在函式內使用，並先判斷 `sys.platform`，不得在檔案開頭匯入。
+- 發佈前請使用者在 Windows 完成第 7 節第 4 步。雲端無法推送標籤；Release 建不起來時，先推送 `Download` 內的 ZIP，再請使用者建立 Release。
 
 ## 4. 資料流程
 
@@ -102,7 +118,7 @@ excel_book.py（Excel）、ppt_book.py（PowerPoint）─ Database/Output/<Lot>/
 
 ## 7. 發佈新版（以 v1.1 為例）
 
-1. 改 `Program/VERSION` 為 `1.1`，在 `Program/CHANGELOG.md` 最上方加一列，並把 `README.md` 的標題、三個下載連結與檔案大小改為新版。
+1. 改 `Program/VERSION` 為 `1.1`，在 `Program/CHANGELOG.md` 最上方加一列，並把 `README.md` 的標題、兩個下載連結與檔案大小改為新版。
 2. 執行全部測試，提交到 `main`。打包只取已提交的內容。
 3. `python tools/package_release.py` 產生 `Download/EDM-Studio-v1.1.zip`。
 4. 解壓到新資料夾，貼上舊版的 `Database` **副本**，雙擊 `EDM Studio.cmd`，確認能開啟且資料都在。檢查 ZIP 不含第 2 節列出的內容。

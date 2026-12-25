@@ -1,9 +1,10 @@
 """Smooth text in the desktop window."""
-from ctypes import c_void_p, windll
 
 
 def use_sharp_scaling():
     """Draw at the scale of each monitor. Otherwise Windows stretches the window like a picture."""
+    from ctypes import c_void_p, windll  # Only on Windows, so the other parts also load elsewhere.
+
     try:
         windll.user32.SetProcessDpiAwarenessContext.argtypes = [c_void_p]
         windll.user32.SetProcessDpiAwarenessContext(-4)  # Per monitor, version 2
