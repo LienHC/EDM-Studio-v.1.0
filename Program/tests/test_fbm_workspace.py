@@ -6,7 +6,7 @@ import fbm_changes
 import fbm_workspace as fbm
 import vmin_workspace as vm
 from lot_database import pack_address
-from test_vmin_workspace import PROFILES, SCAN0, VminWorkspaceTests as Lot
+from test_vmin_workspace import PROFILES, SCAN0, VminWorkspaceTests as Lot, flow_row
 
 
 def plain_areas(cells, wl_limit, bl_limit, huge):
@@ -231,6 +231,34 @@ class FbmDatabaseTests(Lot):
         for name in ("TNO 482", "TNO 240x", None):
             with self.assertRaises(ValueError):
                 fbm.report(self.db, {"ids": [self.source], "monitor": name}, flow)
+
+    def test_function_tests_of_one_pattern_make_a_sweep(self):
+        rows = [*PROFILES["EA"]["rows"][:-1],
+                flow_row(456, "Function Before Stress-1", "Scan0", 1.2), flow_row(457, "Function Before Stress-1", "Scan0", .9),
+                flow_row(458, "Function Before Stress-1", "Scan0", 1.035),  # Tested after a lower voltage.
+                flow_row(500, "Function (Typ+10%)", "Scan0", 1.2), flow_row(501, "Function (Typ+10%)", "Scan1", 1.2),
+                flow_row(502, "Function (Typ+10%)", "WT Pass Cat", 1.2), flow_row(540, "Function (Typ)", "Scan0", .9),
+                flow_row(541, "Function (Typ)", "WT Pass Cat", .9), flow_row(560, "Function (-10%)", " Scan0 ", .81, .9),
+                flow_row(780, "Function (+40%)", "Scan0", 1.26)]
+        flow = {"EA": {"rows": rows}}
+        groups = {name: [tno for tests in steps.values() for tno, _ in tests] for name, steps in fbm.function_groups(rows).items()}
+        self.assertEqual(groups, {"Function Before Stress-1 · Scan0": [456, 457], "Function · Scan0": [500, 540, 560]})
+        one, two = (3, 7, 1, 0), (3, 7, 2, 0)
+        self.load([{500: [], 540: [one], 560: [two], 780: [one]}, {456: [one], 457: [], 500: [], 540: [], 560: (1500, [one])}])
+        found = fbm.catalog(self.db, flow)
+        self.assertEqual(found["functions"], {"EA": list(groups)})
+        self.assertNotIn("Function · Scan0", found["monitors"]["EA"])  # Vmin info. has Monitors only.
+        self.assertLessEqual({500, 540, 560, 780}, {row[0] for row in list(found["tests"].values())[0]})
+        ask = {"ids": [self.source], "monitor": "Function · Scan0"}
+        report = fbm.report(self.db, ask, flow)
+        self.assertEqual([step[1:] for step in report["steps"]], [[1.2, [500]], [.9, [540]], [.81, [560]]])
+        cells = [cell[2] for cell in report["maps"][0]["cells"]]
+        self.assertEqual(cells, [[[False, {}], [False, {fbm.ONE: [1, 1]}], [False, {fbm.TWO_H: [1, 2]}]],
+                                 [[False, {}], [False, {}], [True, {fbm.ONE: [1, 1]}]]])
+        chip = fbm.chip(self.db, {**ask, "x": 10, "y": 10, "step": 2}, flow)
+        self.assertEqual(chip["failures"], [[fbm.TWO_H, [list(one), list(two)]]])
+        before = fbm.report(self.db, {**ask, "monitor": "Function Before Stress-1 · Scan0"}, flow)
+        self.assertEqual(before["maps"][0]["cells"][1][2], [[False, {fbm.ONE: [1, 1]}]] * 2)
 
     def test_types_follow_the_voltage(self):
         one, two = (3, 7, 1, 0), (3, 7, 2, 0)

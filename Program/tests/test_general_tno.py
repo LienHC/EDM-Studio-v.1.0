@@ -150,3 +150,24 @@ class GeneralTNOTests(TestCase):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 GeneralTNO.create(rows)
 
+
+class TestCatTests(TestCase):
+    """Column G sorts the tests into five kinds."""
+    HEAD = ["Type", "Test Number", "Fail Cat", "Test Name", "VDD/VDDC/VDDIT", "Reject", "Test Cat."]
+
+    def flow(self, *cats, head=HEAD):
+        return GeneralTNO.from_table([head, *(["Scan0", 1 + i, None, "Scan0", "1V/1V/1V", None, cat] for i, cat in enumerate(cats))]).json()
+
+    def test_the_five_kinds_are_read_and_written(self):
+        flow = self.flow("-", " power  PIN", "Fail Bit Count", "vmin", "Current", None)
+        self.assertEqual([row.get("test_cat") for row in flow["rows"]], ["-", "Power pin", "Fail Bit Count", "Vmin", "Current", None])
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "General TNO Ver.FA.xlsx"
+            path.write_bytes(flow_workbook("Ver.FA", flow))
+            self.assertEqual(workbook_versions(path)["Ver.FA"], flow)
+
+    def test_another_kind_is_refused_and_another_column_is_not_read(self):
+        with self.assertRaisesRegex(ValueError, "TNO 1: Test Cat. must be"):
+            self.flow("Voltage")
+        self.assertNotIn("test_cat", self.flow("Voltage", head=self.HEAD[:6] + ["Notes"])["rows"][0])
+

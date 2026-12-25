@@ -49,6 +49,8 @@ def _tno(value):
 
 
 RAILS = ("vdd", "vddc", "vddit")
+# Column G of a Test Flow. The menus use Current and Fail Bit Count.
+TEST_CATS = ("-", "Power pin", "Fail Bit Count", "Vmin", "Current")
 
 
 def rail_voltage(value, label):
@@ -71,7 +73,7 @@ class GeneralTNO:
     def create(cls, rows):
         result, seen = [], set()
         for i, row in enumerate(rows, 1):
-            if not isinstance(row, dict) or set(row) - {"tno", "name", "voltage", "type", "fail_cat", "reject", *RAILS}:
+            if not isinstance(row, dict) or set(row) - {"tno", "name", "voltage", "type", "fail_cat", "reject", "test_cat", *RAILS}:
                 raise ValueError("Unsupported General TNO fields. Use Extra BLK for Stop Sign.")
             tno, name, voltage = ("" if row.get(k) is None else str(row[k]).strip()
                                   for k in ("tno", "name", "voltage"))
@@ -100,6 +102,11 @@ class GeneralTNO:
                 if value not in ("yes", "no") or "vdd" not in item:
                     raise ValueError(f"TNO {number}: Reject must be Yes, No or blank in a three-rail flow.")
                 item["reject"] = value.capitalize()
+            cat = " ".join(str(row.get("test_cat") or "").split())
+            if cat:
+                item["test_cat"] = next((name for name in TEST_CATS if name.casefold() == cat.casefold()), None)
+                if item["test_cat"] is None:
+                    raise ValueError(f"TNO {number}: Test Cat. must be {', '.join(TEST_CATS)} or blank.")
             result.append(item)
         if not result:
             raise ValueError("Add at least one General TNO item.")
@@ -123,16 +130,18 @@ class GeneralTNO:
         if [cell.rstrip(".") for cell in compact[:5]] == flow_header:
             if len(compact) > 5 and compact[5].rstrip(".?") not in ("", "reject", "rejectitem"):
                 raise ValueError("Column F must be Reject. Use the original A:E Test Flow layout.")
+            sorted_tests = len(compact) > 6 and compact[6].rstrip(".") == "testcat"
+
             def flow_items():
                 for line, cells in enumerate(rows, 2):
-                    kind, tno, cat, name, voltage, reject = (cells + [None]*6)[:6]
+                    kind, tno, cat, name, voltage, reject, test_cat = (cells + [None]*7)[:7]
                     category = " ".join(str(kind or "").split())
                     if tno in (None, "") and str(name).strip().lower() == "afm reset":
                         continue
                     rails = str(voltage).split("/") if voltage not in (None, "") else [None]*3
                     if len(rails) != 3:
                         raise ValueError(f"Row {line}: expected VDD/VDDC/VDDIT.")
-                    yield {"type":category, "tno":tno, "name":name, "fail_cat":cat, "reject":reject, **dict(zip(RAILS, rails))}
+                    yield {"type":category, "tno":tno, "name":name, "fail_cat":cat, "reject":reject, "test_cat":test_cat if sorted_tests else None, **dict(zip(RAILS, rails))}
             return cls.create(flow_items())
         if compact in (["tno","itemname","vdd","vddc","vddit"], ["tno","itemname","vdd/vddc/vddit"]):
             def supply_items():

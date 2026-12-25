@@ -41,6 +41,12 @@
 - 斜角不算相連。每個 BLK 分開看。每個電壓分開分類，並先補齊 shmoo hole。Fail Bit > Recorded 時只分類有紀錄的位址，並標記 ＊。
 - 門檻在 Setting 設定，留空時用預設 WL 8、BL 8、Huge-Bits 16、同一個 IO 內才算相連。這些預設是開發時訂的起始值，實際門檻以及 WL／BL／IO 編號是否為實體相鄰順序，待使用者以公司資料確認。
 
+### Function sweeps（2026-12-25 使用者確認清單）
+
+- FBM info. 的 Item 把同一 pattern（名稱相同）的 Function 測項由高電壓往下串成 sweep，計算在 `fbm_workspace.function_groups`，由 Flow 產生，不寫死 TNO。類型名稱括號內的電壓不算階段，Before Stress 自成一組。
+- 電壓沒有低於前面所有測項時不串入（例如最後才測的 1.26 V、Stress 之後的 Scan4N）。每個 Function 測項仍可單獨選擇。
+- Function 為 Go/No-Go，這些 sweep 不得加入 Vmin info.。
+
 ## Correlation 的 Hard Fail Stop Sign（2026-12-25 使用者要求）
 
 - 沿用 Extra BLK Analysis 的算法：Stop Sign 所在測項（含）以前為 Hard Fail，任一項 Fail 的 BLK 都排除，Scan 從下一個測項開始。預設為 TNO 502，None 為不排除。存於 `studio.hardStop`，Report 使用同一個設定，兩者數字必須一致。
@@ -121,6 +127,13 @@
 
 - 新增介面沿用現有頁面的風格，以 Yield Table 為準。Lot 選取使用白底細框按鈕，選取後才填色，各 Lot 以細線分隔。
 - 每個 Lot 依序使用 `web/lot.js` 的 `lotTones` 識別色，選片區與圖表的顏色一致。表格首列為深藍底白字。各頁共用 `web/style.css` 末段的 Studio style。
+
+### 測項選單（2026-12-25 使用者要求）
+
+- 所有以 TNO 選測項的選單都比照 FBM info.：Index 縮小範圍，Item 依 Test Flow 群組與順序列出「TNO · 名稱 · 電壓」。Wafer Maps、Lot Database、Split Analysis 與 FBM info. 共用 `lot.js` 的 `fillItemMenu`、`itemMenuText`、`inItemIndex`，不得各頁另寫一份。
+- 有電流的頁面，電流排在最前面，群組以 `Current ·` 開頭。FBM info. 只分析位址，沒有電流。
+- Test Flow 的 G 欄 Test Cat. 將測項分成 `-`、Power pin、Fail Bit Count、Vmin、Current 五類，選單目前只使用 Current 與 Fail Bit Count（使用者要求）。沒有 G 欄的版本只套用其他版本中 TNO 與名稱都相同的分類，仍沒有時依 ASC 讀值。Test Cat. 只影響選單，不影響 Yield、Vmin 與 Cat 判定。
+- 選單文字只用於畫面。圖表標題、檔名與匯出內容沿用原本的名稱。
 
 ### 外觀（2026-12-24 使用者要求蘋果風格圓角與液態玻璃，且不影響基礎架構）
 

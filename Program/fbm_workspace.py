@@ -19,7 +19,7 @@ Bits are connected when they share a side inside one BLK. The numbers of WL and 
 are taken as their physical order. Neighbouring IOs are only connected on request.
 
 Every test with FCNTD can be sorted. A Monitor is a voltage sweep, so its fail bits add up
-from step to step. Every other test stands alone, because the tests of its Flow group can
+from step to step, and so do the Function tests of one pattern when chosen as a sweep. Every other test stands alone, because the tests of its Flow group can
 use different patterns.
 
 A type can be changed by hand, see fbm_changes. Every page takes its types from sorted_types(), so they all follow.
@@ -308,6 +308,26 @@ SINGLE = re.compile(r"TNO (\d+)")
 NO_GROUP = "Not in the Test Flow"
 
 
+def function_groups(rows):
+    """Function tests with one pattern from the highest voltage down: {name: {(vdd, vddc): [(TNO, vddit)]}}.
+
+    The Flow names the voltage in its groups, such as Function (Typ) and Function (-10%), so what stands in brackets
+    is not part of the stage. Another stage, such as before stress, has its own sweep. As in the Data Chain a sweep
+    goes down: a test at a voltage that is not below all earlier ones, such as March at 1.26 V, stays on its own.
+    """
+    result = {}
+    for row in rows:
+        group, pattern, pair = row.get("type") or "", " ".join(row["name"].split()), (row.get("vdd"), row.get("vddc"))
+        if "function" not in group.casefold() or None in pair or row.get("test_cat", "Fail Bit Count") != "Fail Bit Count":
+            continue
+        if vm.PASS_CAT.search(pattern) or vm.VMIN_NAME.search(pattern) or re.search(r"\bISB", group + " " + pattern, re.I):
+            continue
+        steps = result.setdefault(f"{' '.join(re.sub(r'[(].*?[)]', '', group).split())} · {pattern}", {})
+        if not steps or pair[1] < min(vddc for _, vddc in steps):
+            steps[pair] = [(row["tno"], row.get("vddit"))]
+    return {name: steps for name, steps in result.items() if len(steps) >= 2}
+
+
 def counted_tests(conn, source):
     """Numbers of the tests of a wafer that have FCNTD or FBC by BLK."""
     return {tno for tno, in conn.execute("SELECT tno FROM series WHERE source=? AND kind IN ('FBC','FBC by BLK')", (source,))}
@@ -327,16 +347,20 @@ def single_tests(rows, tnos):
 
 
 def catalog(db, profiles):
-    """The wafers with everything that can be sorted: Monitors per version, single tests per version and stage.
+    """The wafers with everything that can be sorted: Monitors and Function sweeps per version, single tests per version and stage.
 
-    The last value of a test tells whether it is an address test. "other" names the Monitors without one, and
+    A test of a Function sweep is also a single test, because it is judged on its own.
+
+    The last value of a test tells whether it is an address test. "other" names the sweeps without one, and
     "absent" the address tests of the Flow that no wafer has. A Flow with other numbers has no address tests to
     go by, so everything in it counts as one.
     """
-    result, found = vm.catalog(db, profiles) | {"tests": {}, "absent": {}, "other": {}}, {}
+    result, found = vm.catalog(db, profiles) | {"functions": {}, "tests": {}, "absent": {}, "other": {}}, {}
     known = {version: ADDRESS_TESTS.intersection(row["tno"] for row in profile["rows"]) for version, profile in profiles.items()}
     for version, profile in profiles.items():
-        result["other"][version] = [name for name, stations in vm.monitor_groups(profile["rows"]).items()
+        functions = function_groups(profile["rows"])
+        result["functions"][version] = list(functions)
+        result["other"][version] = [name for name, stations in (vm.monitor_groups(profile["rows"]) | functions).items()
             if known[version] and not any(tno in known[version] for tests in stations.values() for tno, _ in tests)]
     if result["sources"]:
         with db.connection() as conn:
@@ -355,6 +379,12 @@ def selection(db, data, profiles):
     name = data.get("monitor")
     single = SINGLE.fullmatch(name) if isinstance(name, str) else None
     if not single:
+        rows = vm.wafer_rows(db, data)
+        functions = function_groups(profiles.get(rows[0]["version"], {}).get("rows", []))
+        if name in functions:
+            # One archive pass serves every Function sweep.
+            sweeps = vm.ladders(functions, functions)
+            return rows, sweeps[name], {row["id"]: (tuple(sweeps.values()), list(sweeps).index(name)) for row in rows}
         rows, selected, _, order, sweeps = vm.selection(db, {**data, "bits": 0, "monitors": [name]}, profiles)
         return rows, selected[name], {row["id"]: (sweeps, order[name]) for row in rows}
     rows, tno = vm.wafer_rows(db, data), int(single[1])
@@ -374,7 +404,7 @@ def selection(db, data, profiles):
 
 
 def report(db, data, profiles):
-    """Count the failure types of every chip at every voltage step of one Monitor, or of one other test."""
+    """Count the failure types of every chip at every voltage step of one sweep, or of one other test."""
     limits = limits_of(data)
     rows, steps, reads = selection(db, data, profiles)
     tnos, result = vm.ladder_tnos(steps), []

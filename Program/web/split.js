@@ -1322,25 +1322,17 @@ function paintMeasures(){
 }
 // The Monitors, or the tests of the measure in the groups of the Flow.
 async function fillItems(runs){
-  const select=cmp('monitor'),chosen=select.value||compared.picked[compared.measure]||'',first=el('option','Select');
-  first.value='';
-  if(isVmin())select.replaceChildren(first,...(compared.catalog.monitors[runs[0].version]??[]).map(name=>{const item=el('option',shortName(name));item.value=name;return item;}));
+  const select=cmp('monitor'),chosen=select.value||compared.picked[compared.measure]||'',first='Select an item';
+  if(isVmin())fillItemMenu(select,(compared.catalog.monitors[runs[0].version]??[]).map(name=>({value:name,group:'Monitor sweeps',text:shortName(name)})),chosen,first);
   else{
     const key=runs.map(row=>row.id).join();
     if(!compared.items.has(key))compared.items.set(key,await api('split-items',{ids:runs.map(row=>row.id)}));
-    const groups=new Map();
-    for(const [group,tno,text] of compared.items.get(key)[compared.measure]){
-      if(!groups.has(group))groups.set(group,Object.assign(el('optgroup'),{label:group}));
-      const item=el('option',text);
-      item.value=tno;
-      groups.get(group).append(item);
-    }
-    select.replaceChildren(first,...groups.values());
+    const flow=s.generalSaved?.[testVersionLabel(runs[0].version)],entries=new Map((flow?.rows??[]).map(row=>[Number(row.tno),row])),catOf=testCats(flow),kind=isCurrent()?'CURRENT':'FBC';
+    fillItemMenu(select,groupedItems(compared.items.get(key)[compared.measure].filter(([,tno])=>inItemIndex(kind,kind,catOf(tno,kind)))
+      .map(([group,tno,name])=>({value:tno,name,group:itemMenuGroup(group,kind),text:itemMenuText(tno,entries.get(tno),kind),title:name}))),chosen,first);
   }
-  select.value=chosen;
-  if(select.selectedIndex<0)select.value='';
 }
-const itemText=()=>isVmin()?shortName(cmp('monitor').value):cmp('monitor').selectedOptions[0]?.textContent??'';
+const itemText=()=>isVmin()?shortName(cmp('monitor').value):cmp('monitor').selectedOptions[0]?.dataset.name??'';
 // Place of a chip on the voltage ladder: 0 below the lowest step or no fail, 1 the lowest step, one above the highest step when that fails.
 function placeOf([,,kind,voltage],voltages){
   if(kind==='vmin')return voltages.indexOf(voltage)+1;

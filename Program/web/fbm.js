@@ -842,20 +842,17 @@ async function update(){
   }
 }
 function fillMonitors(){
-  const previous=monitor(),select=part('monitor'),groups=new Map(),add=(group,value,text)=>{
-    if(!groups.has(group)){groups.set(group,el('optgroup'));groups.get(group).label=group;}
-    groups.get(group).append(new Option(text,value));
-  };
+  const previous=monitor(),select=part('monitor'),rows=[],add=(group,value,text)=>rows.push({group,value,text});
   const version=scopedSources()[0]?.version,all=part('index').value==='all',other=state.catalog?.other[version]??[];
-  const testText=(tno,name,value)=>['TNO '+tno,name,value==null?'':volts(value)+' V'].filter(Boolean).join(' · ');
+  const testText=(tno,name,value)=>itemMenuText(tno,{name,vddc:value},'FBC');
   for(const name of state.catalog?.monitors[version]??[])if(all||!other.includes(name))add('Monitor sweeps',name,shortMonitor(name));
+  for(const name of state.catalog?.functions[version]??[])if(all||!other.includes(name))add('Function sweeps',name,name.replace(/^Function · /,''));
   for(const [tno,group,name,value,address] of state.catalog?.tests[scope()]??[])if(all||address)add(group,'TNO '+tno,testText(tno,name,value));
   // Address items without data show that they are on the list, but cannot be chosen.
-  for(const [tno,,name,value] of state.catalog?.absent[scope()]??[]){
-    add('No data yet','TNO '+tno,testText(tno,name,value));
-    groups.get('No data yet').disabled=true;
-  }
-  select.replaceChildren(new Option('Select an item',''),...groups.values());
+  const absent=state.catalog?.absent[scope()]??[];
+  for(const [tno,,name,value] of absent)add('No data yet','TNO '+tno,testText(tno,name,value));
+  fillItemMenu(select,rows,'','Select an item');
+  if(absent.length)select.lastElementChild.disabled=true;
   select.value=previous;
   if(select.selectedIndex<0)select.value='';
 }

@@ -427,7 +427,7 @@ body[data-page=guide] #look {margin-left:auto}
 .calm :is(.top,#split-parts,.map-menu,.guide-find) {background:color-mix(in srgb,var(--film) 7%,var(--solid))}
 /* Maps below the window are laid out when they come near it. */
 :is(#db-view,#vm-maps,#fbm-maps,#cor-maps,#an-view) :is(article.wm-tile,article.vm-map-card) {content-visibility:auto;contain-intrinsic-size:auto 480px}
-#fbm-monitor {max-width:min(460px,60vw);text-overflow:ellipsis}
+#split-cmp-monitor,.picker-fields select:is(#fbm-monitor,#db-item,#lot-series) {max-width:min(460px,60vw);text-overflow:ellipsis}
 #split-cmp-card {scroll-margin-top:60px}
 /* Wafers left out of the comparison stay readable under a striped veil. */
 .split-table th.split-masked>div {text-decoration:line-through;background:repeating-linear-gradient(-45deg,#8a8c9940 0 4px,transparent 4px 8px),var(--track);color:var(--muted)}

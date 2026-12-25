@@ -63,5 +63,28 @@ same(['FAX000','X00','My split'],'X000,X00,My split');
         subprocess.run(["node", "-e", code], check=True, capture_output=True, text=True)
 
 
+@skipUnless(which("node"), "node is not installed")
+class ItemMenuTests(TestCase):
+    def test_every_page_lists_the_same_tests_under_an_index(self):
+        source = (Path(__file__).resolve().parents[1] / "web/lot.js").read_text(encoding="utf-8")
+        code = source[source.index("const menuCats="):source.index("function fillItemMenu(")] + source[source.index("const itemMenuOrder="):source.index("function toggleCard(")] + """
+const same=(got,want)=>{if(JSON.stringify(got)!==JSON.stringify(want))throw new Error(JSON.stringify(got));};
+const cats=['-','Power pin','Fail Bit Count','Vmin','Current'],listed=index=>cats.filter(cat=>['CURRENT','FBC','VMIN','PIN','FBC by BLK'].some(kind=>inItemIndex(index,kind,cat)));
+same(listed('all'),['Fail Bit Count','Current']);same(listed('CURRENT'),['Current']);same(listed('FBC'),['Fail Bit Count']);
+same([inItemIndex('all','FBC','Current'),inItemIndex('all','FBC','-')],[false,false]);
+const fa={rows:[{tno:1,name:'Scan0',test_cat:'Fail Bit Count'},{tno:2,name:'Pass',test_cat:'-'},{tno:3,name:'ISB',test_cat:'Current'}]};
+const ea={rows:[{tno:1,name:'scan0 '},{tno:2,name:'Pass'},{tno:3,name:'Other test'}]},of=testCats(ea,[ea,fa]);
+same([of(1,'FBC'),of(2,'FBC'),of(3,'FBC'),of(9,'CURRENT'),testCats(undefined,[fa])(1,'CURRENT')],['Fail Bit Count','-','Fail Bit Count','Current','Current']);
+same(testCats({rows:[{tno:1,name:'Scan0',test_cat:'-'}]},[fa])(1,'FBC'),'-');
+same(itemMenuText(430,{name:'Scan4N',vdd:.9,vddc:.72,vddit:.9},'FBC'),'TNO 430 · Scan4N · 0.72 V');
+same(itemMenuText(110,{name:'ISB',vdd:.9,vddc:.9,vddit:.9},'CURRENT'),'TNO 110 · ISB · 0.90 V');
+same(itemMenuText(110,{name:'ISB',vdd:.9,vddc:1.035,vddit:null},'CURRENT'),'TNO 110 · ISB · 0.90 / 1.035 / — V');
+same(itemMenuText(7,undefined,'FBC'),'TNO 7');
+same([itemMenuGroup('ISB Judge','CURRENT'),itemMenuGroup('Scan0','FBC'),itemMenuGroup('Other','FBC',false)],['Current · ISB Judge','Scan0','Not in the Test Flow']);
+same(groupedItems([{group:'a',n:1},{group:'b',n:2},{group:'a',n:3}]).map(row=>row.n),[1,3,2]);
+"""
+        subprocess.run(["node", "-e", code], check=True, capture_output=True, text=True, encoding="utf-8")
+
+
 if __name__ == "__main__":
     main()

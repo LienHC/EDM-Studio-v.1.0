@@ -282,6 +282,55 @@ function lotOptions(select, rows, selected) {
   if(rows.some(([value])=>String(value)===String(selected)))select.value=selected;
 }
 
+// The Item menus list tests as FBM info. does: under their group of the Test Flow, currents first.
+// Column G of the Flow, Test Cat., sorts the tests into five kinds. The menus use these two with the reading they stand for.
+const menuCats={Current:'CURRENT','Fail Bit Count':'FBC'};
+const itemIndexes={all:'Current + Fail Bit Count',CURRENT:'Current',FBC:'Fail Bit Count'};
+const readingCats={CURRENT:'Current',FBC:'Fail Bit Count',VMIN:'Vmin',PIN:'Power pin'};
+// A Flow without Test Cat. takes that of the same test, by number and name, in another Flow. Without one the reading decides.
+function testCats(flow,flows=Object.values(s.generalSaved??{})){
+  const known=new Map(),same=row=>Number(row.tno)+' '+String(row.name??'').trim().toLowerCase();
+  for(const own of [flow,...flows])for(const row of own?.rows??[])if(row.test_cat&&!known.has(same(row)))known.set(same(row),row.test_cat);
+  const cats=new Map((flow?.rows??[]).map(row=>[Number(row.tno),row.test_cat??known.get(same(row))]));
+  return (tno,kind)=>cats.get(tno)??readingCats[kind];
+}
+const inItemIndex=(index,kind,cat)=>menuCats[cat]===kind&&(index==='all'||index===kind);
+// One voltage as in FBM info. A current names all three supplies when they are not the same.
+function itemMenuText(tno,entry,kind){
+  const places=value=>Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:12,useGrouping:false});
+  const rails=['vdd','vddc','vddit'].map(key=>entry?.[key]??null),same=new Set(rails.filter(value=>value!=null));
+  const volts=kind==='CURRENT'&&same.size>1?rails.map(value=>value==null?'—':places(value)).join(' / '):rails[1]??entry?.voltage??[...same][0];
+  return ['TNO '+tno,entry?.name,volts==null?'':(typeof volts==='string'?volts:places(volts))+' V'].filter(Boolean).join(' · ');
+}
+function itemMenuGroup(group,kind,known=true){
+  const name=known?group:'Not in the Test Flow';
+  return kind==='CURRENT'?'Current · '+name:name;
+}
+// Rows: {value, group, text, title, name}. Groups keep the order of the rows. The name is what titles and files use.
+function fillItemMenu(select,rows,selected,first){
+  const groups=new Map();
+  for(const {value,group,text,title='',name=text} of rows){
+    if(!groups.has(group))groups.set(group,Object.assign(el('optgroup'),{label:group}));
+    const option=el('option',text);
+    Object.assign(option,{value,title});
+    option.dataset.name=name;
+    groups.get(group).append(option);
+  }
+  select.replaceChildren(...(first===undefined?[]:[new Option(first,'')]),...groups.values());
+  if(rows.some(({value})=>String(value)===String(selected)))select.value=selected;
+}
+// Currents, then fail bits, each in the order of the Test Flow.
+const itemMenuOrder=(a,b)=>(b.kind==='CURRENT')-(a.kind==='CURRENT')||a.at-b.at||a.tno-b.tno;
+// Rows of one group stand together where the first of them is.
+function groupedItems(rows){
+  const groups=new Map();
+  for(const row of rows){
+    if(!groups.has(row.group))groups.set(row.group,[]);
+    groups.get(row.group).push(row);
+  }
+  return [...groups.values()].flat();
+}
+
 function toggleCard(set,id) {
   if(set.has(id))set.delete(id);
   else set.add(id);
@@ -1163,16 +1212,21 @@ function paintZoneTools(except){
 }
 paintZoneTools();
 const seriesKey=(tno,kind,version)=>JSON.stringify([tno,kind,version]);
+lotOptions($('lot-index'),Object.entries(itemIndexes),pageStore.get('studio.lotIndex'));
+lotOptions($('db-index'),Object.entries(itemIndexes),pageStore.get('studio.mapIndex'));
 async function updateLotSeries(){
   const stage=$('lot-step').value;
   const sources=new Map(lotState.selectedSources.filter(source=>!stage||lotStageLabel(source)===stage).map(source=>[source.id,source]));
   // Every test version uses its own saved Flow for names, order and voltages. Other TNOs follow without a name.
   const flows=new Map(Object.entries(s.generalSaved||{}).filter(([,config])=>config.rows.length)
     .map(([key,config])=>[key,new Map(config.rows.map((row,index)=>[Number(row.tno),{...row,index}]))]));
-  const measurements=new Map();
+  const measurements=new Map(),index=$('lot-index').value,cats=new Map(Object.entries(s.generalSaved||{}).map(([key,flow])=>[key,testCats(flow)])),noFlow=testCats();
   for(const row of lotState.catalog.series){
     const source=sources.get(row.source);
-    if(!source||($('lot-kind').value&&row.kind!==$('lot-kind').value))continue;
+    if(!source)continue;
+    // The fail bits of the blocks belong to the test. They are chosen with Block, not in the menu.
+    const kind=row.kind==='FBC by BLK'?'FBC':row.kind;
+    if(!inItemIndex(index,kind,(cats.get(testVersionLabel(source.version))??noFlow)(row.tno,kind)))continue;
     const flow=flows.get(testVersionLabel(source.version)),entry=flow?.get(row.tno);
     const info=itemInfo(entry);
     if(!matchesReading(row.kind,entry))continue;
@@ -1183,22 +1237,16 @@ async function updateLotSeries(){
     if(!measurements.has(key))measurements.set(key,{tno:row.tno,kind:row.kind,entry,group,warning,sources:[]});
     measurements.get(key).sources.push(source);
   }
-  const selectedGroup=$('lot-group').value;
-  const groups=new Set([...measurements.values()].map(m=>m.group));
-  if(selectedGroup)groups.add(selectedGroup);
-  lotOptions($('lot-group'),[['','All groups'],...[...groups].sort().map(g=>[g,g])],selectedGroup);
-  if(selectedGroup)for(const [key,m] of measurements)if(m.group!==selectedGroup)measurements.delete(key);
   lotState.measurements=measurements;
-  const count=selectedLotCards().length;
+  const count=[...lotState.chosen.values()].filter(wafers=>wafers.size).length;
   const available=row=>new Set(row.sources.map(sourceCardId)).size;
-  const choices=[...measurements].sort(([,a],[,b])=>
-    available(b)-available(a)||(a.entry?.index??1e6+a.tno)-(b.entry?.index??1e6+b.tno));
-  lotOptions($('lot-series'),choices.map(([key,row])=>{
-    const versions=[...new Set(row.sources.map(source=>source.version))];
-    const label=['TNO '+row.tno,row.entry?.name,row.group,supplyText(row.entry),row.warning,lotMetric[row.kind],
-      count>1?versions.map(testVersionLabel).join(' / '):'',count>1?available(row)+'/'+count+' Lot groups':''].filter(Boolean).join(' · ');
-    return [key,label];
-  }),lotState.target?.series??$('lot-series').value);
+  const versionOf=row=>testVersionLabel(row.sources[0].version),mixed=new Set([...measurements.values()].map(versionOf)).size>1;
+  const rows=[...measurements].filter(([,row])=>row.kind!=='FBC by BLK').map(([value,row])=>{
+    const lots=available(row),known=!!row.entry||!flows.has(versionOf(row)),text=[itemMenuText(row.tno,row.entry,row.kind),row.entry?row.warning:'',lots<count?lots+'/'+count+' Lots':''].filter(Boolean).join(' · ');
+    return {value,tno:row.tno,kind:row.kind,at:row.entry?.index??1e6,version:versionOf(row),text,
+      group:(mixed?versionOf(row)+' · ':'')+itemMenuGroup(row.group,row.kind,known),title:[text,supplyText(row.entry)].filter(Boolean).join('\n')};
+  }).sort((a,b)=>numericOrder(a.version,b.version)||itemMenuOrder(a,b));
+  fillItemMenu($('lot-series'),groupedItems(rows),lotState.target?.series??$('lot-series').value);
   await loadLotDistribution();
 }
 
@@ -1221,17 +1269,19 @@ async function runLatestLotChart(){
 
 async function loadLotDistribution(){
   const revision=++lotState.request;
-  const measurement=lotState.measurements.get($('lot-series').value);
+  const chosen=lotState.measurements.get($('lot-series').value);
+  const blocks=chosen?.kind==='FBC'?lotState.measurements.get(seriesKey(chosen.tno,'FBC by BLK',chosen.sources[0].version)):null;
+  const measurement=blocks&&$('lot-blk').value!=='chip'?blocks:chosen;
   lotState.result=null;
   clearTimeout(lotState.timer);
   lotState.timer=null;
   lotState.queued=null;
   $('lot-pin-label').hidden=measurement?.kind!=='PIN';
-  $('lot-blk-label').hidden=measurement?.kind!=='FBC by BLK';
+  $('lot-blk-label').hidden=!blocks;
   if(!measurement){
     updatingLotChart(false);
     lotState.target=null;
-    put('lot-result',el('p',[...lotState.chosen.values()].some(wafers=>wafers.size)?'No measurements match this selection.':pickHint,'card empty'));
+    put('lot-result',el('p',[...lotState.chosen.values()].some(wafers=>wafers.size)?'No measurements match this selection. Choose another Index.':pickHint,'card empty'));
     return;
   }
   const {tno,kind,sources}=measurement;
@@ -1435,7 +1485,9 @@ async function openInLotDatabase(chip,view=dbMap){
   }
   lotState.selected=new Set(cards.keys());
   lotState.waferChoices=cards;
-  $('lot-group').value=$('lot-kind').value='';
+  // The chosen Index stays when it lists the test.
+  if(![kind,'all'].includes($('lot-index').value))$('lot-index').value='all';
+  $('lot-blk').value='chip';
   if(lotState.side==='box')lotState.side=lotState.chart;
   lotState.chart='box';
   if(unitFactors[kind])lotUnits[kind]=view.unit();
@@ -2936,7 +2988,7 @@ function renderLotResult(){
 }
 
 lotOptions($('lot-pin'),pinNames.map((name,i)=>[name,(i+1)+' · '+name]),pinNames[0]);
-lotOptions($('lot-blk'),[['','All blocks'],...Array.from({length:256},(_,b)=>[b,'BLK '+b])],'');
+lotOptions($('lot-blk'),[['chip','Whole chip'],['','All blocks'],...Array.from({length:256},(_,b)=>[b,'BLK '+b])],'');
 $('lot-all-lots').onclick=safe(async()=>{
   lotState.selected=new Set(lotState.lots.map(card=>lotCardId(card.lot,card.version)));
   await loadLotSelection();
@@ -2946,7 +2998,9 @@ $('lot-no-lots').onclick=safe(async()=>{
   lotState.waferChoices.clear();
   await loadLotSelection();
 });
-$('lot-group').onchange=$('lot-kind').onchange=$('lot-step').onchange=safe(updateLotSeries);
+$('lot-step').onchange=safe(updateLotSeries);
+$('lot-index').onchange=safe(async()=>{pageStore.set('studio.lotIndex',$('lot-index').value);await updateLotSeries();});
+$('db-index').onchange=safe(async()=>{pageStore.set('studio.mapIndex',$('db-index').value);await loadDbMap('index');});
 $('lot-series').onchange=$('lot-pin').onchange=$('lot-blk').onchange=safe(loadLotDistribution);
 lotState.chartWidth=Math.min(100,Math.max(leastWidth,Number(pageStore.get('studio.lotChartWidth'))||100));
 lotState.chartHeight=Math.min(mostHeight,Math.max(0,Number(pageStore.get('studio.lotChartHeight'))||0))||null;
@@ -3019,7 +3073,7 @@ async function loadDbMap(level){
   const missing=new Set();
   if(level!=='item'){
     const flow=s.generalSaved?.[testVersionLabel(version)];
-    const items=new Map((flow?.rows||[]).map(r=>[Number(r.tno),r]));
+    const items=new Map((flow?.rows||[]).map((r,index)=>[Number(r.tno),{...r,index}])),catOf=testCats(flow);
     const ids=new Set(runs.map(r=>r.id)),rows=new Map();
     const currents=new Set(dbMap.series.filter(r=>r.kind==='CURRENT').map(r=>r.source+'/'+r.tno));
     for(const row of dbMap.series){
@@ -3032,23 +3086,20 @@ async function loadDbMap(level){
     $('db-warning').hidden=!missing.size;
     $('db-warning').textContent='No CURRENT reading indexed for ISB TNO '+[...missing].join(', ')+'. Check the raw measurement units. Pin voltages are excluded.';
     // Keep the chosen measurement while no Lot is selected.
-    if(runs.length)lotOptions($('db-item'),[...rows].map(([key,label])=>{
-      // Name the kind only when one TNO has both readings.
-      const [tno,kind]=JSON.parse(key);
+    if(runs.length)fillItemMenu($('db-item'),groupedItems([...rows].map(([value,label])=>{
+      // Titles name the kind only when one TNO has both readings.
+      const [tno,kind]=JSON.parse(value),entry=items.get(tno),text=itemMenuText(tno,entry,kind);
       const both=Object.keys(mapKinds).every(k=>rows.has(JSON.stringify([tno,k])));
-      return [key,both?label+'  '+mapKinds[kind]:label];
-    }),$('db-item').value);
+      return {value,tno,kind,text,at:entry?.index??1e6,name:both?label+'  '+mapKinds[kind]:label,
+        group:itemMenuGroup(itemInfo(entry).group,kind,!!entry||!items.size),title:[text,supplyText(entry)].filter(Boolean).join('\n')};
+    }).filter(row=>inItemIndex($('db-index').value,row.kind,catOf(row.tno,row.kind))).sort(itemMenuOrder)),$('db-item').value);
     $('db-item').disabled=!runs.length;
-    for(const option of $('db-item').options){
-      const entry=items.get(JSON.parse(option.value)[0]);
-      option.title=[option.textContent,supplyText(entry)].filter(Boolean).join('\n');
-    }
   }
   $('db-item').title=$('db-item').selectedOptions[0]?.title||'';
   const [tno,kind]=JSON.parse($('db-item').value||'[]');
   $('db-unit').parentElement.hidden=!unitFactors[kind];
   if(!dbMap.lotKeys.size)return empty(pickHint);
-  if(!kind)return empty('No indexed measurements for the selected Lots.');
+  if(!kind)return empty($('db-index').value==='all'?'No indexed measurements for the selected Lots.':'No '+itemIndexes[$('db-index').value]+' for the selected Lots. Choose another Index.');
   if(!runs.some(run=>dbMap.selected.has(run.id)))return empty(pickHint);
   putMaps(null,el('p','Loading measurements…'));
   const units=unitFactors[kind]||{};
@@ -3104,7 +3155,7 @@ async function compareMaps(version,tno,kind,rev){
   const flow=s.generalSaved?.[testVersionLabel(version)];
   const entry=flow?.rows?.find(row=>Number(row.tno)===tno);
   // The item and its voltage become the title of exports: ISB VDDC 0.9/0.9/0.9 V.
-  const item=$('db-item').selectedOptions[0].textContent.replace(/\s+/g,' ').trim(),heading=item.replace(/^TNO\d+ /,'');
+  const item=$('db-item').selectedOptions[0].dataset.name.replace(/\s+/g,' ').trim(),heading=item.replace(/^TNO\d+ /,'');
   const label=[testVersionLabel(version),$('db-stage').value,heading===item?'':'TNO'+tno,mapKinds[kind]].filter(Boolean).join(' · ');
   const selected=mapRuns().filter(r=>dbMap.selected.has(r.id));
   const available=new Set(dbMap.series.filter(r=>r.kind===kind&&r.tno===tno).map(r=>r.source));

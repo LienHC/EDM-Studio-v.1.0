@@ -122,7 +122,6 @@
 .split-cmp-head :is(h3,h4) {margin:0}
 .split-cmp-head h4 {font-size:15px}
 #split-cmp-measure {display:inline-flex}
-#split-cmp-monitor {max-width:min(420px,50vw)}
 .split-impact {margin:12px 0 16px;padding:16px 18px;border-radius:18px;background:#f6f7fa}
 .split-lead {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 14px;font-size:20px}
 .split-lead small {width:100%;font-size:13px;font-weight:600;color:#5b5d6c}

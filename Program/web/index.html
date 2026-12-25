@@ -363,7 +363,8 @@
     <div class="picker-fields">
       <label>Version <select id="db-version"></select></label>
       <label hidden>Stage <select id="db-stage"></select></label>
-      <label>Measurement <select id="db-item" title="VDD / VDDC / VDDIT"></select></label>
+      <label>Index <select id="db-index"></select></label>
+      <label>Item <select id="db-item" title="VDD / VDDC / VDDIT"></select></label>
       <label hidden>Unit <select id="db-unit"></select></label>
       <label>Scale <select id="db-scale"><option value="linear">Linear</option><option value="log">Log</option></select></label>
       <label>Colors <select id="db-colors"><option>5</option><option selected>7</option><option>9</option></select></label>
@@ -390,9 +391,8 @@
   <section class="card picker" aria-label="Lots and wafers">
     <div class="picker-fields">
       <label id="lot-step-label" hidden>Stage <select id="lot-step"></select></label>
-      <label>Output <select id="lot-kind"><option value="">All outputs</option><option value="PIN">Pin voltage (mV)</option><option>CURRENT</option><option value="FBC">FBC</option><option>VMIN</option><option>FBC by BLK</option></select></label>
-      <label>Group <select id="lot-group"></select></label>
-      <label>TNO Index <select id="lot-series"></select></label>
+      <label>Index <select id="lot-index"></select></label>
+      <label>Item <select id="lot-series"></select></label>
       <label id="lot-pin-label" hidden>Pin <select id="lot-pin"></select></label>
       <label id="lot-blk-label" hidden>Block <select id="lot-blk"></select></label>
       <span id="lot-chart-updating" role="status" hidden>Updating chart…</span>

@@ -90,9 +90,11 @@ def flow_workbook(version, config):
     sheet = book.active
     sheet.title = version
     if any("vdd" in row for row in config["rows"]):
-        sheet.append(["Type", "Test Number", "Fail Cat", "Test Name", "VDD/VDDC/VDDIT", "Reject"])
+        sorted_tests = any("test_cat" in row for row in config["rows"])
+        sheet.append(["Type", "Test Number", "Fail Cat", "Test Name", "VDD/VDDC/VDDIT", "Reject"] + ["Test Cat."] * sorted_tests)
         for row in config["rows"]:
-            sheet.append([row.get("type") or None, row["tno"], row.get("fail_cat"), row["name"], rails(row), row.get("reject")])
+            sheet.append([row.get("type") or None, row["tno"], row.get("fail_cat"), row["name"], rails(row), row.get("reject")]
+                         + [row.get("test_cat")] * sorted_tests)
     else:
         sheet.append(["TNO", "Item Name", "Voltage"])
         for row in config["rows"]:

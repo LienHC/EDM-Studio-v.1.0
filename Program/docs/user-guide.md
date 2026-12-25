@@ -58,7 +58,7 @@ Database              全部資料
 ## TNO 設定分類
 
 1. ZIP 只附一份示範用的 `examples/measurement/General_TNO_Ver.EA.xlsx`，說明欄位格式，不含實際測項。
-2. 保留分頁名稱與欄名，填入自己的測項，並維持測試順序。F 欄 **Reject**：Fail 後終止該 Die 選 **Yes**，繼續選 **No**，尚待確認請留白。
+2. 保留分頁名稱與欄名，填入自己的測項，並維持測試順序。F 欄 **Reject**：Fail 後終止該 Die 選 **Yes**，繼續選 **No**，尚待確認請留白。G 欄 **Test Cat.** 可填 **-**、**Power pin**、**Fail Bit Count**、**Vmin** 或 **Current**，選單只列出 Current 與 Fail Bit Count。沒有 G 欄的版本，會套用其他版本中 TNO 與名稱都相同的測項分類；仍找不到時依 ASC 的讀值判斷。填入其他文字時，該檔不會載入，Setting 會說明是哪個 TNO。
 3. 將檔案存成 `Database/TNO_Flows/General TNO Ver.EA.xlsx`（可在 **Setting → Open Flow folder** 開啟資料夾），回到 Studio 後會自動重新讀取。
 4. 到 **Setting** 確認該檔的 Status 為 Loaded。空白的 Reject 代表未設定。填妥的公司資料請留在本機。
 
@@ -70,8 +70,7 @@ Flow 檔案放在 `Database/TNO_Flows`，每個版本一個檔案，例如 `Gene
 
 - **General TNO** 支援舊版 TNO、Item Name、Voltage，也支援 Type、Test Number、Fail Cat、Test Name、VDD/VDDC/VDDIT 的 Test Flow。三路電壓依序拆欄，保留負值、零與空白。格式範例見 `examples/measurement/General_TNO.csv`。首列為欄名，TNO 不可重複，電壓單位為 V，可留白。
 - **Lot Database** 會依各 Lot 的測試版本自動套用對應的 Flow，顯示名稱、順序與設定電壓，不需另外選擇。不同測試版本分開顯示。不在 Flow 內的已歸檔 TNO 排在最後並標示 Not in Flow。所選的片有多個 Stage 時才會出現 **Stage** 選單。一般清單不改動量測值、報表 Test Flow 或 Extra BLK 的 Vmin 規則。
-- **Open / Short** 依輸出順序顯示 Pin01 至 Pin45，請以本機腳位表核對。
-- **CURRENT** 在 Lot Database 選擇 Output → CURRENT。Group 可各自選 Open、Short、Leak，同時含 Open 及 Short 的項目單列 Open + Short。這些項目均排除於 ISB Judge。Judge 僅顯示版本符合、Type 標為 ISB Judge、名稱預判電流且 ASC 確認 CURRENT 的項目，逐一選擇 TNO 檢視，未設定合格門檻。
+- **CURRENT** 在 Lot Database 或 Wafer Maps 選擇 Index → Current，Item 依群組列出。Open、Short 與 Leak 屬於 Power pin，不列在選單中。Judge 僅顯示版本符合、Type 標為 ISB Judge、名稱預判電流且 ASC 確認 CURRENT 的項目，逐一選擇 TNO 檢視，未設定合格門檻。
 - 圖表按 ASC 的 CURRENT、FBC、VMIN 分開。輸出不符的 Judge 項目列入 Check item。
 
 ## Wafer Measurement 與 Test Flow
@@ -196,13 +195,13 @@ python address_dedup.py --database ..\Database\lot.sqlite3 --flow "..\Database\T
 
 ## SQLite Wafer Maps & Log
 
-**Measurement** 在 TNO 後依 VDD / VDDC / VDDIT 順序顯示測試電壓（V）。僅設定單一電壓時顯示單值，三路部分缺值以「—」標記，沒有設定時省略電壓。游標停留在選單可查看完整測項和電壓。
+**Item** 依 Test Flow 群組列出 TNO、名稱與 VDDC 電壓（V），與 FBM info. 相同；電流的三路電壓不同時，依 VDD / VDDC / VDDIT 順序全部顯示，缺值以「—」標記，沒有設定時省略電壓。游標停留在選單可查看完整測項和電壓。
 
 Die 數值依視窗及字串長度調整字級和字寬。圖表加粗字體並加入外框。共用的 WT 和版本列在副標題。
 
 **Show values** 預設開啟。每顆 Die 會直接顯示目前單位的量測值，缺值或狀態碼顯示「—」。同一畫面的 Map 使用相同的小數位數：計數顯示整數，其他顯示一位小數，數值很小時自動增加位數。Vmin Map 例外，依各電壓階原本的位數顯示，例如 0.90 與 0.765。Log 只改色階。卡片大小依每片的 gross die 數自動調整：約 80 顆以內一列四片，128 顆一列三片，256 顆一列兩片，視窗較窄時每列片數減少；Wafer Maps、Vmin info.、Yield Table 與 Analysis 相同。Map 一律縮放到卡片寬度，不需左右捲動；晶粒很多而數字太小時，可指向晶粒看數值，或取消勾選只看色塊分布。PNG 和 SVG 會依當前選項匯出整片地圖。
 
-在 **Wafer Maps** 選擇 Version 與 Measurement，再用按鈕選 Lot 和 Wafer；開啟時不預選任何 Lot。有多個 Stage 時會多出 Stage 選單。Measurement 只列 Current 與 FBC 測項，顯示 TNO、Item Name 及 VDD/VDDC/VDDIT；同一 TNO 兩種讀值都有時才在後面標出類別。座標來自該次測試已索引的量測資料。圖上的灰色表示缺值或狀態碼，未出現在任何量測中的位置留白。
+在 **Wafer Maps** 選擇 Version、Index 與 Item，再用按鈕選 Lot 和 Wafer；開啟時不預選任何 Lot。有多個 Stage 時會多出 Stage 選單。Item 只列 Current 與 FBC 測項，電流群組以 Current 開頭並排在最前面。**Index** 預設兩類都列，也可只看 **Current** 或 **Fail Bit Count**，分類來自 Test Flow 的 Test Cat.。座標來自該次測試已索引的量測資料。圖上的灰色表示缺值或狀態碼，未出現在任何量測中的位置留白。
 
 ### 晶圓分區（Wafer zones）
 
@@ -252,9 +251,9 @@ SQLite 地圖與 Lot Database 的 Box plot、Histogram、ECDF 可切換 **Linear
 
 在 **Lot Database** 的 **Box plot** 中，晶圓由左往右排列。片數多時可左右捲動，PNG 和 SVG 會匯出整張圖。
 
-在 **Raw Data → Lot Database only** 可選擇多份 ASC。Studio 把原始檔和可分析的數值儲存在 **Database/lot.sqlite3**。上方按鈕顯示 Lot 前六碼，資料庫有多種測試版本時加註版本，例如 FAX001 · Ver.EA，同一個 Lot 的不同版本各有一個按鈕。可選多個 Lot，並分別選取下方的 wafer。每片只顯示片號，例如 #01。TNO Index、圖表、ASC 來源與報表會依選取範圍更新。既有未標記版本的報表可在 Version not recorded 按鈕查詢。 **Raw Data sources → Export original** 可以還原原始檔到該 Lot 的 Raw_ASC。
+在 **Raw Data → Lot Database only** 可選擇多份 ASC。Studio 把原始檔和可分析的數值儲存在 **Database/lot.sqlite3**。上方按鈕顯示 Lot 前六碼，資料庫有多種測試版本時加註版本，例如 FAX001 · Ver.EA，同一個 Lot 的不同版本各有一個按鈕。可選多個 Lot，並分別選取下方的 wafer。每片只顯示片號，例如 #01。Item、圖表、ASC 來源與報表會依選取範圍更新。既有未標記版本的報表可在 Version not recorded 按鈕查詢。 **Raw Data sources → Export original** 可以還原原始檔到該 Lot 的 Raw_ASC。
 
-- **Current** 統一為 µA，**Vmin** 統一為 V。**Fail Bit Count**（FBC）讀自 ASC 的 FCNTD 欄位。**FBC by BLK** 可以看所有 BLK 或指定 BLK0～BLK255。有效的零值會計入統計。Vmin 的 Pass 代碼、缺值和電流過量程另外計數。
+- **Current** 統一為 µA，**Vmin** 統一為 V。**Fail Bit Count**（FBC）讀自 ASC 的 FCNTD 欄位。選 Fail Bit Count 測項時，**Block** 可由 Whole chip 改為所有 BLK 或指定 BLK0～BLK255（FBC by BLK）。有效的零值會計入統計。Vmin 的 Pass 代碼、缺值和電流過量程另外計數。
 - 所有圖表與 Excel 表格的標題都是測項、VDDC 電壓與單位，例如 ISB VDDIT 0.90V (µA)，副標題列出 TNO、片數、WT、版本及三路電壓。使用 Log 刻度或 Sigma range 時，匯出的圖片會一併註明。
 - **Box plot** 依 wafer／STEP 顯示中位數、四分位數與 1.5 × IQR 的離群點。樣式與 Vmin Box Plot 相同，中位數最低與最高的片以藍色（較好）和紅色（較差）標示。預設數值低較好，按 **Lower is better ⇄** 可交換，每個測項分別記住。**Median labels** 可開關中位數數字，兩頁共用。每顆 Chip 一個點，紅點為離群值，滑鼠移到該片可看中位數、四分位數、平均值與最小／最大值，移到點上會列出讀值與對應的 Lot、片號、X／Y（FBC by BLK 另列 BLK），Sigma 圖的點也相同。同一讀值有多顆時提示最多列 8 顆；點選該點會在圖表下方列出 Lot、片號、WT、X／Y 與數值，最多 200 顆。所選讀值超過 12,000 筆，或單片超過 1,024 筆時只畫離群點。**Histogram** 顯示頻數，電流至少有 8 筆及 4 個不同值且標準差大於零時，會加上描述用的高斯擬合曲線。**ECDF** 顯示各數值以下的累積比例。**Gaussian** 與 **Sigma** 見下方「常態分布檢查」。Histogram、Gaussian、ECDF 與 Sigma 以圖例標示 Lot、測試版本與筆數。跨 Lot 比較使用相同 TNO 與量測類型。不同測試版本的 TNO 須在 Test Flow 有相同項目名稱，才會放在同一張比較圖。各組使用獨立顏色，Histogram 共用分箱，各 Lot 資料夾會保留一份匯出圖。箱型圖的 Wafer 標籤同時顯示 WT 和測試版本。ASC 未記錄版本時會顯示 Unknown version。
 - 統計值（N、Min、Q1、Median、Q3、IQR、P95、Max、Mean、SD、離群數）不在頁面列出，**Export Excel** 的 Summary 工作表列出每片與全部合計。
@@ -286,7 +285,7 @@ SQLite 地圖與 Lot Database 的 Box plot、Histogram、ECDF 可切換 **Linear
 
 **Setting → Address Failure Type** 設定 WL（同一條 WL 上共幾顆 Fail Bit，跨 16 個 IO）、BL（同一個 IO 的同一條 BL 上共幾顆），不連續都算，以及 Huge-Bits（相連區域內幾顆 Fail Bit）的門檻，以及 IO 是否跨鄰近 IO 相連。**Whole line** 設定整條線至少多少比例 Fail 才算整條。留空時使用灰字的預設值 8、8、16、90 %。預設只是起始值，請依產品調整。
 
-**FBM info.** 依位址將 Fail Bit 分類。在 **Item** 選擇測項，再選 Lot 和 Wafer。**Index** 預設為 **Address items**，只列出會記錄 Fail Bit 位址的測項（Monitor 掃描與指定的 TNO），依 Test Flow 群組排列；資料庫還沒有資料的列在最下方 **No data yet**，不能點選。改成 **All items** 會加上其他在 Raw Data 中有 FCNTD 的測項。Flow 使用不同 TNO 編號時，會列出所有測項。Monitor 由高電壓往下累計；其他測項各自獨立，不累加。表格列出各電壓每一類的筆數或 Fail Bit 數；**Ratio** 改為「有這一類的 Chip 數 ÷ **Chip count**」的百分比，同一顆 Chip 有多種類別時每類都算，因此各類相加可能超過 100 %，點電壓切換下方 Wafer Map。
+**FBM info.** 依位址將 Fail Bit 分類。在 **Item** 選擇測項，再選 Lot 和 Wafer。**Index** 預設為 **Address items**，只列出會記錄 Fail Bit 位址的測項（Monitor 掃描與指定的 TNO），依 Test Flow 群組排列；資料庫還沒有資料的列在最下方 **No data yet**，不能點選。改成 **All items** 會加上其他在 Raw Data 中有 FCNTD 的測項。Flow 使用不同 TNO 編號時，會列出所有測項。Monitor 由高電壓往下累計；**Function sweeps** 把同一 pattern 的 Function 測項依電壓串起來，也由高電壓往下累計；其他測項各自獨立，不累加。表格列出各電壓每一類的筆數或 Fail Bit 數；**Ratio** 改為「有這一類的 Chip 數 ÷ **Chip count**」的百分比，同一顆 Chip 有多種類別時每類都算，因此各類相加可能超過 100 %，點電壓切換下方 Wafer Map。
 
 | 類別 | 判斷方式 |
 | --- | --- |

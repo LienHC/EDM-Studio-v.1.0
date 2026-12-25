@@ -15,7 +15,7 @@ start:[
 import:[
   ['匯入 Raw Data',['1. 每個測試版本各放一份 Test Flow 檔案到 Flow 資料夾。2. 選擇 ASC 檔案或資料夾，會包含子資料夾。3. 選擇輸出方式後開始。','資料庫裡已經有的檔案會自動略過。']],
   ['輸出方式',['**Function Excel**：輸出所選 Lot 和版本的所有已封存晶圓。可以另外提供 wafer plan（CSV），核對預期的片號和實際收到的片號。','**Measurement Excel**：依程式版本對應 Test Flow 檔案。每份報表都包含 Test Flow 和量測涵蓋範圍。','**Lot Database only**：只保存檔案和量測值，供之後使用。']],
-  ['Test Flow 檔案',['每個版本一份 Excel 或 CSV。直接用 Excel 修改，回到本視窗時就會重新讀取。**Setting** 會列出每個檔案，以及無法讀取的原因。']]],
+  ['Test Flow 檔案',['每個版本一份 Excel 或 CSV。直接用 Excel 修改，回到本視窗時就會重新讀取。**Setting** 會列出每個檔案，以及無法讀取的原因。','G 欄 **Test Cat.** 將測項分成 -、Power pin、Fail Bit Count、Vmin、Current 五類，選單只使用 Current 與 Fail Bit Count。沒有這一欄的版本，會套用其他版本中編號與名稱都相同的測項分類；找不到時依 ASC 的讀值判斷。']]],
 yield:[
   ['BL=1 與 BL=0',['**BL=1** 取 TNO 1000 的 CATLST 中第一個值為 1 的 Cat。**BL=0** 對 TNO 0 有測試的每顆 die，取 Test Flow 順序中第一個失效的測項。']],
   ['良率',['良率是 C1 到 C4 的數量除以參考 die 數。參考值取同版本、同站點中 die 數最多的晶圓，所以不論選哪些片，分母都一樣。','**Hard Fail** 是 C9。**Soft Fail** 是 C5 到 C8、C18 和 C19。每片晶圓失效率最高的 Cat 用紅字顯示。']],
@@ -36,7 +36,7 @@ lot:[
   ['By wafer 與圖例',['**By wafer** 讓 **Gaussian**、**ECDF**、**Sigma** 每片晶圓各畫一條曲線，**By Lot** 是預設的畫法。滑鼠移到曲線或圖例的名稱上，該片就會突顯。ECDF 會標出 **Reach** 處最低與最高的晶圓。Gaussian 只畫曲線，Expected count 是常態曲線在 **Histogram** 一個分組裡應有的讀值數。','名稱採簡寫：X00#01 是 FAX000 的 #01。簡寫後會重複的 Lot 會保留較長的名稱。**Legend** 可以隱藏或顯示圖例，匯出的圖片也一樣。這時 **Export Excel** 會逐片列出，並使用完整名稱。']],
   ['標記線',['**+ Mark line** 在指定的讀值畫一條線，例如 C1 和 C2 之間的電流界線。可以輸入數值或直接拖曳，並在旁邊寫註解。每條線會顯示有幾顆 chip 高於它、幾顆等於或低於它；超過 **Max value** 的讀值也算在內。註解會放在遮住最少資料的位置，點擊它就能修改文字。','**List chips** 列出線任一側 chip 的 X / Y。每個測項最多保留 4 條線，各種圖都看得到。匯出的圖片會包含標記線，**Export Excel** 會加上每片晶圓的顆數，以及每條線的 chip 清單。']],
   ['兩張圖並排',['把圖表類型（例如 **Gaussian**）往下拖到左半邊或右半邊。拖曳中間的分隔線可以調整寬度，按 **✕** 關閉其中一張。']],
-  ['Output、Group 與 TNO',['**Output** 選擇量測種類，**Group** 選擇 Test Flow 的群組，**TNO Index** 選擇測項。名稱來自各版本的 Test Flow。']]],
+  ['Index 與 Item',['**Item** 的排列方式與 FBM info. 相同：依 Test Flow 的群組列出編號、名稱與電壓。電流排在最前面，群組名稱以 **Current** 開頭。滑鼠停在選單上可看三路電壓。','**Index** 可選 **Current**、**Fail Bit Count** 或兩者都列。分類來自 Test Flow 的 G 欄 **Test Cat.**，標為 -、Power pin、Vmin 的測項不列出。選 Fail bit 測項時，**Block** 可以從整顆 chip 切換成所有 block 或單一 BLK。','Wafer Maps 有相同的兩個選單，Split Analysis 的測項也用相同的分類。']]],
 analysis:[
   ['尋找類似的晶圓',['在 Wafer Maps 或 Vmin info. 打開 **Wafer zones**，把一片晶圓放到模擬晶圓旁邊，再按 **Find similar wafers**。會比對 Lot Database 裡的所有晶圓，不限於目前選取的。']],
   ['Separation（分離度）',['從區域內和區域外各取一顆 die，區域內較高（或較低）的比例。50% 代表沒有差異。','判定為類似的條件：至少 67% 的配對偏向同一邊，而且碰巧發生的機率低於 1%（Mann-Whitney）。每片晶圓只和自己比較，所以整片都偏高的晶圓不會列入。','比較 Vmin 時，沒有失效和 ≤ 視為最低，在最高電壓就失效視為最高；**?** 和缺少的資料不計入。位置相同不代表原因相同。']]],
@@ -69,7 +69,7 @@ vmin:[
   ['Chip Vmin Check',['點擊 Map 上的 chip。第一張表列出 0 到 10 bit 的 Vmin。第二張表列出每個失效位址：P 是通過，F 是失效，深紅色是第一次失效，★ 是 Vmin。','**Fail Bit**：測試回報的失效數。**Recorded**：有列出位址的數量。**Total**：到該電壓為止，不重複的 Fail bit 總數。']],
   ['BLK Vmin Map',['該 chip 256 個 BLK 各自的 Vmin。BLK 0 在左上角，由上往下編號，排滿一欄再換右邊一欄。點擊任一 BLK 會列出它的失效位址。']]],
 fbm:[
-  ['選擇測項（Item）',['**Monitor sweeps**：從最高電壓往下累計 Fail bit。其他在 Raw Data 中有 FCNTD 的測項各自獨立，列在 Test Flow 的群組下，因為同一群組可能使用不同的 pattern。','**Index** 預設為 **Address items**，只列出會記錄 Fail bit 位址的測項，資料庫中還沒有資料的放在 **No data yet**。**All items** 會再加上其他有 FCNTD 的測項。','清單依已封存的檔案產生，只要有一片晶圓含有該測項就可以選。沒有該測項的晶圓顯示 **—**。']],
+  ['選擇測項（Item）',['**Monitor sweeps**：從最高電壓往下累計 Fail bit。其他在 Raw Data 中有 FCNTD 的測項各自獨立，列在 Test Flow 的群組下，因為同一群組可能使用不同的 pattern。','**Function sweeps**：把同一 pattern 的 Function 測項從最高電壓往下串起來，Fail bit 的累計方式相同。Stress 之前的測項自成一組。電壓沒有低於前面所有測項時不串入，例如最後才測的 March 1.26 V。每個 Function 測項仍可單獨選擇。Vmin info. 不使用這些 sweep。','**Index** 預設為 **Address items**，只列出會記錄 Fail bit 位址的測項，資料庫中還沒有資料的放在 **No data yet**。**All items** 會再加上其他有 FCNTD 的測項。','清單依已封存的檔案產生，只要有一片晶圓含有該測項就可以選。沒有該測項的晶圓顯示 **—**。']],
   ['Fail bit 如何分類',['每個 Fail bit 只屬於一個失效，每個 BLK、每個電壓分開分類。在 Monitor 掃描中，失效過的 bit 在更低的電壓都算失效。只有角碰角的 bit 不算相連。','點擊類型，Map 只顯示該類型；點擊表格中的電壓，查看該電壓的 Map。**＊** 代表 Fail Bit > Recorded，只能分類有列出位址的部分。']],
   ['各電壓的失效類型（Failure Types by Voltage）',['**Count** 是所選晶圓的失效筆數或 Fail bit 數。**Ratio** 是有該類別的 chip 數 ÷ **Chip count**，也就是在該電壓有測到的 chip 數。','同一顆 chip 有多種類別時，每一類都會計入，所以各類相加可能超過 100 %。']],
   ['失效類型',['數字會跟著 Setting 的設定改變。']],
