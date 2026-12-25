@@ -133,7 +133,9 @@ class YieldTests(unittest.TestCase):
                 self.assertEqual(yt.archived(db, row["id"], row["sha256"]), first)
             # A damaged cache is read from the ASC again.
             yt.archived.cache_clear()
-            db.path.with_name(yt.STORE_FILE).write_bytes(b"damaged" * 99)
+            (db.folder / yt.STORE_FILE).write_bytes(b"damaged" * 99)
+            # Beside the database are only the folders of Database.
+            self.assertEqual({path.name for path in db.folder.iterdir()}, {"lot.sqlite3", "Cache"})
             self.assertEqual(yt.archived(db, row["id"], row["sha256"]), first)
 
     def test_archive(self):
@@ -145,7 +147,7 @@ class YieldTests(unittest.TestCase):
                 path.write_text(sample("FAX00"+str(i),count,i==2))
                 db.import_file(path,lambda _:None)
             rows = yt.catalog(db)["sources"]
-            profiles = app.flow_profiles(app.get_settings())
+            profiles = {"EA": {"rows": [{"tno": 505, "name": "Scan", "fail_cat": 9}, {"tno": 708, "name": "March", "fail_cat": 18}]}}
             data = {"ids":[r["id"] for r in rows[1:]]}
             result = yt.report(db,data,profiles)
             self.assertEqual(len(result["footprint"]),137)

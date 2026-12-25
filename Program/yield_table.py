@@ -16,7 +16,7 @@ from engine import PASS_CAT, first_category, lot_key, text_stream
 from lot_database import label_source_wts
 from measurement import FIELDS, SECTION, SECTION_START
 
-STORE_FILE = "vmin_cache.sqlite3"  # The same file as in vmin_workspace. It can be deleted at any time.
+STORE_FILE = "Cache/vmin_cache.sqlite3"  # The same file as in vmin_workspace. It can be deleted at any time.
 DIES_FORMAT = 1  # Increase it when parse() reads something else.
 READING = Lock()
 
@@ -62,7 +62,12 @@ def parse(lines):
 
 
 def die_store(db):
-    store = sqlite3.connect(db.path.with_name(STORE_FILE), timeout=5)
+    path = db.folder / STORE_FILE
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise sqlite3.OperationalError("The cache folder is not available.") from exc
+    store = sqlite3.connect(path, timeout=5)
     try:
         store.execute("CREATE TABLE IF NOT EXISTS dies(key TEXT PRIMARY KEY, data BLOB NOT NULL)")
     except sqlite3.Error:
