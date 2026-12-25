@@ -6,7 +6,7 @@ SRAM 晶圓測試資料分析工具（Windows）。匯入 ASC 後可看良率、
 
 ### **[⬇ 下載 EDM Studio v1.0（ZIP，約 0.7 MB）](https://github.com/LienHC/EDM-Studio-v.1.0/releases/download/v1.0/EDM-Studio-v1.0.zip)**
 
-[備用下載](https://github.com/LienHC/EDM-Studio-v.1.0/raw/main/Download/EDM-Studio-v1.0.zip) · [圖解說明書 PDF](https://github.com/LienHC/EDM-Studio-v.1.0/releases/download/v1.0/EDM-Studio-Manual-zh.pdf)
+[備用下載](https://github.com/LienHC/EDM-Studio-v.1.0/raw/main/Download/EDM-Studio-v1.0.zip) 
 
 ## 開始使用
 
