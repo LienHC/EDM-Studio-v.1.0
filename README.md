@@ -13,7 +13,7 @@ SRAM 晶圓測試資料分析工具（Windows）。匯入 ASC 後可看良率、
 1. 解壓縮 ZIP，雙擊 **EDM Studio.cmd**。
 2. 第一次啟動會用 pip 安裝套件，只裝在這個資料夾內，不需要系統管理員權限。
 
-需要 Python 3.11 以上與 Microsoft Edge WebView2（Windows 10／11 通常已內建）。公司使用內部套件伺服器時，先設定一次：
+需要 Python 3.11 以上與 Microsoft Edge WebView2（Windows 10／11 通常已內建）。
 
 ```
 python -m pip config set global.index-url https://套件伺服器/simple
