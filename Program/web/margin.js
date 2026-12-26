@@ -674,7 +674,6 @@ async function importWat(paths){
   await refresh();
 }
 part('import').onclick=safe(async()=>importWat((await api('pick',{kind:'wat'})).paths??[]));
-part('demo').onclick=safe(async()=>importWat((await api('wat-demo',{})).paths));
 
 // Exports show what is on screen.
 const contextText=()=>(state.mode==='site'?'By site':'Mapping')+' · Cell VDD '+(state.model.vdd??.9)+' V · Ion at Vg = Vd = '+(state.model.wat??.9)+' V · typical cell of each site, without mismatch'+(state.mode==='site'&&state.map?.origin==='built-in'?' · site positions: built-in layout, not checked':'');

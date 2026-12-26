@@ -41,8 +41,8 @@ Database              全部資料
 
 ## 量測範例驗收
 
-1. 在另一份解壓的 Studio 驗收，避免影響正式的 Flow。將 examples/measurement/Integrated_TNO.csv 複製到 Database/TNO_Flows，改名為 Ver.EA.csv，並移除同資料夾的 General TNO Ver.EA.xlsx。
-2. 在 Raw Data 選 Database only → Save to library，匯入同資料夾的 Integrated_01.asc 和 Integrated_02.asc。選取 FAX000 和兩片 wafer。
+1. 在另一份解壓的 Studio 驗收，避免影響正式的 Flow。在 Database/TNO_Flows 建立 Ver.EA.csv，第一列欄名為 `Type,Test Number,Fail Cat,Test Name,VDD/VDDC/VDDIT`，第二列填 `ISB Judge,702,,ISB VDDC,0.9/0.9/0.9`。
+2. 在 Raw Data 選 Database only → Save to library，匯入 examples/measurement 內的 Integrated_01.asc 和 Integrated_02.asc。選取 FAX000 和兩片 wafer。
 3. 選 Pin voltage (mV) → Open → Pin01，應有 24 筆，第一片第一顆為 −408 mV。切換 Pin45 可比較不同腳位。
 4. 選 All groups，再切換 CURRENT → ISB Judge，只會看到示範 TNO 702。在 Box plot 把滑鼠移到片上，可比較兩片的平均與極值。切回 All groups 可分別檢視 FBC、VMIN。
 
@@ -66,8 +66,8 @@ Database              全部資料
 
 ## TNO 設定分類
 
-1. ZIP 只附一份示範用的 `examples/measurement/General_TNO_Ver.EA.xlsx`，說明欄位格式，不含實際測項。
-2. 保留分頁名稱與欄名，填入自己的測項，並維持測試順序。F 欄 **Reject**：Fail 後終止該 Die 選 **Yes**，繼續選 **No**，尚待確認請留白。G 欄 **Test Cat.** 可填 **-**、**Power pin**、**Fail Bit Count**、**Vmin** 或 **Current**，選單只列出 Current 與 Fail Bit Count。沒有 G 欄的版本，會套用其他版本中 TNO 與名稱都相同的測項分類；仍找不到時依 ASC 的讀值判斷。填入其他文字時，該檔不會載入，Setting 會說明是哪個 TNO。
+1. ZIP 不附 Test Flow。在 Excel 建立分頁 **Ver.EA**，首列欄名依序為 Type、Test Number、Fail Cat、Test Name、VDD/VDDC/VDDIT、Reject。
+2. 填入自己的測項，並維持測試順序。F 欄 **Reject**：Fail 後終止該 Die 選 **Yes**，繼續選 **No**，尚待確認請留白。G 欄 **Test Cat.** 可填 **-**、**Power pin**、**Fail Bit Count**、**Vmin** 或 **Current**，選單只列出 Current 與 Fail Bit Count。沒有 G 欄的版本，會套用其他版本中 TNO 與名稱都相同的測項分類；仍找不到時依 ASC 的讀值判斷。填入其他文字時，該檔不會載入，Setting 會說明是哪個 TNO。
 3. 將檔案存成 `Database/TNO_Flows/General TNO Ver.EA.xlsx`（可在 **Setting → Open Flow folder** 開啟資料夾），回到 Studio 後會自動重新讀取。
 4. 到 **Setting** 確認該檔的 Status 為 Loaded。空白的 Reject 代表未設定。填妥的公司資料請留在本機。
 
@@ -75,9 +75,9 @@ Database              全部資料
 
 Flow 檔案放在 `Database/TNO_Flows`，每個版本一個檔案，例如 `General TNO Ver.FA.xlsx` 或 `Ver.FA.csv`。Studio 只讀取，不會修改你編輯過的檔案；在 Excel 存檔後回到 Studio 視窗就會重新讀取。Excel 的 Reject 使用 F 欄。**Setting** 頁列出每個檔案的版本、TNO 數與讀取狀態，讀不到時會說明原因。舊版的 `TNO_Flows` 與設定檔內的 Flow，會在 `Database/TNO_Flows` 還沒有自己的 Flow 時於啟動時複製進來，原檔移到 `Database/Records/Old_TNO_Flows`。
 
-版本以檔名為準，支援兩個英文字母的版本碼。活頁簿內有版本分頁時，分頁名稱須與檔名相同（例如 Ver.FA），其他分頁會略過；只有一個未命名版本的分頁時直接採用。沒有可讀取的 Ver.EA 檔時使用內建清單。
+版本以檔名為準，支援兩個英文字母的版本碼。活頁簿內有版本分頁時，分頁名稱須與檔名相同（例如 Ver.FA），其他分頁會略過；只有一個未命名版本的分頁時直接採用。沒有對應的 Flow 檔時，測項以 TNO 顯示。
 
-- **General TNO** 支援舊版 TNO、Item Name、Voltage，也支援 Type、Test Number、Fail Cat、Test Name、VDD/VDDC/VDDIT 的 Test Flow。三路電壓依序拆欄，保留負值、零與空白。格式範例見 `examples/measurement/General_TNO.csv`。首列為欄名，TNO 不可重複，電壓單位為 V，可留白。
+- **General TNO** 支援舊版 TNO、Item Name、Voltage，也支援 Type、Test Number、Fail Cat、Test Name、VDD/VDDC/VDDIT 的 Test Flow。三路電壓依序拆欄，保留負值、零與空白。最簡單的 CSV 欄名為 `TNO,Item Name,Voltage`。首列為欄名，TNO 不可重複，電壓單位為 V，可留白。
 - **Database** 會依各 Lot 的測試版本自動套用對應的 Flow，顯示名稱、順序與設定電壓，不需另外選擇。不同測試版本分開顯示。不在 Flow 內的已歸檔 TNO 排在最後並標示 Not in Flow。所選的片有多個 Stage 時才會出現 **Stage** 選單。一般清單不改動量測值、報表 Test Flow 或 Extra BLK 的 Vmin 規則。
 - **CURRENT** 在 Database 或 Maps 選擇 Index → Current，Item 依 ISB_VDD、ISB_VDDC、ISB_VDDIT 列出。Open、Short 與 Leak 屬於 Power pin，不列在選單中。Judge 僅顯示版本符合、Type 標為 ISB Judge、名稱預判電流且 ASC 確認 CURRENT 的項目，逐一選擇 TNO 檢視，未設定合格門檻。
 - 圖表按 ASC 的 CURRENT、FBC、VMIN 分開。輸出不符的 Judge 項目列入 Check item。

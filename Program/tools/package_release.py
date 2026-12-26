@@ -26,10 +26,9 @@ def main():
         "workbook_settings.py", "yield_table.py",
         "web/index.html", "web/style.css", "web/yield.css", "web/vmin.css", "web/split.css", "web/tree.css", "web/theme.css", "web/theme.json", "web/theme.js", "web/guide-zh.js", "web/guide.js", "web/studio.ico",
         "web/app.js", "web/lot.js", "web/yield.js", "web/vmin.js", "web/fbm.js", "web/correlation.js", "web/margin.js", "web/split.js", "web/chain.js", "web/tree.js", "web/report.js", "web/recipe-tree.js", "web/analysis.js",
-        "examples/measurement/General_TNO_Ver.EA.xlsx",
         "examples/measurement/Integrated_01.asc", "examples/measurement/Integrated_02.asc",
         "examples/measurement/01.asc", "examples/measurement/01_step30.asc",
-        "examples/wat/WAT_6T_Example.csv", "examples/measurement/25.asc", "examples/measurement/lotB.asc",
+        "examples/measurement/25.asc", "examples/measurement/lotB.asc",
     )
     try:
         subprocess.run(

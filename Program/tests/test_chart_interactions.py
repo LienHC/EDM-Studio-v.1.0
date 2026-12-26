@@ -121,8 +121,14 @@ class ChartInteractions(unittest.TestCase):
         }
         class ResizeObserver{
           constructor(fn){this.resize=fn;}
-          observe(grid){grid.resize=width=>this.resize([{contentRect:{width}}]);}
+          observe(grid){grid.resize=width=>{
+            const before=grid.dataset.mapColumns;
+            this.resize([{contentRect:{width}}]);
+            assert.equal(grid.dataset.mapColumns,before);  // Not while the grid is measured.
+            for(const run of frames.splice(0))run();
+          };}
         }
+        const frames=[],requestAnimationFrame=run=>frames.push(run);
         """ + section("lot.js", "const mapColumnsByView=", "function mapSheetActions(") + """
         const grid=el(),control=mapZoom(grid,'maps'),slider=control.children[0];
         assert.equal(mapZoom(grid,'maps'),control);

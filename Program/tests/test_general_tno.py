@@ -34,25 +34,23 @@ class GeneralTNOTests(TestCase):
         self.assertNotIn("bridge_error", answer)
         return answer
 
-    def test_clean_install_includes_ea_flow(self):
-        rows = app.get_settings()["general"]["rows"]
-        self.assertEqual([row["tno"] for row in rows], list(range(9001, 9007)))
-        self.assertEqual(self.read()["files"], [])
+    def test_a_new_folder_starts_without_a_flow(self):
         answer = self.read(start=True)
-        template = app.MEASUREMENT_DEMO / "General_TNO_Ver.EA.xlsx"
-        self.assertEqual([(f["version"], f["error"]) for f in answer["files"]], [("Ver.EA", "")])
-        self.assertEqual((self.flows / "General TNO Ver.EA.xlsx").read_bytes(), template.read_bytes())
-        self.assertEqual(answer["versions"], {"Ver.EA": {"rows": rows}})
-        self.assertEqual(app.flow_profiles(app.get_settings())["EA"]["rows"], rows)
+        self.assertEqual((answer["versions"], answer["files"]), ({"Ver.EA": {"rows": []}}, []))
+        self.assertTrue(self.flows.is_dir())
 
-    def test_the_example_never_replaces_a_flow(self):
-        template = (app.MEASUREMENT_DEMO / "General_TNO_Ver.EA.xlsx").read_bytes()
+    def test_a_missing_file_is_named_without_its_folder(self):
+        with patch.object(app, "get_settings", side_effect=FileNotFoundError(2, "No such file", str(self.root / "own" / "Flow.xlsx"))):
+            self.assertEqual(app.DesktopAPI().request("flows", {}), {"bridge_error": "File not found: Flow.xlsx"})
+
+    def test_own_flows_go_before_the_example_of_earlier_versions(self):
         full = flow_workbook("Ver.EA", {"rows": [{"tno": 500 + number, "name": f"Scan {number}", "voltage": 1} for number in range(269)]})
+        template = flow_workbook("Ver.EA", {"rows": [{"tno": 9001, "name": "Example", "voltage": 1}]})
+        self.enterContext(patch.object(app, "EXAMPLE_FLOW", app.hashlib.sha256(template).hexdigest()))
         self.enterContext(patch.object(app, "OLD_EA_TEMPLATES", {app.hashlib.sha256(full).hexdigest()}))
+        self.flows.mkdir(parents=True)
         target = self.flows / "General TNO Ver.EA.xlsx"
-        app.prepare_flow_folder()
-        self.assertEqual(target.read_bytes(), template)
-        for content in (b"edited", full):
+        for content in (template, b"edited", full):
             target.write_bytes(content)
             app.prepare_flow_folder()
             self.assertEqual(target.read_bytes(), content)
@@ -120,11 +118,15 @@ class GeneralTNOTests(TestCase):
         self.assertEqual({v: c["rows"][0]["name"] for v, c in versions.items()}, {"Ver.EA": "edited", "Ver.EB": "file"})
 
     def test_written_flows_read_back_the_same(self):
-        for path in (app.MEASUREMENT_DEMO / "General_TNO_Ver.EA.xlsx", app.MEASUREMENT_DEMO / "General_TNO.xlsx"):
-            for version, config in workbook_versions(path).items():
-                path = self.root / "copy.xlsx"
-                path.write_bytes(flow_workbook(version, config))
-                self.assertEqual(workbook_versions(path), {version: config})
+        csv = self.root / "own.csv"
+        csv.write_text("Type,Test Number,Fail Cat,Test Name,VDD/VDDC/VDDIT\nOpen/Short,1,10,Open,0/0/0\n"
+                       "ISB Judge,2,,Current,0.9/0.8/0.9\nFunction,3,5,Scan,//\n", encoding="utf8")
+        path = self.root / "copy.xlsx"
+        path.write_bytes(flow_workbook("Ver.EA", GeneralTNO.from_csv(csv).json()))
+        first = workbook_versions(path)
+        self.assertEqual([row["tno"] for row in first["Ver.EA"]["rows"]], [1, 2, 3])
+        path.write_bytes(flow_workbook("Ver.EA", first["Ver.EA"]))
+        self.assertEqual(workbook_versions(path), first)
 
     def test_removed_actions_are_rejected(self):
         for action in ("analyze", "batch", "export", "reopen", "pattern-export", "view", "demo", "settings", "save-settings", "flow-refresh"):

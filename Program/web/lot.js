@@ -4138,7 +4138,8 @@ function mapZoom(grid,key=grid.id){
     const width=entry.contentRect.width;
     if(!width)return;
     const next=Math.max(1,Math.min(5,Math.floor((width+14)/220)));
-    if(next!==capacity){capacity=next;show();}
+    // In the next frame: other columns change the height of the grid that is being measured.
+    if(next!==capacity){capacity=next;requestAnimationFrame(show);}
   }).observe(grid);
   return label;
 }

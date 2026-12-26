@@ -25,7 +25,17 @@ app.ROOT = ROOT
 app.LOT_DB = app.LotDatabase(ROOT / data_folder.NAME)
 app.PROFILES = app.LOT_DB.folder / data_folder.SETTINGS / "settings.json"
 app.OLD_FLOW_FOLDER = app.LOT_DB.folder / data_folder.RECORDS / "Old_TNO_Flows"
+app.flow_folder().mkdir(parents=True)
 WINDOWS, ANSWERS, FAILED = [], {}, []
+FLOW = """TNO,Item Name,Voltage
+105,Open,0
+106,Short,0
+701,Input Leak,1
+702,ISB VDDC,0.9
+704,FCNTD demo,0.9
+705,VMIN demo,
+"""
+(app.flow_folder() / "Ver.EA.csv").write_text(FLOW, encoding="utf-8")
 
 
 class CheckAPI(app.DesktopAPI):

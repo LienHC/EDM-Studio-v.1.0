@@ -60,7 +60,10 @@ LOCK = Lock()
 STATE = {"working": False, "message": "", "error": "", "output": [], "warnings": []}
 
 
-# Ver.EA Flows that came with earlier versions. They stay in use and are never replaced by the short example.
+# The short example Flow of v1.0 and v1.1. No Flow comes with the program any more. A copy still in Database
+# is used, but another file of the same version goes first.
+EXAMPLE_FLOW = "caec0ea760a03fb5346c63871a6a4dbf78eff4e3f6ba92f59736eb519c47fa95"
+# Longer Ver.EA Flows that came with earlier versions. They stay in use.
 OLD_EA_TEMPLATES = {"2617b137c08c8f63a6a01d7b573dc0349c78846ae928371f7deb82577e75bdfb",
                     "9b591d6cc1ec1a4ca99181493f6b129ea6a043218086b35db886f62719f66343"}
 
@@ -88,18 +91,16 @@ def write_file(target, payload):
 
 
 def prepare_flow_folder():
-    """Add the short example when there is no Ver.EA Flow. A folder without own Flows first takes over those of an earlier Studio version."""
+    """Make the folder. Without own Flows it takes over those of an earlier Studio version."""
     folder = flow_folder()
     folder.mkdir(parents=True, exist_ok=True)
-    template = (MEASUREMENT_DEMO / "General_TNO_Ver.EA.xlsx").read_bytes()
-    bundled = {hashlib.sha256(template).hexdigest(), *OLD_EA_TEMPLATES}
+    bundled = {EXAMPLE_FLOW, *OLD_EA_TEMPLATES}
 
     def own_flows(place):
         files = sorted(place.iterdir(), key=lambda item: item.name.casefold()) if place.is_dir() else []
         return [path for path in files if flow_file_version(path)
                 and hashlib.sha256(path.read_bytes()).hexdigest() not in bundled]
 
-    target = folder / f"General TNO {DEFAULT_VERSION}.xlsx"
     if not own_flows(folder):
         # Flows saved on the former settings page took precedence over the files.
         for version, config in saved_flows().items():
@@ -108,8 +109,6 @@ def prepare_flow_folder():
         for path in own_flows(OLD_FLOW_FOLDER):
             if flow_file_version(path) not in taken:
                 write_file(folder / path.name, path.read_bytes())
-    if not any(flow_file_version(path) == DEFAULT_VERSION for path in folder.iterdir()):
-        write_file(target, template)
 
 
 def saved_flows():
@@ -179,23 +178,16 @@ def read_flow_file(path, version, _size, _modified):
     return workbook_versions(path, expected_version=version)[version]
 
 
-def read_template():
-    path = MEASUREMENT_DEMO / "General_TNO_Ver.EA.xlsx"
-    stat = path.stat()
-    return read_flow_file(path, DEFAULT_VERSION, stat.st_size, stat.st_mtime_ns)
-
-
 def read_flows():
     """The Flows in the folder by version, and what was read from each file."""
     versions, files = {}, []
     folder = flow_folder()
     if not folder.is_dir():
         return versions, files
-    example = (MEASUREMENT_DEMO / "General_TNO_Ver.EA.xlsx").read_bytes()
 
     def is_example(path):
         try:
-            return path.is_file() and path.stat().st_size == len(example) and path.read_bytes() == example
+            return path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == EXAMPLE_FLOW
         except OSError:
             return False
 
@@ -226,8 +218,7 @@ def get_settings():
         local.pop(unused, None)
     defaults.update(local)
     folder, _ = read_flows()
-    # The built-in list stands in while there is no readable Ver.EA file.
-    defaults["general"] = folder.pop(DEFAULT_VERSION, None) or read_template()
+    defaults["general"] = folder.pop(DEFAULT_VERSION, None) or {"rows": []}
     defaults["tno_versions"] = {"general": folder}
     return defaults
 
@@ -606,8 +597,6 @@ class DesktopAPI:
                 return handler(LOT_DB, data, flow_profiles(get_settings()))
             if action == "wat-import":
                 return wat_data.store(LOT_DB.folder, data["paths"])
-            if action == "wat-demo":
-                return {"paths": [str(HERE / "examples" / "wat" / "WAT_6T_Example.csv")]}
             if action == "wat-sites-save":
                 wat_data.save_site_map(LOT_DB.folder, data["sites"], data.get("lot"), data.get("wafer"))
                 return {"saved": True}
@@ -755,6 +744,9 @@ class DesktopAPI:
                              lot_import=None, coverage=[])
             Thread(target=run_job, args=(action, data), daemon=True).start()
             return {"started": True}
+        except FileNotFoundError as exc:
+            # The name is enough on screen. The whole path would show the folders of this computer.
+            return {"bridge_error": f"File not found: {Path(exc.filename).name}" if exc.filename else str(exc)}
         except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as exc:
             return {"bridge_error": str(exc)}
 

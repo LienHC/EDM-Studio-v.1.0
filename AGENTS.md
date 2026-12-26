@@ -282,3 +282,13 @@ gh release create v1.1 "Download/EDM-Studio-v1.1.zip" "Program/docs/EDM-Studio-M
 - 原因：Maps 與 Database 讀取 Lot 期間，晶圓清單暫時為空，離開頁面時 `linkedChoice` 將 0 片當成新的選擇帶到其他頁面。
 - `Program/web/lot.js`：讀取期間改由已讀取的 Lot 與先前帶入的晶圓查出選片（`reading`）。使用者在讀取期間增減的 Lot 與晶圓仍視為新的選擇。`lotState.readingLots` 標示 Database 讀取中，Maps 沿用 `dbMap.readingLots`。
 - `Program/tests/test_chart_interactions.py` 新增測試，涵蓋兩頁讀取中離開、返回、讀取中更改選片與清空。`Program/CHANGELOG.md` 補上本節以上各項修正。
+
+### 2026-12-26｜移除示範 Flow 與示範 WAT
+
+- 使用者要求：示範檔的測項與 Site 位置不是實際資料，容易誤解。移除 `examples/measurement` 內三個 `General_TNO` 檔與 `Integrated_TNO.csv`、`examples/wat/WAT_6T_Example.csv`，以及 WAT Analysis 的 **Load example**。不要再加回。合成 ASC 與 Measurement demo 保留。
+- `Program/app.py`：先前每次讀 Flow 都要讀示範檔，缺檔就報錯。現在新資料夾沒有 Flow，也不再自動放入示範。`EXAMPLE_FLOW` 記住舊版示範檔的雜湊值，舊 `Database` 內的示範檔仍可讀取，使用者自己的 Flow 優先。找不到檔案時只顯示檔名，不顯示本機路徑。
+- 測試與 `tools/check_desktop.py` 改用程式內的小型合成 Flow。
+
+### 2026-12-26｜Maps 自動減欄的錯誤通知
+
+- 自動檢查的 Window 在 Maps 頁失敗，訊息為 `ResizeObserver loop completed with undelivered notifications`。原因是 `mapZoom` 在量測寬度的當下改變欄數，連帶改變高度。`Program/web/lot.js` 改在下一個畫面更新欄數，已在 1024 px 寬重現並確認消失。

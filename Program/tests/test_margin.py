@@ -204,10 +204,6 @@ class RelationTests(TestCase):
             self.assertEqual(len(set(own) & chips), count)
             self.assertTrue(own[1][1] < own[0][1] < own[3][1] and own[4][0] < own[0][0] < own[2][0])
 
-    def test_the_example_can_be_imported(self):
-        with TemporaryDirectory() as folder:
-            path = app.DesktopAPI().request("wat-demo", {})["paths"]
-            self.assertEqual(wat_data.store(folder, path), {"lots": ["FAX000"], "wafers": 2, "sites": 10, "notes": []})
 
 
 if __name__ == "__main__":

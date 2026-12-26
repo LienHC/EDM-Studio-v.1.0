@@ -8,6 +8,17 @@ import app
 from lot_database import LotDatabase, unpack_original, unpack_pins
 
 
+FLOW = """Type,Test Number,Fail Cat,Test Name,VDD/VDDC/VDDIT
+Open/Short,105,,Open,0/0/0
+Open/Short,106,,Short,0/0/0
+Leak,701,,Input Leak,1/1/1
+ISB Judge,702,,ISB VDDC,0.9/0.9/0.9
+ISB Monitor,703,,ISB VDD,0.9/0.9/0.9
+Function,704,,FCNTD demo,0.9/0.8/0.9
+Function,705,,VMIN demo,//
+"""
+
+
 class RawWorkflowTests(TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
@@ -17,7 +28,7 @@ class RawWorkflowTests(TestCase):
         self.enterContext(patch.object(app, "LOT_DB", self.db))
         self.enterContext(patch.object(app, "PROFILES", self.root / "settings.json"))
         app.flow_folder().mkdir(parents=True)
-        (app.flow_folder() / "Ver.EA.csv").write_bytes((app.MEASUREMENT_DEMO / "Integrated_TNO.csv").read_bytes())
+        (app.flow_folder() / "Ver.EA.csv").write_text(FLOW, encoding="utf8")
 
     def test_one_flow_archive_then_report(self):
         sample = self.root / "01.asc"
