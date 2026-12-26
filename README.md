@@ -15,6 +15,8 @@ SRAM 晶圓測試資料分析工具（Windows）。匯入 ASC 後可看良率、
 
 需要 Python 3.11 以上與 Microsoft Edge WebView2（Windows 10／11 通常已內建）。
 
+公司網路若無法連到 PyPI，先執行下列指令，將網址改為公司的套件伺服器，再啟動程式：
+
 ```
 python -m pip config set global.index-url https://套件伺服器/simple
 ```
@@ -29,4 +31,3 @@ python -m pip config set global.index-url https://套件伺服器/simple
 - ZIP 只含程式與合成範例。實際的 Test Flow 請自行放入 `Database/TNO_Flows`。
 
 操作方式見程式內的 **Guide** 或[使用手冊](Program/docs/user-guide.md)。使用代理 AI 修改程式時，請讓它先讀 [AGENTS.md](AGENTS.md)。
-update
