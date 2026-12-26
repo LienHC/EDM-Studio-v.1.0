@@ -117,7 +117,7 @@ function paintMap(map){
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   if(x1-x0>99||y1-y0>99){card.append(el('p','Coordinate range exceeds the map display limit.'));return card;}
   const frame=el('div',null,'vm-plane-scroll'),grid=el('div',null,'vm-plane'),columns=x1-x0+2;
-  grid.style.setProperty('--vm-die-size','clamp(24px, calc((100cqw - '+(columns-1)*2+'px) / '+columns+'), 58px)');
+  grid.style.setProperty('--vm-die-size','clamp(var(--map-cell-min,24px), calc((100cqw - '+(columns-1)*2+'px) / '+columns+'), var(--map-cell-limit,58px))');
   grid.style.gridTemplateColumns='repeat('+columns+', var(--vm-die-size))';
   const at=new Map(map.cells.map(cell=>[cell[0]+','+cell[1],cell]));
   grid.append(el('span','Y/X','vm-axis'));

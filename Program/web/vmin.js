@@ -172,7 +172,8 @@ function paintMap(map,view=pageView){
   if(about?.badge)title.firstChild.append(el('span',about.badge,'an-badge'));
   header.append(title,grip);
   card.append(header);
-  makePinnable(view.grid,card,grip,view.cards,mapKeyOf(map));
+  const dock=view.dock?.(map);
+  makePinnable(view.grid,card,grip,view.cards,mapKeyOf(map),dock);
   if(!map.cells.length){
     card.append(el('p','No TNO=0 coordinates.'));
     return card;
@@ -189,7 +190,7 @@ function paintMap(map,view=pageView){
   const columns=maxX-minX+2;
   grid.dataset.columns=columns;
   const maxCell=columns<15?54:columns<22?44:36;
-  grid.style.setProperty('--vm-die-size','clamp(12px, calc((100cqw - '+(columns-1)*2+'px) / '+columns+'), '+maxCell+'px)');
+  grid.style.setProperty('--vm-die-size','clamp(12px, calc((100cqw - '+(columns-1)*2+'px) / '+columns+'), var(--map-cell-limit,'+maxCell+'px))');
   grid.style.gridTemplateColumns='repeat('+columns+', var(--vm-die-size))';
   const byCoord=new Map(map.cells.map(([x,y,...result])=>[x+','+y,result]));
   grid.append(el('span','Y/X','vm-axis'));
@@ -213,7 +214,7 @@ function paintMap(map,view=pageView){
   plane.append(grid);
   frame.append(plane);
   card.append(frame);
-  makeDraggable(view.grid,card,header,grip,()=>saveMapOrder(view.grid,view.cards),view.dock?.(map));
+  makeDraggable(view.grid,card,header,grip,()=>saveMapOrder(view.grid,view.cards),dock);
   return card;
 }
 const mapKeyOf = map => map.source+':'+map.monitor;
@@ -542,10 +543,10 @@ boxLayout.show=()=>{
 // Cumulative: the share of chips that pass at each voltage, one curve per Lot and Monitor.
 const savedReach=(key,usual)=>Math.min(100,Math.max(1,Number(pageStore.get(key))||usual));
 const reaches={ecdf:savedReach('studio.vminReach',50),bits:savedReach('studio.vminReachBits',90)};
-const curve={mode:['ecdf','bits','sigma'].includes(pageStore.get('studio.vminChart'))?pageStore.get('studio.vminChart'):'box',
+const curve={mode:['ecdf','bits','sigma','pair'].includes(pageStore.get('studio.vminChart'))?pageStore.get('studio.vminChart'):'box',
   get reach(){return reaches[this.mode];}};
 const chartTabs=el('div',null,'chips vm-box-layout');
-for(const [mode,label] of [['box','Box plot'],['ecdf','ECDF'],['bits',''],['sigma','Sigma']]){
+for(const [mode,label] of [['box','Box plot'],['ecdf','ECDF'],['bits',''],['sigma','Sigma'],['pair','Correlation']]){
   const tab=button(label,()=>{
     curve.mode=mode;
     pageStore.set('studio.vminChart',mode);
@@ -602,7 +603,7 @@ const shareText=share=>{
 };
 const curveUsual=monitors=>'Vmin ECDF · '+monitors.map(shortMonitor).join(' / ');
 const curveTitleKey=monitors=>'vmin-ecdf/'+monitors.join('/');
-const chartTitleOf=monitors=>curve.mode==='sigma'?chartTitles.get(sigmaTitleKey(monitors))??sigmaUsual(monitors):curve.mode==='bits'?chartTitles.get(rangeTitleKey(monitors))??rangeUsual(monitors):curve.mode==='ecdf'?chartTitles.get(curveTitleKey(monitors))??curveUsual(monitors):
+const chartTitleOf=monitors=>curve.mode==='pair'?chartTitles.get(pairTitleKey(monitors))??pairUsual(monitors):curve.mode==='sigma'?chartTitles.get(sigmaTitleKey(monitors))??sigmaUsual(monitors):curve.mode==='bits'?chartTitles.get(rangeTitleKey(monitors))??rangeUsual(monitors):curve.mode==='ecdf'?chartTitles.get(curveTitleKey(monitors))??curveUsual(monitors):
   chartTitles.get(boxTitleKey(monitors))??'Vmin Box Plot · '+monitors.map(shortMonitor).join(' / ');
 function paintCurve(monitors){
   const sets=curveSets(monitors),voltages=[...new Set(sets.flatMap(set=>set.points.map(point=>point.voltage)))].sort((a,b)=>a-b);
@@ -818,7 +819,7 @@ function rangeResult(set,reference,found){
     (chance<.001?'below 0.1%':(chance*100).toFixed(1)+'%')+'. '+(step?'':'The lines do not differ by a voltage step in that direction.');
   if(ranges.by==='lot'&&Math.min(set.units.length,reference.units.length)<fewestWafers)return {separation,higher,text:'Needs '+fewestWafers+' wafers each',about};
   if(separation>=limits.separation&&chance<limits.chance&&step)return {separation,higher,kind:higher?'worse':'better',text:higher?'Higher Vmin':'Lower Vmin',about};
-  return {separation,higher,text:'No clear difference',about};
+  return {separation,higher,text:noDifference,about};
 }
 function patternResult(set,base,found){
   if(set===base)return {text:'Reference'};
@@ -831,7 +832,7 @@ function patternResult(set,base,found){
     (chance<.001?'below 0.1%':(chance*100).toFixed(1)+'%')+'. '+(step?'':'The lines do not differ by a voltage step in that direction.');
   if(ranges.by==='lot'&&total<fewestPairs)return {...counts,text:'Needs '+fewestPairs+' wafers',about};
   if(separation>=limits.separation&&chance<limits.chance&&step)return {...counts,kind:higher?'worse':'better',text:higher?'Higher Vmin':'Lower Vmin',about};
-  return {...counts,text:'No clear difference',about};
+  return {...counts,text:noDifference,about};
 }
 async function comparePatterns(sets,base){
   const key=JSON.stringify([ranges.limit,ranges.by,'patterns',sets.map(set=>[set.name,base(set).name,set.wafers.map(wafer=>wafer.row.id)])]);
@@ -917,18 +918,27 @@ function paintRange(monitors){
     const hidden=sets.length-shown.sets.length;
     about.textContent=card.about+(hidden?' · '+hidden+(hidden===1?' row':' rows')+' all >'+formatted(voltages.at(-1))+' V hidden':'');
     card.drawing=[svg];
-    card.table=rangeTable(shown,maps[0]);
-    scroll.replaceChildren(card.table);
-    const tools=rangeTools(card);
-    card.querySelector('.vm-range-tools')?.remove();
-    scroll.before(tools);
-    card.showFold();
     const point=event=>{
       const name=event.target.closest?.('[data-set]')?.dataset.set;
       for(const node of card.querySelectorAll('[data-set]'))node.classList.toggle('vm-range-on',node.dataset.set===name);
       for(const chart of [svg,card.chips])chart?.classList.toggle('vm-range-focus',name!==undefined);
     };
     const follow=node=>{node.addEventListener('pointerover',point);node.addEventListener('pointerleave',point);};
+    const usual=about.textContent;
+    // Sorting and filtering show the rows at once. Only a new result moves in.
+    card.showTable=(still=false)=>{
+      const only=rangeOnly(card),kept=only?shown.sets.filter(set=>set===card.base(set)||only.fits(card.results.get(set.name))):shown.sets;
+      about.textContent=usual+(only?' · Table: '+only.name+' only':'');
+      card.table=rangeTable({...shown,own:card,sets:sortRange({...shown,sets:kept})},maps[0]);
+      if(still)card.table.dataset.still='';
+      scroll.replaceChildren(card.table);
+      const tools=rangeTools(card);
+      card.querySelector('.vm-range-tools')?.remove();
+      scroll.before(tools);
+      card.showFold();
+      follow(card.table);
+    };
+    card.showTable();
     card.chips=null;
     card.drawChips=()=>{
       chips.hidden=!shown.sets.some(set=>set.n);
@@ -943,7 +953,7 @@ function paintRange(monitors){
       markFocus();
     };
     card.drawChips();
-    follow(svg);follow(card.table);
+    follow(svg);
   };
   const {limit}=ranges;
   card.redraw=()=>{
@@ -965,7 +975,14 @@ function paintRange(monitors){
 }
 const chipsTitle=monitors=>'Vmin level of every chip · '+monitors.map(shortMonitor).join(' / ');
 // The tools above the table: fold the columns behind the Result, and close the rows that are over the limit at every bit number.
-const rangeView={folded:pageStore.get('studio.vminFold')!=='false',over:true};
+const rangeView={folded:pageStore.get('studio.vminFold')!=='false',over:true,sort:null,only:null};
+const refreshRangeTables=()=>{for(const card of part('boxes').children)card.showTable?.(true);};
+// The results that can be shown alone. The reference always stays in the table.
+const rangeArrows={better:'▼ ',worse:'▲ '},noDifference='No clear difference';
+const rangeKinds=[{key:'worse',name:'Higher Vmin',fits:result=>result.kind==='worse'},{key:'better',name:'Lower Vmin',fits:result=>result.kind==='better'},
+  {key:'none',name:noDifference,fits:result=>result.text===noDifference}];
+const countRange=(card,kind)=>card.sets.filter(set=>kind.fits(card.results.get(set.name))).length;
+const rangeOnly=card=>card.several?undefined:rangeKinds.find(kind=>kind.key===rangeView.only&&countRange(card,kind));
 const overEverywhere=set=>Boolean(set.n)&&rangeLine(set).every(rank=>rank>set.voltages.length);
 function rangeTools(card){
   const tools=el('div',null,'vm-range-tools'),over=card.sets.filter(overEverywhere).length,name=card.several?'Level – Lower':'Level – Pairs';
@@ -982,6 +999,20 @@ function rangeTools(card){
   };
   fold.className='secondary';
   tools.append(fold);
+  if(!card.several)for(const kind of rangeKinds){
+    const count=countRange(card,kind),on=rangeOnly(card)===kind;
+    if(!count)continue;
+    const pick=button((rangeArrows[kind.key]??'')+kind.name+' · '+count,()=>{
+      rangeView.only=on?null:kind.key;
+      refreshRangeTables();
+      card.querySelector('.vm-range-tools [data-kind='+kind.key+']')?.focus();
+    });
+    pick.dataset.kind=kind.key;
+    pick.title=on?'Show all rows':'Show only these rows and the reference. Export Excel always lists all rows.';
+    pick.className='secondary'+(on?' active':'');
+    pick.setAttribute('aria-pressed',on);
+    tools.append(pick);
+  }
   if(over){
     const top=formatted(card.sets[0].voltages.at(-1)),rows=over+(over===1?' row':' rows');
     const close=button((rangeView.over?'Hide ':'Show ')+rows+' all >'+top+' V',()=>{rangeView.over=!rangeView.over;redrawCurves();});
@@ -1114,10 +1145,48 @@ function rangeDrawing({sets,base,several},voltages,monitors){
   return svg;
 }
 const rangeHeads=several=>[ranges.by==='lot'?'Lot':'Wafer',...(several?['Pattern']:[]),...(ranges.by==='lot'?['Wafers']:[]),'Chips',...ranges.bits.map(bit=>bit+' bit'),'Level','≈ V','Gap',...(several?['Δ Level','Higher','Same','Lower']:['Pairs']),'Result'];
+// The colors of one place on the ladder, for the table on screen and for Excel.
+function rankLook(rank,voltages,map){
+  if(rank>voltages.length)return {fill:'#d9e1e7'};
+  const value=voltages[Math.max(0,rank-1)],dark=map.family==='retention'?voltages.indexOf(value)>voltages.length/2:value>=1.035;
+  return {fill:voltageColor(value,map),...(dark?{ink:'#ffffff'}:{})};
+}
+const rangeInks={better:'#1257c9',worse:'#c92636'};
+// Sorts the rows of the table. Rows without a number stay last, equal rows keep the order of Level and then of the page.
+function sortRange(card){
+  const {sort}=rangeView,{sets}=card;
+  if(!sort||card.several)return sets;
+  const bit=ranges.bits.findIndex(bit=>bit+' bit'===sort.name),result=set=>card.results.get(set.name);
+  const valueOf=bit>=0?set=>rangeLine(set)[bit]:{Wafers:set=>set.wafers.length,Chips:set=>set.n,Level:set=>set.level,'≈ V':set=>Math.round(set.level),Gap:set=>set.gap,
+    Pairs:set=>{const {separation,higher}=result(set);return separation==null?null:higher?separation:1-separation;},
+    Result:set=>({better:0,worse:2})[result(set).kind]??1}[sort.name];
+  if(!valueOf)return sets;
+  const values=new Map(sets.map(set=>[set,set.n?valueOf(set):null])),way=sort.up?1:-1;
+  return [...sets].sort((a,b)=>{
+    const x=values.get(a),y=values.get(b);
+    return x==null||y==null?(x==null)-(y==null):way*(x-y||a.level-b.level);
+  });
+}
 function rangeTable(card,map){
   const table=el('table',null,'vm-range-table'+(card.several?' vm-range-several':'')),head=table.createTHead().insertRow(),body=table.createTBody(),{several}=card,voltages=card.sets[0]?.voltages,heads=rangeHeads(several);
   const marks=bestAndWorst(card.sets),detail=several?7:4,mark=row=>[...row.cells].slice(-1-detail,-1).forEach(cell=>cell.classList.add('vm-range-detail'));
-  for(const name of heads)head.append(el('th',name));
+  for(const [i,name] of heads.entries()){
+    const cell=el('th',several?name:undefined);
+    if(!several){
+      // Lowest first, then highest first, then the order of the page.
+      const {sort}=rangeView,on=sort?.name===name,sorter=button(name,()=>{
+        rangeView.sort=i===0||on&&!sort.up?null:{name,up:!on};
+        refreshRangeTables();
+        card.own.querySelector('.vm-range-table th:nth-child('+(i+1)+') button')?.focus();
+      });
+      sorter.className='vm-range-sort';
+      if(on)sorter.dataset.way=sort.up?'up':'down';
+      sorter.title=i===0?'Back to the order of the page':'Sort by '+name;
+      cell.setAttribute('aria-sort',on?sort.up?'ascending':'descending':'none');
+      cell.append(sorter);
+    }
+    head.append(cell);
+  }
   mark(head);
   if(!card.sets.length){
     const cell=body.insertRow().insertCell();
@@ -1144,12 +1213,9 @@ function rangeTable(card,map){
     for(let bit=0;bit<ranges.bits.length;bit++){
       const node=cell(line?placeText(line[bit],voltages):'—');
       if(!line)continue;
-      if(line[bit]>voltages.length)node.style.background='#d9e1e7';
-      else{
-        const value=voltages[Math.max(0,line[bit]-1)];
-        node.style.background=voltageColor(value,map);
-        if(map.family==='retention'?voltages.indexOf(value)>voltages.length/2:value>=1.035)node.style.color='#fff';
-      }
+      const {fill,ink}=rankLook(line[bit],voltages,map);
+      node.style.background=fill;
+      if(ink)node.style.color=ink;
     }
     const rated=marks.get(set),level=cell(set.n?shortNumber(set.level):'—',rated?'vm-range-'+rated:'');
     if(rated)level.title=markText(set,rated,several);
@@ -1159,7 +1225,7 @@ function rangeTable(card,map){
       cell(result.delta==null?'':(result.delta>0?'+':'')+shortNumber(result.delta));
       for(const share of ['more','same','less'])cell(result[share]==null?'':shareText(result[share]));
     }else cell(result.separation==null?'':shareText(result.separation)+(result.higher?' ↑':' ↓'));
-    const last=cell(result.text,result.kind?'vm-range-'+result.kind:'');
+    const last=cell((rangeArrows[result.kind]??'')+result.text,result.kind?'vm-range-'+result.kind:result.text===noDifference?'vm-range-none':'');
     last.title=result.about??'';
     mark(row);
   }
@@ -1169,10 +1235,12 @@ function rangeSheets(){
   const cards=[...part('boxes').children].filter(card=>card.sets),place=(rank,voltages)=>rank<1||rank>voltages.length?placeText(rank,voltages):{v:voltages[rank-1],places:formatted(voltages[rank-1]).split('.')[1].length};
   return cards.flatMap((card,i)=>{
     const monitors=boxCharts()[i],{several}=card,name=monitors.map(shortMonitor).join(' / '),many=cards.length>1?name+' ':'',{voltages}=card.sets[0];
+    const map=state.maps.find(map=>map.monitor===monitors[0]),marks=bestAndWorst(card.sets),toned=kind=>kind?{ink:rangeInks[kind],bold:true}:{};
+    const colored=(rank,steps)=>{const shown=place(rank,steps);return {...(typeof shown==='object'?shown:{v:shown}),...rankLook(rank,steps,map)};};
     const own=several?set=>[shortMonitor(set.monitor)]:()=>[],chips=[['Lot','Wafer',...(several?['Pattern']:[]),'X','Y',...ranges.bits.map(bit=>bit+' bit'),'Level (steps)','Gap (steps)']];
     for(const set of card.sets)for(const wafer of set.wafers)for(const [x,y,ranks] of wafer.chips){
       const judged=!ranks.includes(null);
-      chips.push([set.lot,lotWafer(wafer.row.wafer),...own(set),x,y,...ranks.map(rank=>rank==null?"Can't Judge":place(rank,voltages)),
+      chips.push([set.lot,lotWafer(wafer.row.wafer),...own(set),x,y,...ranks.map(rank=>rank==null?"Can't Judge":colored(rank,voltages)),
         judged?{v:ranks.reduce((a,b)=>a+b,0)/ranks.length,places:1}:null,judged?ranks[0]-ranks.at(-1):null]);
     }
     const note='Voltage that covers the Vmin of '+curve.reach+'% of chips · compared with '+card.against(),pairs=[];
@@ -1189,10 +1257,10 @@ function rangeSheets(){
     return [{name:many+rangeName().replace('–','-'),title:chartTitleOf(monitors),note:note+' · Level and gap in voltage steps, step 1 = '+formatted(voltages[0])+' V',heads:1,
       rows:[rangeHeads(several),...card.sets.map(set=>{
         const line=rangeLine(set),result=card.results.get(set.name);
-        return [several?set.group:set.name,...own(set),...(ranges.by==='lot'?[set.wafers.length]:[]),set.n,...ranges.bits.map((_,bit)=>line?place(line[bit],voltages):null),
-          set.n?{v:set.level,places:1}:null,set.n?place(Math.round(set.level),voltages):null,set.n?{v:set.gap,places:1}:null,
+        return [several?set.group:set.name,...own(set),...(ranges.by==='lot'?[set.wafers.length]:[]),set.n,...ranges.bits.map((_,bit)=>line?colored(line[bit],voltages):null),
+          set.n?{v:set.level,places:1,...toned(marks.get(set))}:null,set.n?place(Math.round(set.level),voltages):null,set.n?{v:set.gap,places:1}:null,
           ...(several?[result.delta==null?null:{v:result.delta,places:1},...['more','same','less'].map(share=>result[share]==null?null:{v:result[share],percent:true,places:1})]:
-            [result.separation==null?null:{v:result.separation,percent:true,places:1}]),result.text];
+            [result.separation==null?null:{v:result.separation,percent:true,places:1}]),{v:result.text,...toned(result.kind)}];
       })]},...pairs,{name:many+'Chips',title:name+' · Vmin of every chip',note:'Vmin (V) for '+rangeName()+' allowed',heads:1,rows:chips}];
   });
 }
@@ -1545,6 +1613,246 @@ function sigmaMaxControl(){
   label.append(input);
   return label;
 }
+// Read against Write: the Vmin of the same chip in two Monitors. Voltages are places on the ladder of
+// each Monitor, as for the bit range: 0 is ≤ the lowest step or no fail, one more than the steps a fail at the highest one.
+const pairView={x:'',y:'',by:pageStore.get('studio.vminPairBy')==='wafer'?'wafer':'chip',found:null};
+const pairTones={y:'#265fa7',x:'#a14b21',same:'#4f5d69'};
+function pairMonitors(){
+  const names=shownMonitors(),usual=pattern=>names.find(name=>pattern.test(name)),kept=name=>names.includes(name)?name:undefined;
+  const y=kept(pairView.y)??usual(/^W\b|\bwrite\b/i)??names.at(-1),x=kept(pairView.x)??usual(/^R\b|\bread\b/i)??names[0];
+  return [x===y?names.find(name=>name!==y):x,y];
+}
+const pairBy=el('div',null,'chips vm-box-layout');
+for(const [by,label] of [['chip','By chip'],['wafer','By wafer']]){
+  const choice=button(label,()=>{
+    pairView.by=by;
+    pageStore.set('studio.vminPairBy',by);
+    paintBoxes();
+  });
+  choice.dataset.by=by;
+  pairBy.append(choice);
+}
+pairBy.show=()=>{for(const choice of pairBy.children){
+  const on=choice.dataset.by===pairView.by;
+  choice.classList.toggle('active',on);choice.setAttribute('aria-pressed',on);
+}};
+const pairAxes=el('span',null,'vm-pair-axes');
+for(const axis of ['x','y']){
+  const label=el('label',axis.toUpperCase()+' '),select=el('select');
+  select.setAttribute('aria-label','Monitor on the '+axis.toUpperCase()+' axis');
+  select.onchange=()=>{
+    // The same Monitor on both axes says nothing, so the two change places.
+    const [x,y]=pairMonitors(),other=axis==='x'?'y':'x',now={x,y};
+    if(select.value===now[other])pairView[other]=now[axis];
+    pairView[axis]=select.value;
+    paintBoxes();markFocus();
+  };
+  label.append(select);
+  pairAxes.append(label);
+}
+pairAxes.show=()=>{
+  const names=shownMonitors(),chosen=pairMonitors();
+  pairAxes.querySelectorAll('select').forEach((select,i)=>lotOptions(select,names.map(name=>[name,shortMonitor(name)]),chosen[i]));
+};
+const pairUsual=([x,y])=>'Vmin · '+shortMonitor(x)+' vs '+shortMonitor(y);
+const pairTitleKey=monitors=>'vmin-pair/'+monitors.join('/');
+const pairPlace=([,,kind,value],voltages)=>kind==='vmin'?voltages.indexOf(value)+1:{'no-fail':0,below:0,upper:voltages.length+1}[kind]??null;
+// Which Vmin is higher. Below the lowest and above the highest step only the limit is known.
+function pairHigher(x,y,{x:xs,y:ys}){
+  const reach=(place,voltages)=>place<1?[-Infinity,voltages[0]]:place>voltages.length?[voltages.at(-1)+1e-6,Infinity]:[voltages[place-1],voltages[place-1]];
+  const [xLow,xHigh]=reach(x,xs),[yLow,yHigh]=reach(y,ys);
+  return xHigh<yLow-1e-9?'y':yHigh<xLow-1e-9?'x':'same';
+}
+function pairData(monitors){
+  const own=monitor=>new Map(state.maps.filter(map=>map.monitor===monitor).map(map=>[map.source,map]));
+  const [xs,ys]=monitors.map(own),sorted=map=>[...map.voltages].sort((a,b)=>a-b),first=[...xs.values()][0],ladders={x:sorted(first),y:sorted([...ys.values()][0])};
+  const wafers=[...xs.keys()].filter(source=>ys.has(source)).map(source=>{
+    const other=new Map(ys.get(source).cells.map(cell=>[cell[0]+','+cell[1],cell])),chips=[];
+    let open=0;
+    for(const cell of xs.get(source).cells){
+      const twin=other.get(cell[0]+','+cell[1]),x=pairPlace(cell,ladders.x),y=twin?pairPlace(twin,ladders.y):null;
+      if(x===null||y===null)++open;
+      else chips.push({at:[cell[0],cell[1]],x,y,higher:pairHigher(x,y,ladders)});
+    }
+    const row=sourceOf(source);
+    return {row,name:waferLabel(row),chips,open,lot:lotKey(xs.get(source)),x:chips.length?middle(chips.map(chip=>chip.x)):null,y:chips.length?middle(chips.map(chip=>chip.y)):null};
+  });
+  return pairPart({monitors,names:monitors.map(shortMonitor),ladders},wafers);
+}
+// The wafers of one chart: all of them, or those of one Lot.
+function pairPart(all,wafers,lot=null){
+  const chips=wafers.flatMap(wafer=>wafer.chips),count=kind=>chips.filter(chip=>chip.higher===kind).length;
+  const sides=['x','y'].map(side=>{
+    const places=chips.map(chip=>chip[side]),top=all.ladders[side].length;
+    return places.length?{median:middle(places),mean:levelOf(places),top:places.filter(place=>place>=top).length/places.length}:null;
+  });
+  return {...all,lot,wafers,chips,sides,worst:[],open:wafers.reduce((sum,wafer)=>sum+wafer.open,0),counts:{x:count('x'),y:count('y'),same:count('same')}};
+}
+// One chart per Lot. The worst Lot of a Monitor has the highest median, then the highest mean, as in the Box plot.
+function pairLots(all){
+  const parts=[...new Set(all.wafers.map(wafer=>wafer.row.lot))].sort(numericOrder).map(lot=>pairPart(all,all.wafers.filter(wafer=>wafer.row.lot===lot),lot));
+  all.names.forEach((name,i)=>{
+    const known=parts.filter(part=>part.sides[i]),order=(a,b)=>b.sides[i].median-a.sides[i].median||b.sides[i].mean-a.sides[i].mean,[first,second]=[...known].sort(order);
+    if(second&&order(first,second)<-1e-9)first.worst.push(name);
+  });
+  return parts;
+}
+const pairLevels=({sides,names,ladders})=>sides.map((side,i)=>{
+  const steps=ladders[i?'y':'x'];
+  return side&&names[i]+' median '+pairStep(side.median,steps)+' V, '+shareText(side.top)+' at '+formatted(steps.at(-1))+' V or above';
+}).filter(Boolean).join(' · ');
+const pairAbout=data=>(data.lot===null?'':data.names.join(' vs ')+' · ')+vminName()+(data.worst.length?' · Worst Lot in '+data.worst.join(' and '):'')+(pairLevels(data)?' · '+pairLevels(data):'')+' · '+pairFacts(data);
+const pairTitle=({lot,monitors})=>lot===null?[pairTitleKey(monitors),pairUsual(monitors)]:['vmin-pair-lot/'+lot+'/'+monitors.join('/'),lot];
+const pairTitleOf=data=>{const [key,usual]=pairTitle(data);return chartTitles.get(key)??usual;};
+const pairR=value=>value==null?'—':(value<0?'−':'+')+Math.abs(value).toFixed(2);
+const pairStep=(place,voltages)=>Number.isInteger(place)?placeText(place,voltages):placeText(Math.floor(place),voltages)+' to '+placeText(Math.ceil(place),voltages);
+const pairKinds=({names:[x,y]})=>[['y',y+' higher'],['x',x+' higher'],['same','Same step or not known']];
+function pairFacts({relation:{inside,between,own}}){
+  const known=own.filter(value=>value!==null),opposite=known.filter(value=>value<0).length;
+  return 'r inside wafers '+pairR(inside.r)+(known.length>1?' (below 0 in '+opposite+' of '+known.length+')':'')+' · r between wafers '+
+    (between.r==null?'— (too few wafers or no difference)':pairR(between.r)+' ('+between.wafers+' wafers, chance '+(between.chance<.001?'< 0.1%':shareText(between.chance))+')');
+}
+function pairPeak(chips){
+  const sums=new Map();
+  for(const {x,y} of chips)sums.set(x+','+y,(sums.get(x+','+y)??0)+1);
+  return Math.max(0,...sums.values());
+}
+async function paintPair(){
+  const {request}=ranges;
+  if(!state.maps.length)return;
+  if(shownMonitors().length<2){
+    pairAxes.hidden=pairBy.hidden=true;
+    return void part('boxes').replaceChildren(el('p','Select two Monitors, one for Read and one for Write, to compare the Vmin of the same chips.','card empty'));
+  }
+  pairAxes.show();pairBy.show();
+  const all=pairData(pairMonitors()),parts=pairView.by==='chip'?pairLots(all):[all];
+  try{
+    await Promise.all(parts.map(async data=>{
+      data.relation=await api('vmin-relation',{wafers:data.wafers.map(wafer=>({lot:wafer.lot,pairs:wafer.chips.map(chip=>[chip.x,chip.y])}))});
+    }));
+    if(request!==ranges.request)return;
+    // The dots of all Lots share one scale, so their sizes can be compared.
+    pairView.most=Math.max(1,...parts.map(data=>pairPeak(data.chips)));
+    pairView.found=parts;
+    part('boxes').replaceChildren(...parts.map(pairCard));
+    redrawCurves();
+  }catch(error){
+    if(request===ranges.request){part('boxes').replaceChildren();status(error.message,true);}
+  }
+}
+function pairCard(data){
+  const {wafers,chips,open,worst}=data,card=el('section',null,'card vm-box-card'),top=el('div',null,'vm-map-heading'),title=el('div'),side=el('div',null,'vm-curve-side');
+  title.append(titleEditor(...pairTitle(data),()=>{paintBoxes();markFocus();}),el('p',pairAbout(data)));
+  if(worst.length){
+    const badge=el('span','Worst · '+worst.join(' and '),'an-badge vm-pair-worst');
+    badge.title='Highest median Vmin of the Lots shown';
+    side.append(badge);
+  }
+  const frame=el('div',null,'vm-curve-frame'),plot=el('div'),keys=el('div');
+  frame.append(plot);
+  side.append(chartWidthControl(frame,redrawCurves),el('span',wafers.length+(wafers.length===1?' wafer · ':' wafers · ')+chips.length.toLocaleString()+' chips'+(open?' · '+open.toLocaleString()+' left out':''),'vm-chip-count'));
+  side.lastChild.title='Left out: missing data or an incomplete address list in one of the two Monitors';
+  top.append(title,side);
+  card.append(top,keys,frame);
+  card.redraw=()=>{
+    frame.style.width='calc((100% - 20px) * '+lotState.chartWidth/100+')';
+    const field=side.querySelector('.chart-width input');
+    if(document.activeElement!==field)field.value=lotState.chartWidth;
+    const lots=[...new Set(wafers.map(wafer=>wafer.row.lot))].sort(numericOrder);
+    keys.replaceChildren(pairView.by==='wafer'?chartLegend(lots,lots.map(accentOf)):
+      chartLegend(pairKinds(data).map(([kind,text])=>text+' · '+data.counts[kind].toLocaleString()+(chips.length?' ('+shareText(data.counts[kind]/chips.length)+')':'')),pairKinds(data).map(([kind])=>pairTones[kind])));
+    const svg=pairDrawing(data);
+    plot.replaceChildren(svg);
+    card.drawing=[svg];
+  };
+  card.monitors=[];
+  card.caption=()=>pairTitleOf(data);
+  return card;
+}
+function pairDrawing({names,ladders,wafers,chips,relation}){
+  const width=Math.max(420,Math.round(((part('boxes').clientWidth||pageWidth())-50)*lotState.chartWidth/100)),height=520,left=78,right=width-24,top=34,bottom=height-62;
+  const svg=exportSvgNode('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':names.join(' and ')+' Vmin of the same chips'});
+  const add=(tag,attrs,text,parent=svg)=>{const node=exportSvgNode(tag,attrs,text);parent.append(node);return node;};
+  // One column and row per step, with one more for ≤ the lowest and one for > the highest.
+  const wide=(right-left)/(ladders.x.length+2),high=(bottom-top)/(ladders.y.length+2),x=place=>left+(place+.5)*wide,y=place=>bottom-(place+.5)*high;
+  const every=Math.ceil(46/wide);
+  add('text',{x:4,y:top-14,'text-anchor':'start',class:'chart-label chart-axis-title'},names[1]+' Vmin (V)');
+  for(let place=0;place<ladders.y.length+2;place++){
+    add('line',{x1:left,x2:right,y1:y(place),y2:y(place),class:'chart-grid'});
+    add('text',{x:left-10,y:y(place)+4,'text-anchor':'end',class:'chart-label'},placeText(place,ladders.y));
+  }
+  for(let place=0;place<ladders.x.length+2;place++){
+    add('line',{x1:x(place),x2:x(place),y1:top,y2:bottom,class:'chart-grid'});
+    if(place%every===0)add('text',{x:x(place),y:bottom+20,'text-anchor':'middle',class:'chart-label'},placeText(place,ladders.x));
+  }
+  add('line',{x1:left,x2:left,y1:top,y2:bottom,class:'chart-axis'});
+  add('line',{x1:left,x2:right,y1:bottom,y2:bottom,class:'chart-axis'});
+  add('text',{x:(left+right)/2,y:height-10,'text-anchor':'middle',class:'chart-label chart-axis-title'},names[0]+' Vmin (V)');
+  if(ladders.x.join()===ladders.y.join()){
+    add('line',{x1:x(0),y1:y(0),x2:x(ladders.x.length+1),y2:y(ladders.y.length+1),stroke:'#8a9aa8','stroke-width':1.4,'stroke-dasharray':'6 4'});
+  }
+  const spots=new Map(),put=(key,item)=>spots.has(key)?spots.get(key).push(item):spots.set(key,[item]);
+  if(pairView.by==='chip'){
+    for(const chip of chips)put(chip.x+','+chip.y,chip);
+    const {most}=pairView,largest=Math.min(wide,high)*.48;
+    for(const found of spots.values()){
+      const [chip]=found,r=Math.max(2.5,largest*Math.sqrt(found.length/most)),wafersHere=wafers.filter(wafer=>wafer.chips.some(own=>own.x===chip.x&&own.y===chip.y)).length;
+      const note=names[0]+' '+placeText(chip.x,ladders.x)+' V · '+names[1]+' '+placeText(chip.y,ladders.y)+' V\n'+found.length.toLocaleString()+(found.length===1?' chip':' chips')+' · '+shareText(found.length/chips.length)+' · on '+wafersHere+(wafersHere===1?' wafer':' wafers')+
+        '\n'+(chip.higher==='same'?'Same step or not known':names[chip.higher==='x'?0:1]+' is higher');
+      add('circle',{cx:x(chip.x),cy:y(chip.y),r,fill:pairTones[chip.higher],'data-note':note,role:'img','aria-label':note.replaceAll('\n',' · ')});
+      const text=found.length.toLocaleString();
+      if(r>=4+text.length*3.6)add('text',{x:x(chip.x),y:y(chip.y)+4,'text-anchor':'middle',class:'chart-label',style:'fill:#fff;pointer-events:none'},text);
+    }
+  }else{
+    wafers.forEach((wafer,i)=>{if(wafer.chips.length)put(wafer.x+','+wafer.y,{wafer,r:relation.own[i]});});
+    for(const found of spots.values())found.forEach(({wafer,r},i)=>{
+      // Wafers with the same two medians spread around their place, so each one can be seen.
+      const away=found.length>1?14*Math.sqrt(i+.5):0,turn=i*2.39996,cx=x(wafer.x)+away*Math.cos(turn),cy=y(wafer.y)+away*Math.sin(turn);
+      const note=wafer.name+'\nMedian '+names[0]+' '+pairStep(wafer.x,ladders.x)+' V · '+names[1]+' '+pairStep(wafer.y,ladders.y)+' V\n'+wafer.chips.length.toLocaleString()+' chips · r '+pairR(r);
+      add('circle',{cx,cy,r:10.5,fill:accentOf(wafer.row.lot),stroke:'#fff','stroke-width':1.2,'data-note':note,role:'img','aria-label':note.replaceAll('\n',' · ')});
+      add('text',{x:cx,y:cy+4,'text-anchor':'middle',class:'chart-label',style:'fill:#fff;pointer-events:none'},lotWafer(wafer.row.wafer).replace('#',''));
+    });
+  }
+  svg.addEventListener('pointermove',event=>{
+    const {note}=event.target.dataset;
+    if(note)showTip(note,event.clientX,event.clientY);else hideTip();
+  });
+  svg.addEventListener('pointerleave',hideTip);
+  return svg;
+}
+function pairSheets(){
+  const parts=pairView.found;
+  if(!parts||!state.maps.length||shownMonitors().length<2)throw new Error('Select two Monitors to compare first.');
+  const {monitors,names,ladders}=parts[0],note=vminName(),title=chartTitleOf(monitors),share=value=>({v:value,percent:true,places:1}),round=value=>value==null?null:{v:value,places:2};
+  const place=(at,voltages)=>Number.isInteger(at)&&at>=1&&at<=voltages.length?{v:voltages[at-1],places:formatted(voltages[at-1]).split('.')[1].length}:pairStep(at,voltages);
+  const every=voltages=>[...voltages.keys(),voltages.length,voltages.length+1],used=new Set(['relation','wafers','chips']);
+  // Excel allows 31 characters and no two equal names.
+  const sheetName=lot=>{
+    const base=(lot??'Chart').replace(/[\[\]:*?\/\\]/g,'_').slice(0,27);
+    let name=base;
+    for(let i=2;used.has(name.toLowerCase());i++)name=base+' '+i;
+    used.add(name.toLowerCase());
+    return name;
+  };
+  const kinds=pairKinds(parts[0]);
+  return [{name:'Relation',title,note:note+' · r: Spearman rank correlation',heads:1,rows:[
+    ['Lot','Wafers','Chips','Left out',...names.flatMap((name,i)=>[name+' median (V)',name+' at '+formatted(ladders[i?'y':'x'].at(-1))+' V or above']),'Worst Lot in',
+      'r inside wafers','r between wafers','Chance between wafers',...kinds.map(([,text])=>text)],
+    ...parts.map(({lot,wafers,chips,open,sides,worst,counts,relation:{inside,between}})=>[lot??'All Lots',wafers.length,chips.length,open,
+      ...sides.flatMap((side,i)=>side?[place(side.median,ladders[i?'y':'x']),share(side.top)]:[null,null]),worst.join(' and ')||null,
+      round(inside.r),round(between.r),between.chance==null?null:share(between.chance),...kinds.map(([kind])=>counts[kind])])]},
+  ...parts.map(data=>{
+    const sums=new Map();
+    for(const chip of data.chips)sums.set(chip.x+','+chip.y,(sums.get(chip.x+','+chip.y)??0)+1);
+    return {name:sheetName(data.lot),title:pairTitleOf(data),note:note+' · Chips per voltage step · columns: '+names[0]+' Vmin (V) · rows: '+names[1]+' Vmin (V)',heads:1,
+      rows:[[names[1]+' \\ '+names[0],...every(ladders.x).map(at=>placeText(at,ladders.x))],
+        ...every(ladders.y).reverse().map(at=>[placeText(at,ladders.y),...every(ladders.x).map(x=>sums.get(x+','+at)??null)])]};
+  }),
+  {name:'Wafers',title:title+' · median of every wafer',note,heads:1,rows:[['Lot','Wafer','Chips','Left out',names[0]+' median (V)',names[1]+' median (V)','r inside the wafer'],
+    ...parts.flatMap(({wafers,relation:{own}})=>wafers.map((wafer,i)=>[wafer.row.lot,lotWafer(wafer.row.wafer),wafer.chips.length,wafer.open,...(wafer.chips.length?[place(wafer.x,ladders.x),place(wafer.y,ladders.y)]:[null,null]),round(own[i])]))]},
+  {name:'Chips',title:title+' · every chip',note,heads:1,rows:[['Lot','Wafer','X','Y',names[0]+' (V)',names[1]+' (V)','Higher Vmin'],
+    ...parts.flatMap(({wafers})=>wafers.flatMap(wafer=>wafer.chips.map(chip=>[wafer.row.lot,lotWafer(wafer.row.wafer),...chip.at,place(chip.x,ladders.x),place(chip.y,ladders.y),chip.higher==='same'?'Same or not known':names[chip.higher==='x'?0:1]])))]}];
+}
 // The axis of the Box Plot stands beside the scrolled drawing. Join them.
 function joinDrawings(nodes){
   const box=nodes.map(node=>node.viewBox.baseVal),width=box.reduce((sum,area)=>sum+area.width,0),height=box[0].height;
@@ -1561,7 +1869,7 @@ function joinDrawings(nodes){
 }
 // The charts on screen as one image, one below the other when the Monitors are separate.
 async function exportCharts(format){
-  if(['bits','sigma'].includes(curve.mode))await ranges.work;
+  if(['bits','sigma','pair'].includes(curve.mode))await ranges.work;
   const cards=[...part('boxes').children].filter(card=>card.drawing),charts=boxCharts();
   if(!cards.length)throw new Error('Display the chart before exporting it.');
   if(curve.mode==='bits')await Promise.all(cards.map(card=>card.ready));
@@ -1572,7 +1880,7 @@ async function exportCharts(format){
       const svg=joinDrawings(card.drawing),legend=el('div');
       for(const item of card.querySelectorAll('.chart-legend>span'))legend.append(item.cloneNode(true));
       host.replaceChildren(svg,legend);
-      documents.push(chartExportDocument(svg,chartTitleOf(charts[i]),legend,card.querySelector('.vm-map-heading p').textContent));
+      documents.push(chartExportDocument(svg,card.caption?.()??chartTitleOf(charts[i]),legend,card.querySelector('.vm-map-heading p').textContent));
       if(!card.table)return;
       const table=drawnPage(card.table);
       host.replaceChildren(table);
@@ -1592,24 +1900,25 @@ async function exportCharts(format){
     let y=0;
     for(const node of documents){node.setAttribute('y',y);y+=Number(node.getAttribute('height'))+12;image.append(node);}
   }
-  const name={box:'Vmin Box Plot',ecdf:'Vmin ECDF',bits:'Vmin '+rangeName().replace('–','-'),sigma:'Vmin Sigma'}[curve.mode];
+  const name={box:'Vmin Box Plot',ecdf:'Vmin ECDF',bits:'Vmin '+rangeName().replace('–','-'),sigma:'Vmin Sigma',pair:'Vmin Correlation'}[curve.mode];
   await saveChartDocument(image,name,format,exportScope(state.maps,name));
 }
 const imageButtons=(title,save)=>['svg','png'].map(format=>exportButton('Export '+format.toUpperCase(),title+' as '+format.toUpperCase(),()=>save(format)));
-part('box-export').before(chartTabs,boxLayout,boxNames,boxBetter,boxLabels,boxWidth,rangeControl,rangeBy,rangeReference,reachControl,sigmaControl,mbitControl,rangeLabelSwitch,trimSwitch);
+part('box-export').before(chartTabs,boxLayout,boxNames,boxBetter,boxLabels,boxWidth,rangeControl,rangeBy,rangeReference,reachControl,sigmaControl,mbitControl,rangeLabelSwitch,trimSwitch,pairBy,pairAxes);
 const chartExports=el('span',null,'vm-exports');
 part('box-export').before(chartExports);
 chartExports.append(...imageButtons('Save the charts',exportCharts),part('box-export'));
 part('box-tools').querySelector('b').remove();
 const boxCharts=()=>{
   const monitors=shownMonitors();
+  if(curve.mode==='pair')return monitors.length>1?[pairMonitors()]:[];
   // The bit range needs voltages all Patterns have in common to join them.
   return splitMonitors.on||curve.mode==='bits'&&!merged()?monitors.map(name=>[name]):monitors.length?[monitors]:[];
 };
 function paintBoxes(){
   boxBetter.show();boxLabels.show();boxLayout.show();boxNames.show();
   part('box-tools').hidden=part('map-tools').hidden=part('zone-card').hidden=!state.maps.length;
-  const cumulative=curve.mode!=='box',range=curve.mode==='bits',sigma=curve.mode==='sigma';
+  const cumulative=curve.mode!=='box',range=curve.mode==='bits',sigma=curve.mode==='sigma',pair=curve.mode==='pair';
   ++ranges.request;
   rangeBy.show();
   rangeReference.hidden=rangeControl.hidden=!range;
@@ -1617,11 +1926,14 @@ function paintBoxes(){
   sigmaControl.hidden=mbitControl.hidden=trimSwitch.hidden=!sigma;
   sigmaControl.show();mbitControl.show();
   rangeControl.show();
-  chartTabs.show();if(cumulative&&!sigma)reachControl.show();
-  reachControl.hidden=!cumulative||sigma;
+  chartTabs.show();if(cumulative&&!sigma&&!pair)reachControl.show();
+  reachControl.hidden=!cumulative||sigma||pair;
+  pairBy.hidden=pairAxes.hidden=!pair;
+  if(pair)boxLayout.hidden=true;
   if(cumulative){boxNames.hidden=boxBetter.hidden=boxWidth.hidden=true;boxLabels.hidden=!range;}
   else boxBetter.hidden=boxLabels.hidden=false;
   if(sigma)return void(ranges.work=paintSigmas());
+  if(pair)return void(ranges.work=paintPair());
   if(range)return void(ranges.work=paintRanges());
   part('boxes').replaceChildren(...boxCharts().map(cumulative?paintCurve:paintBox));
   if(cumulative)redrawCurves();
@@ -2031,8 +2343,8 @@ part('box-export').onclick=async()=>{
   item.textContent='Exporting…';
   try{
     if(curve.mode==='bits'){await ranges.work;await Promise.all([...part('boxes').children].map(card=>card.ready));}
-    if(curve.mode==='sigma')await ranges.work;
-    const result=curve.mode==='sigma'?await api('save-table',{sheets:sigmaSheets(),...exportScope(state.maps,'Vmin Sigma')}):curve.mode==='bits'?await api('save-table',{sheets:rangeSheets(),...exportScope(state.maps,'Vmin '+rangeName().replace('–','-'))}):curve.mode==='ecdf'?await api('save-table',{sheets:curveSheets(),...exportScope(state.maps,'Vmin ECDF')}):await api('vmin-export',{ids:rows.map(row=>row.id),bits:Number(bitInput.value),only:onlyTypes(),higher:higherItems.has(boxItem),labels:medianLabels.on,
+    if(['sigma','pair'].includes(curve.mode))await ranges.work;
+    const result=curve.mode==='pair'?await api('save-table',{sheets:pairSheets(),...exportScope(state.maps,'Vmin Correlation')}):curve.mode==='sigma'?await api('save-table',{sheets:sigmaSheets(),...exportScope(state.maps,'Vmin Sigma')}):curve.mode==='bits'?await api('save-table',{sheets:rangeSheets(),...exportScope(state.maps,'Vmin '+rangeName().replace('–','-'))}):curve.mode==='ecdf'?await api('save-table',{sheets:curveSheets(),...exportScope(state.maps,'Vmin ECDF')}):await api('vmin-export',{ids:rows.map(row=>row.id),bits:Number(bitInput.value),only:onlyTypes(),higher:higherItems.has(boxItem),labels:medianLabels.on,
       names:monitorNames.on?{}:Object.fromEntries(boxNamesTyped),
       titles:Object.fromEntries([...chartTitles].filter(([key])=>key.startsWith('vmin/')).map(([key,text])=>[key.slice(5),text])),
       monitors:availableMonitors().filter(name=>state.monitors.has(name)),lots:[...new Set(rows.map(row=>row.lot))].sort(numericOrder)});
@@ -2166,6 +2478,7 @@ function drawSimilar(view){
   const bar=el('section',null,'card vm-similar-bar'),lots=new Set(maps.map(lotKey)).size,legend=el('div',null,'vm-legend');
   legend.append(...[...part('map-legend').children].map(node=>node.cloneNode(true)));
   bar.append(el('strong',lots+(lots===1?' lot · ':' lots · ')+maps.length+(maps.length===1?' wafer':' wafers')),legend);
+  bar.append(mapZoom(grid,view.resetId));
   heading(bar,reset,...imageButtons('Save every map on screen',format=>exportPageImage(grid,'Similar Vmin Wafer Maps',bitsOf(maps[0])+' bit Vmin (V)'+typesText(maps[0].only)+' · '+legendNote(),scope,format)),exportButton('Export all Excel','Save every map on screen as Excel tables',
     ()=>saveTables([...mapSheets(shown(),map=>cards.get(map)),...view.sheets()],scope)));
   const box=el('div',null,'vm-view');

@@ -22,6 +22,9 @@
 - Monitor 每個 TNO 最多輸出 1,000 筆 Address。以 FBC 補足數量，無法確定在哪一階超過或達到時顯示 ?。
 - BLK Vmin 使用相同規則，但只以該 BLK 已記錄的 Fail Address 決定電壓。因輸出上限而無法由已記錄的 Address 判定時，顯示灰色 ＊ 並在 Map 下方註明（2026-12-24 由 — 改為 ＊，避免與 >最高電壓的 — 混淆），不得顯示為無 Fail。FBC 能證明該 BLK 不足 n 個時，即使一筆都沒記錄到，也顯示 ≤最低測試電壓。邏輯圖見 blk-vmin-logic.png。
 - 所有 Excel 輸出（含圖表）使用 Calibri，欄寬自動符合內容，一律經由 `excel_book.py`（2026-12-24）。
+- 0–n bit 的 Excel 套用畫面表格的顏色（2026-12-26 使用者要求），兩邊都由 `vmin.js` 的 `rankLook` 決定。表格的排序與篩選不影響 Excel，Excel 一律依頁面順序列出全部的列。
+- Guide 的 Sigma 互動圖（2026-12-26 使用者要求，`guide.js` 的 `bellPicture`）只用示範數值，不讀取使用者資料，並註明不是晶圓資料。點擊後放大、背景淡出，專注在圖上。
+- Vmin info. 的 Correlation 分頁（2026-12-26 使用者選擇並命名，原 Read vs Write；與 Correlation 頁不同，計算在 `split_overview.chip_relation`）以同一顆 chip 比較兩個 Monitor 的 Vmin，只看讀寫，不含 ISB 等其他項目。相關係數為 Spearman，晶圓內與晶圓間（同一 Lot 內各片中位數）分開計算，不可混用。電壓階、≤ 與 > 的位置和 0–n bit 相同，—（最高電壓就超過 n 個）算最高的位置；缺資料與 ? 不列入並標示顆數。≤ 或 > 只知道界限，無法比較高低時列為 Same step or not known。chip 之間不獨立，因此不提供晶圓內的機率。每片至少 20 顆才列出該片的 r，是開發時訂的值。By chip 每個 Lot 一張圖並以 Lot 名稱為標題（同日使用者要求），各圖的軸與圓點比例必須相同，相關係數只用該 Lot；Worst 依各 Monitor 分別標示，判斷同 Box Plot（中位數，相同時比平均）。By wafer 維持一張圖。
 - Vmin Box Plot 每片 Wafer 一個 box。選多個 Monitor 時可切換並排（預設，合成一張圖）或每個 Monitor 一張圖，計算仍各自獨立（2026-12-24）。中位數最低與最高以藍色（較好）、紅色（較差）標示，中位數相同時比平均值，可交換好壞。縱軸依所選 Monitor 的 sweep 範圍，不使用固定電壓。每個測試電壓階等距排列，不按電壓差比例，只顯示電壓數字，不標示 break。只有確定電壓的 Chip 列入 box，不得以任何電壓代入計算。—、? 與缺資料合併為軸外的 Can't Judge，≤最低電壓畫在軸外；無 Fail 不畫在圖上，只列在 tooltip 與 Excel 資料表。片號一律顯示 #01 格式。提供 Studio 與 Excel 兩種風格；Export Excel 由 vmin_excel.py 產生可編輯的圖表，配色與頁面 Excel 風格一致。Wafer Map 下方不放電壓圖例。
 - 0–n bit 下方的 Vmin level of every chip 直接使用 Database 的 `lotGroupPlot`（2026-12-25 使用者要求），外觀只改 `lot.js`，不得在 `vmin.js` 另畫一份。Chip Vmin Check 與 BLK 的 Fail Address 表不放 Why 欄（同日使用者要求移除）。
 - Sigma 分頁為 bit 等級統計（2026-12-24 使用者確認）：所有 Chip 在各電壓的累計不重複 Fail Bit ÷（Chip 數 × 每顆 bit 數），換算為單邊常態 σ。與 n bit 定義無關，不以 BLK 為 Base。Address 範圍為 256 BLK × 1024 WL × 16 BL × 16 IO = 64 Mbit（預設值，可修改）。Chip 的 Vmin 為離散且兩端截斷的電壓階，不套用高斯分布或 mean ± σ。離群 Chip 預設不排除。
@@ -65,6 +68,8 @@
 - 只影響 Correlation 與 Report 的關聯分析，不影響 Cat 的 Hard Fail（C9）、Fail Tree 與 Data Chain。Scan 與 March 的終點維持 Flow 中的最後一個測項。
 
 ## WAT Analysis（2026-12-25 使用者要求）
+
+- 2026-12-26 使用者確認保留兩張獨立卡片。寬螢幕左側 WAT and Mode，右側 WAT Sites 或 WAT Points。窄視窗維持上下排列。
 
 - 使用者確認：WAT 只有 PU、PD、PG 的 Vt、Idsat、Ioff（檔案可能寫 Ion，視為 Idsat），左右已合併。兩種模式：By site（預設，在晶圓上點選或框選 Site 1～N，以附近 chip 與 WAT 做關聯）與 Mapping（依檔案 X、Y）。報表採業界慣用格式。
 - Read SNM 為讀取蝴蝶圖的最大正方形（Seevinck）；只有一個穩定點時為 0。Write trip 為 WL = BLB = VDD 時使 cell 翻轉的 BL 電壓，愈高愈易寫，負值表示需要負 BL。兩者代表典型 cell，不含 mismatch，不可用於 sign-off。
@@ -151,6 +156,8 @@
 
 ## 介面風格（2026-12-23 使用者確認）
 
+- 2026-12-26 使用者要求晶圓圖每列預設 5 張，以 Zoom 滑桿放大時減少每列張數。多片晶圓圖共用 lot.js 的 mapZoom，窄視窗依可用寬度減少欄數，縮放不改動計算與匯出排列。
+
 - 新增介面沿用現有頁面的風格，以 Yield Table 為準。Lot 選取使用白底細框按鈕，選取後才填色，各 Lot 以細線分隔。
 - 每個 Lot 依序使用 `web/lot.js` 的 `lotTones` 識別色，選片區與圖表的顏色一致。表格首列為深藍底白字。各頁共用 `web/style.css` 末段的 Studio style。
 
@@ -181,6 +188,7 @@
 - 黑色模式中，保留原色的格子（Vmin、Cat、分區色）必須使用深色字。新增有底色的格子後，亮暗兩種模式都要量文字對比，至少 3.5。
 - Database 的 Gaussian、ECDF、Sigma 可切換 By Lot（預設）與 By wafer（2026-12-25 使用者要求）。By wafer 的 Gaussian 只畫曲線；每片晶圓的顏色須有明顯對比，不用同一色系的深淺（2026-12-25 使用者要求，`waferTone`），但 Sigma 維持每個 Lot 同一色系的深淺（`shadeTone`）。三種圖的 best／worst 都用藍色與紅色標示（2026-12-25 使用者要求），`waferTone` 避開這兩個色相，判斷沿用 Box plot 的 `medianMarks`；圖例用 `shortLots` 的簡寫（FAX000 #01 → X000#01，2026-12-25 使用者改為三碼），重複時保留較長名稱，Excel 與提示用完整名稱。圖例可關閉。
 - Database 標記線（2026-12-25 使用者要求）：依測項存於 `studio.lotMarks`，以資料庫單位保存。分為高於與等於或低於兩側，計數一律用全部讀值，不受 Max value 影響。註解位置由 `paintMarks` 選擇遮住最少資料處（使用者要求以 UI 布局優先）。最多 4 條、註解 60 字、恰好等於線的讀值歸在下側，是開發時訂的，使用者未指定。標記線不改變任何 Cat 判定。Sweep 的標記線（2026-12-25 使用者要求）計算讀值筆數，同一顆 chip 在每個測項各算一次。
+- Database 的 Max value 也用於 Sweep 的 Box plot（2026-12-26 使用者要求），只影響顯示。`g.points` 不存在且上鬚超過上限時，超出顆數未知，▲ 不寫數字。工具列排成一列（2026-12-26 使用者要求），匯出按鈕共用一個 Export 標題（`shortExports`）；寬度不足時才換列。
 - Database 工具列（2026-12-25 使用者要求）：Median labels／Legend、Width、Height 與匯出放在右側（`chartSide`），其他功能在左側。Sweep 的 Median 表預設收折。
 - Yield Table 的滑鼠提示顯示 Cat 與 judge 測項（2026-12-25 使用者要求），測項為該 Cat 在 Flow 順序中第一個 FBC > 0 的測項，必須與 Fail Tree 一致。
 - 功能上的其他改動在 `web/lot.js`：共用選單、圖表高度隨視窗放大、並排兩張等高。

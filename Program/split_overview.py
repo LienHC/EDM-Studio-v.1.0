@@ -6,6 +6,7 @@ Lots does not look like a relation. Wafers are the unit in both.
 """
 from itertools import combinations
 from math import sqrt
+from statistics import median
 
 from correlation_workspace import functions
 from engine import lot_key
@@ -16,6 +17,7 @@ import split_table
 import vmin_workspace as vm
 
 MOST_READINGS = 12
+LEAST_CHIPS = 20  # A wafer with fewer chips gets no correlation of its own.
 USUAL_MONITORS = ("W-Low pBL Monitor", "R-Low pBL Monitor")
 
 
@@ -76,6 +78,25 @@ def relation(one, other):
     r = max(-1.0, min(1.0, sum(a * b for a, b in zip(x, y)) / sqrt(size)))
     result.update(r=r, chance=chance_of(r * sqrt(free / (1 - r * r)), free) if abs(r) < 1 - 1e-12 else 0.0)
     return result
+
+
+def chip_relation(wafers):
+    """Rank correlation of two readings of the same chips. wafers: [{lot, pairs: [[x, y], ...]}].
+
+    Inside the wafers every chip is compared with the others of its wafer only. Between
+    the wafers their medians are compared inside a Lot. Chips next to each other are not
+    independent, so only the wafers get a chance.
+    """
+    sides, middles, own = ({}, {}), ({}, {}), []
+    for number, wafer in enumerate(wafers):
+        chips = [{(number, place): pair[side] for place, pair in enumerate(wafer["pairs"])} for side in (0, 1)]
+        for side in (0, 1):
+            sides[side].update(chips[side])
+            if chips[side]:
+                middles[side][wafer["lot"], number] = median(chips[side].values())
+        own.append(relation(*chips)["r"] if len(wafer["pairs"]) >= LEAST_CHIPS else None)
+    inside = relation(*sides)
+    return {"inside": {"chips": inside["wafers"], "r": inside["r"]}, "between": relation(*middles), "own": own}
 
 
 def verdict(cells):

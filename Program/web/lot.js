@@ -95,8 +95,14 @@ function layPicker(page){
     count.after(reset,all);
     foldParts.set(page,{all,line,list,reset});
   }
-  const {all,line,list,reset}=foldParts.get(page),folded=items.filter(item=>foldedLots.has(item.lotName)),open=items.filter(item=>!folded.includes(item));
-  const put=(host,nodes)=>{if(nodes.length!==host.children.length||nodes.some((node,i)=>node!==host.children[i]))host.replaceChildren(...nodes);};
+  const {all,line,list,reset}=foldParts.get(page),folded=items.filter(item=>foldedLots.has(item.lotName)),open=items.filter(item=>!foldedLots.has(item.lotName));
+  const put=(host,nodes)=>{
+    const keep=new Set(nodes);
+    for(const child of [...host.children])if(!keep.has(child))child.remove();
+    nodes.forEach((node,i)=>{
+      if(host.children[i]!==node)host.insertBefore(node,host.children[i]??null);
+    });
+  };
   for(const item of folded){
     const {name,tone,runs=[]}=item.entry,chosen=runs.filter(run=>run.on).length;
     if(!item.chip){
@@ -106,7 +112,8 @@ function layPicker(page){
       item.chip.onclick=()=>{foldLots([item.lotName],false);item.fold.focus();};
     }
     item.chip.style.setProperty('--accent',tone);
-    item.chip.textContent=name+' '+chosen+'/'+runs.length;
+    const label=name+' '+chosen+'/'+runs.length;
+    if(item.chip.textContent!==label)item.chip.textContent=label;
     item.chip.title='Show the wafers of '+name+'. '+chosen+' of '+runs.length+' chosen.';
   }
   put(list,folded.map(item=>item.chip));
@@ -135,7 +142,11 @@ function paintLabelReset(button,lots,next){
 }
 function paintPicker(page,entries){
   const [lots,rows,count]=pickerIds[page].map($),known=shownPickers.get(page)??new Map(),shown=new Map();
-  const press=(button,item)=>{button.setAttribute('aria-pressed',String(!!item.on));button.title=item.title+'. Shift + click keeps only this one.';};
+  const press=(button,item)=>{
+    const state=String(!!item.on),title=item.title+'. Shift + click keeps only this one.';
+    if(button.getAttribute('aria-pressed')!==state)button.setAttribute('aria-pressed',state);
+    if(button.title!==title)button.title=title;
+  };
   const pick=(text,item)=>{
     const button=el('button',text,'pick');
     button.type='button';
@@ -143,11 +154,15 @@ function paintPicker(page,entries){
     return button;
   };
   for(const entry of entries){
-    const layout=JSON.stringify([entry.name,entry.split,entry.runs?.map(run=>[run.id,run.label])]),old=known.get(entry.id);
+    const old=known.get(entry.id);
     // Buttons that stay the same are kept, and with them the keyboard focus and a Lot that is being moved.
     const item=old?.name===entry.name?old:{name:entry.name};
     // Runs that are being read again keep their buttons.
-    entry.runs??=item.entry?.runs;
+    if(entry.on&&!entry.runs&&item.entry?.runs){
+      entry.runs=item.entry.runs;
+      entry.every=item.entry.every;
+    }
+    const layout=entry.on&&entry.runs?JSON.stringify([entry.name,entry.split,entry.runs.map(run=>[run.id,run.label])]):null;
     item.entry=entry;
     item.lotName=entry.lot??entry.name;
     item.lot??=pick(entry.name,()=>item.entry);
@@ -223,6 +238,9 @@ const linkedChoice=(()=>{
   const pages={
     yield:()=>refreshYield,vmin:()=>refreshVmin,fbm:()=>refreshFbm,correlation:()=>refreshCorrelation,margin:()=>refreshMargin,tree:()=>refreshTree,report:()=>refreshReport,
     maps:()=>({
+      reading:()=>dbMap.readingLots&&{
+        sources:[...dbMap.details.values()].flatMap(detail=>detail.sources),
+        has:row=>dbMap.selected.has(row.id)&&dbMap.lotKeys.has(row.lot)&&row.version===mapVersion()&&(!$('db-stage').value||row.stage===$('db-stage').value)},
       chosen:()=>({lots:[...dbMap.lotKeys],rows:dbMap.lots.length?mapRuns().filter(run=>dbMap.selected.has(run.id)):[],scope:dbMap.lots.length?scopeOf({version:mapVersion(),wt:null,step:'',...mapRuns()[0]}):''}),
       choose:({lots,rows})=>{
         if(!dbMap.lots.length)return;
@@ -236,6 +254,12 @@ const linkedChoice=(()=>{
         return loadDbMap('lots');
       }}),
     lot:()=>({
+      reading:()=>lotState.readingLots&&{
+        sources:[...lotState.catalogCache.values()].flatMap(detail=>detail.sources),
+        has:row=>{
+          const id=lotCardId(row.lot,row.version),wafers=lotState.waferChoices.get(id);
+          return lotState.selected.has(id)&&(wafers===true||!!wafers?.has(row.wafer));
+        }},
       // This page can hold several versions and stages at once, so it has no Flow / Stage of its own.
       chosen:()=>({lots:selectedLots(),rows:lotState.selectedSources??[],scope:null}),
       choose:({lots,rows})=>{
@@ -247,7 +271,13 @@ const linkedChoice=(()=>{
       }})
   };
   const selectedLots=()=>lotState.selected?[...new Set(selectedLotCards().map(card=>card.lot))]:[];
-  const read=page=>{const {lots,rows,scope}=pages[page]().chosen();return {lots:[...lots].sort(numericOrder),rows:plain(rows).sort((a,b)=>a.id-b.id),scope};};
+  // While a page reads its Lots, their wafers are not listed yet. The chosen ones are then
+  // looked up among the Lots read before and the wafers the page was given.
+  const read=page=>{
+    const view=pages[page](),{lots,rows,scope}=view.chosen(),reading=view.reading?.();
+    const known=reading?[...new Map([...choice?.rows??[],...plain(reading.sources)].filter(reading.has).map(row=>[row.id,row])).values()]:plain(rows);
+    return {lots:[...lots].sort(numericOrder),rows:known.sort((a,b)=>a.id-b.id),scope:reading&&scope!==null?known[0]?.scope??choice?.scope??scope:scope};
+  };
   const mark=({lots,rows})=>JSON.stringify([lots,rows.map(row=>row.id)]),nothing=mark({lots:[],rows:[]});
   return {
     on,
@@ -264,7 +294,13 @@ const linkedChoice=(()=>{
       if(before?.choice===choice&&before.mark===mark(own))return;
       const scope=choice.scope??(choice.rows.some(row=>row.scope===own.scope)?own.scope:choice.rows[0]?.scope??own.scope);
       const next={lots:choice.lots,rows:page==='lot'?choice.rows:choice.rows.filter(row=>row.scope===scope),scope},from=choice;
-      if(mark(next)!==mark(own))await pages[page]().choose(next);
+      if(mark(next)!==mark(own)){
+        const work=pages[page]().choose(next);
+        // The page can be left, or changed by the user, before it has read its Lots.
+        taken.set(page,{choice:from,mark:mark(read(page))});
+        await work;
+        if(pages[page]().reading?.())return;
+      }
       taken.set(page,{choice:from,mark:mark(read(page))});
     }
   };
@@ -700,7 +736,7 @@ function paintLotPicker(groups=[]){
   }));
 }
 
-function cacheLotDetails(keys,detail){
+function cacheLotDetails(keys,detail,cache=lotState.catalogCache){
   const stores=new Map(keys.map(key=>[key,{sources:[],outputs:[],series:[]}]));
   const sources=new Map();
   for(const source of detail.sources){
@@ -709,24 +745,26 @@ function cacheLotDetails(keys,detail){
   }
   for(const row of detail.series)sources.get(row.source)?.series.push(row);
   for(const row of detail.outputs)stores.get(row.lot_key)?.outputs.push(row);
-  for(const [key,bucket] of stores)lotState.catalogCache.set(key,bucket);
+  for(const [key,bucket] of stores)cache.set(key,bucket);
 }
 
 async function loadLotSelection(refresh=false){
   const revision=++lotState.catalogRequest;
   ++lotState.request;
   if(refresh)lotState.catalogCache.clear();
-  paintLotPicker(lotState.waferGroups?.map(group=>({...group,chosen:chosenWafers(group)})));
   const cards=selectedLotCards();
   const keys=[...new Set(cards.map(card=>card.realLot))];
   const missing=keys.filter(key=>!lotState.catalogCache.has(key));
+  lotState.readingLots=missing.length>0;
   if(missing.length){
+    paintLotPicker(lotState.waferGroups?.map(group=>({...group,chosen:chosenWafers(group)})));
     $('lot-wafer-cards').setAttribute('aria-busy','true');
     updatingLotChart(true);
     try{
       const detail=await api('lot-catalog',{keys:missing,details_only:true});
       if(revision!==lotState.catalogRequest)return;
       cacheLotDetails(missing,detail);
+      lotState.readingLots=false;
     }catch(error){
       if(revision!==lotState.catalogRequest)return;
       $('lot-wafer-cards').removeAttribute('aria-busy');
@@ -734,12 +772,9 @@ async function loadLotSelection(refresh=false){
       throw error;
     }
   }
-  lotState.catalog={sources:[],outputs:[],series:[]};
-  for(const key of keys){
-    const entry=lotState.catalogCache.get(key);
-    for(const field of ['sources','outputs','series'])
-      lotState.catalog[field]=lotState.catalog[field].concat(entry[field]);
-  }
+  const entries=keys.map(key=>lotState.catalogCache.get(key));
+  lotState.catalog={};
+  for(const field of ['sources','outputs','series'])lotState.catalog[field]=[].concat(...entries.map(entry=>entry[field]));
   lotState.catalog.outputs.sort((a,b)=>b.id-a.id);
   lotState.waferGroups=lotWaferGroups();
   $('lot-wafer-cards').removeAttribute('aria-busy');
@@ -902,7 +937,7 @@ function setZoneLine(color,host){
   zoneLineTimer=setTimeout(()=>{
     paintZoneWafer();
     if(s.page==='vmin')refreshVmin.paintZoneLines();
-    else if(s.page==='maps'&&dbMap.result)drawDbMap();
+    else if(s.page==='maps'&&dbMap.result)paintMapZones();
     paintZoneTools(host);
   },120);
 }
@@ -983,6 +1018,7 @@ async function refreshZoneWafer(){
     const wafer=await api('simulated-wafer',{lots,zones:zoneState.mode==='custom'?null:zoneQuery()});
     if(request!==zoneWafer.request)return;
     zoneSets.list??=(await api('zone-sets',{})).sets;
+    if(request!==zoneWafer.request)return;
     const bounds=String(zoneBounds());
     Object.assign(zoneWafer,wafer);
     // The center sliders cover the dies of the chosen Lots.
@@ -1011,7 +1047,7 @@ function drawZone(dies){
 function keepZones(){zoneUndo.push([zoneState.areas,zoneState.names,zoneArea]);}
 function paintZoneWafer(){
   for(const host of document.querySelectorAll('.zone-wafer')){
-    host.hidden=!zoneState.on||zoneFolded;
+    host.hidden=!zoneState.on||zoneFolded||host.closest('.page').hidden;
     if(host.hidden){host.replaceChildren();continue;}
     const {dies,lots}=zoneWafer,page=host.closest('.page').id.slice(5);
     if(!dies.length){host.replaceChildren(el('p','Import Raw Data first. The simulated wafer uses the die layout of your Lots.','zone-hint'));continue;}
@@ -1158,7 +1194,19 @@ function zoneDock(page,key){
     },
     show(on){card.classList.toggle('dock',on&&ready());if(!on)card.classList.remove('dock-over');},
     mark(on){card.classList.toggle('dock-over',on);},
-    drop(){if(zoneFolded)foldZones(false);setZoneReference(page,key);}
+    drop(){if(zoneFolded)foldZones(false);setZoneReference(page,key);},
+    // The same from the menu of the map, where the zones can still be off.
+    menu(){
+      const ref=zoneRefs[page];
+      if(!ref.tiles().some(([name])=>name===key))return [];
+      if(ready()&&ref.key===key)return [['Remove from Wafer zones',()=>setZoneReference(page,'')]];
+      return [['Add to Wafer zones',safe(async()=>{
+        if(!ready())await changeZones({on:true});
+        this.drop();
+        const top=card.getBoundingClientRect().top,bar=document.querySelector('.top').getBoundingClientRect().bottom+12;
+        if(top<bar||top>innerHeight/2)scrollBy({top:top-bar,behavior:document.documentElement.classList.contains('calm')?'auto':'smooth'});
+      })]];
+    }
   };
 }
 function zoneSetTools(act){
@@ -1356,11 +1404,16 @@ function zoneSlider(host,key,name,{min,max,step,auto,unit='',limit=()=>max,title
 function paintZoneTools(except){
   for(const host of document.querySelectorAll('.zone-tools')){
     if(host===except)continue;
-    const toggle=el('label',null,'zone-switch'),box=el('input');
-    box.type='checkbox';box.checked=zoneState.on;
-    box.onchange=safe(()=>changeZones({on:box.checked}));
-    toggle.append(box,'Wafer zones');
-    const parts=[toggle];
+    // Keep focus and the native switch transition when the controls beside it change.
+    if(!host.firstElementChild){
+      const toggle=el('label',null,'zone-switch'),box=el('input');
+      box.type='checkbox';
+      box.onchange=safe(()=>changeZones({on:box.checked}));
+      toggle.append(box,'Wafer zones');
+      host.append(toggle);
+    }
+    host.firstElementChild.querySelector('input').checked=zoneState.on;
+    const parts=[];
     if(zoneState.on){
       const mode=el('select');
       mode.setAttribute('aria-label','Zone mode');
@@ -1401,7 +1454,8 @@ function paintZoneTools(except){
       fold.onclick=()=>{foldZones(!zoneFolded);host.querySelector('.zone-fold').focus();};
       parts.push(fold);
     }
-    host.replaceChildren(...parts);
+    while(host.childElementCount>1)host.lastElementChild.remove();
+    host.append(...parts);
   }
 }
 paintZoneTools();
@@ -1460,6 +1514,10 @@ async function updateLotSeries(){
 
 function updatingLotChart(value){
   $('lot-chart-updating').hidden=!value;
+  const jump=$('lot-to-maps'),reason=value?'Wait for the chart to finish updating':
+    mapJumpReason(lotState.result&&lotState.query,lotState.sources);
+  jump.disabled=!!reason;
+  jump.title=reason||'Open this item and its wafers in Maps';
   for(const button of $('lot-result').querySelectorAll('.chart-export-actions button'))button.disabled=value;
 }
 
@@ -1651,7 +1709,7 @@ function drawLotSweep(items,showText){
   const stats={n:groups.reduce((sum,g)=>sum+g.n,0),min:Math.min(...groups.map(g=>g.min)),max:Math.max(...groups.map(g=>g.max))},middles=groups.map(g=>g.median);
   // Only where a new line starts: halfway between the lowest and the highest box.
   stats.median=(Math.min(...middles)+Math.max(...middles))/2;
-  const result={unit,kind:raw.kind,groups,batches:[],stats,trend:true,title:'Sweep box plot',span:lotRange(stats.min,stats.max),tone:g=>lotBatchColor(g.batch,batches),marks:shown=>shown.map(()=>null)};
+  const result={unit,kind:raw.kind,groups,batches:[],stats,trend:true,title:'Sweep box plot',tone:g=>lotBatchColor(g.batch,batches),marks:shown=>shown.map(()=>null)};
   lotState.query={tnos:steps.map(step=>step.tno),kind:raw.kind,blk:'',pin:''};
   lotState.sweep.view=result;
   const draw=()=>{const drawn=lotGroupPlot(result);paintMarks(drawn,result);return drawn;};
@@ -1682,7 +1740,7 @@ function drawLotSweep(items,showText){
       ...groups.toSorted((a,b)=>numericOrder(a.lot,b.lot)).map(g=>[g.lot,g.tno,steps[places.get(g.tno)].entry.name,axis==='Pattern'?g.caption:Number(g.caption),g.n,g.min,g.q1,g.median,g.q3,g.p95,g.max,g.mean,g.sd,g.outliers])]},
     ...await markTables(result)],
     {...lotState.chartScope,filename:lotState.filename+' tables'})));
-  header.append(lotBySwitch(),...scaleControls(result),markButton(result),chartSide(medianSwitch(redraw),chartWidthControl(frame,redraw),lotHeightInput(),actions));
+  header.append(lotBySwitch(),...scaleControls(result),limitControl(result),markButton(result),chartSide(medianSwitch(redraw),chartWidthControl(frame,redraw),lotHeightInput(),shortExports(actions)));
   const heading=el('div',null,'lot-chart-heading'),text=el('div'),wafers=new Set(sources.map(source=>sourceCardId(source)+'/'+source.wafer)).size;
   text.append(titleEditor(lotTitleKey(result),lotState.reportTitle+' ('+unit+')',renderLotResult),...lotState.reportLines.map(line=>el('p',line,'lot-chart-subtitle')));
   heading.append(text,el('span',wafers+(wafers===1?' wafer':' wafers'),'lot-count'));
@@ -1694,8 +1752,8 @@ function drawLotSweep(items,showText){
   lotState.markViews.push(()=>{paintMarks(chart,result);pinAxis();});
   frame.append(scroll,lotHeightGrip());
   lotState.redraws.push(redraw);
-  const excluded=Object.entries(raw.excluded).map(([reason,count])=>reason+' '+nfmt.format(count));
-  card.append(header,items,heading,lines,frame,listed,picker.panel,values,...(excluded.length?[el('p','Excluded codes · '+excluded.join(' · '),'lot-chart-note')]:[]));
+  const above=lotLimitNote(result).trim(),excluded=Object.entries(raw.excluded).map(([reason,count])=>reason+' '+nfmt.format(count));
+  card.append(header,items,heading,lines,frame,...(above?[el('p',above,'lot-chart-note')]:[]),listed,picker.panel,values,...(excluded.length?[el('p','Excluded codes · '+excluded.join(' · '),'lot-chart-note')]:[]));
   put('lot-result',card);
   showMarks();
   void openMarkList();
@@ -1767,10 +1825,19 @@ function chipPicker(svg,result){
     bar.append(close);
     const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody'),scroll=el('div',null,'table-scroll lot-summary-table');
     for(const name of ['Lot','Wafer','WT','X','Y',...(blocks?['BLK']:[]),'Value ('+result.unit+')'])row.append(el('th',name));
+    const canMap=mapKinds[reading.query.kind]&&reading.query.tno!=null;
+    if(canMap)row.append(el('th','Wafer Maps'));
     head.append(row);
     for(const place of places){
       const [id,x,y,blk]=place,source=byId.get(id),line=el('tr',null,here(place)?'here':'');
       for(const value of [lotName(source),lotWafer(source.wafer),lotStageLabel(source),x,y,...(blocks?[blk]:[]),shown])line.append(el('td',String(value)));
+      if(canMap&&source){
+        const cell=el('td'),jump=el('button','Show die →','quiet');
+        jump.type='button';
+        jump.onclick=safe(()=>jumpToMaps(reading.query,[source],{x,y}));
+        cell.append(jump);
+        line.append(cell);
+      }
       body.append(line);
     }
     table.append(head,body);
@@ -2288,6 +2355,20 @@ const lotItem=()=>lotState.chartScope.category+' / '+lotState.chartScope.item;
 const lotDotLimit=12000;
 const lotDots=result=>result.groups.every(g=>g.points)&&result.stats.n<=lotDotLimit;
 
+// The parts of a line on the axis, cut where it leaves the top. Smaller y is higher.
+function linesBelow(points,top){
+  const lines=[];
+  let line=[];
+  points.forEach(([x,y],i)=>{
+    const [px,py]=points[i-1]??[x,y],cut=()=>[px+(x-px)*(top-py)/(y-py),top];
+    if(py<top&&y>=top)line.push(cut());
+    if(y>=top)line.push([x,y]);
+    else if(py>=top&&i)line.push(cut());
+    if(y<top&&line.length){lines.push(line);line=[];}
+  });
+  return [...lines,line].filter(part=>part.length>1);
+}
+
 function lotGroupPlot(result){
   const number=result.format??numberFor(result.unit);
   const graph=lotGroupCanvas(result,result.title??'Box plot');
@@ -2296,8 +2377,11 @@ function lotGroupPlot(result){
   const radius=column<30?1.3:column<50?1.6:2, pitch=radius*2.6;
   const medianMark=result.marks?.(graph.groups)??medianMarks(graph.groups,lotItem());
   // A sweep joins the medians of one Lot or wafer.
-  if(result.trend)for(const bar of graph.bars)if(bar.count>1)graph.add('polyline',{fill:'none',stroke:result.tone(bar.group,true),'stroke-width':1.6,'stroke-opacity':.55,
-    points:graph.groups.slice(bar.from,bar.from+bar.count).map((g,i)=>graph.centerOf(bar.from+i).toFixed(1)+','+graph.levelOf(g.median).toFixed(1)).join(' ')});
+  if(result.trend)for(const bar of graph.bars){
+    const points=graph.groups.slice(bar.from,bar.from+bar.count).map((g,i)=>[graph.centerOf(bar.from+i),graph.levelOf(g.median)]);
+    for(const line of linesBelow(points,limit===Infinity?-Infinity:graph.levelOf(limit)))
+      graph.add('polyline',{fill:'none',stroke:result.tone(bar.group,true),'stroke-width':1.6,'stroke-opacity':.55,points:line.map(([px,py])=>px.toFixed(1)+','+py.toFixed(1)).join(' ')});
+  }
   graph.groups.forEach((g,i)=>{
     const mark=medianMark[i];
     const values='Median '+number(g.median)+' '+result.unit+' · Q1 '+number(g.q1)+' · Q3 '+number(g.q3)+
@@ -2342,8 +2426,10 @@ function lotGroupPlot(result){
     }
     if(g.median<=limit)add('line',{...attrs,x1:x(g.median),x2:x(g.median),y1:-half,y2:half,'stroke-width':3.5,'stroke-linecap':'round'});
     // Readings above the axis are counted over their wafer.
-    if(above)add('text',{transform:'translate('+(graph.to-11)+' 0) rotate(90)','text-anchor':'middle',class:'chart-label lot-above','data-tip':
-      g.label+'\n'+nfmt.format(above)+' '+word+(above===1?'':'s')+' above '+number(limit)+' '+result.unit+'\nMax '+number(g.max)+' '+result.unit},'▲'+(column<34?'':above));
+    // Large selections hold only the outliers one by one, so a count is known only while the whiskers stay below.
+    const counted=!!g.points||g.high<=limit;
+    if(above||g.max>limit)add('text',{transform:'translate('+(graph.to-11)+' 0) rotate(90)','text-anchor':'middle',class:'chart-label lot-above','data-tip':
+      g.label+'\n'+(counted?nfmt.format(above)+' '+word+(above===1?'':'s'):'Some '+word+'s')+' above '+number(limit)+' '+result.unit+'\nMax '+number(g.max)+' '+result.unit},'▲'+(column<34||!counted?'':above));
   });
   // Drawn last, so no dot covers a label.
   if(medianLabels.on){
@@ -2494,9 +2580,13 @@ const shownResult=(result,mode)=>lotState.by==='wafer'&&waferModes.includes(mode
 // The group of one curve. Without By wafer everything stays in the chart itself.
 const seriesGroup=(graph,result,at)=>result.byWafer?graph.add('g',{class:'lot-series','data-series':at}):undefined;
 const more=result=>result.byWafer?{class:'lot-more',visibility:'hidden'}:{};
+const seriesFocus=new WeakMap();
 function focusSeries(chart,at){
-  chart.classList.toggle('lot-focus',at!=null);
-  for(const node of chart.querySelectorAll('.lot-series'))node.classList.toggle('hot',at!=null&&node.dataset.series===String(at));
+  const key=at==null?null:String(at);
+  if((seriesFocus.get(chart)??null)===key)return;
+  seriesFocus.set(chart,key);
+  chart.classList.toggle('lot-focus',key!==null);
+  for(const node of chart.querySelectorAll('.lot-series'))node.classList.toggle('hot',node.dataset.series===key);
 }
 const lotSets=result=>result.byWafer?result.batches:result.batches.length?
   result.batches.map(batch=>({...batch,name:batchTitle(batch),color:lotBatchColor(batch,result.batches)}))
@@ -2768,6 +2858,7 @@ function sigmaSlider(redraw){
 }
 // Sliders replace only the drawing, so they keep the pointer while dragging.
 function swapChart(chart,next){
+  focusSeries(chart,null);
   for(const name of ['viewBox','style','width','height'])if(next.hasAttribute(name))chart.setAttribute(name,next.getAttribute(name));
   chart.hiddenTails=next.hiddenTails;
   chart.markAxis=next.markAxis;
@@ -3180,6 +3271,15 @@ function lotBySwitch(){
   }
   return chips;
 }
+// One word Export stands before SVG, PNG and Excel, so the toolbar fits in one row.
+function shortExports(actions){
+  for(const button of actions.querySelectorAll('button')){
+    const name=button.textContent.match(/^Export (.+)$/)?.[1];
+    if(name)button.replaceChildren(el('span','Export ','export-word'),name);
+  }
+  actions.classList.add('short');
+  return actions;
+}
 // How the chart looks and is saved stands at the right of the toolbar, what it shows at the left.
 function chartSide(...parts){
   const side=el('div',null,'chart-side');
@@ -3270,7 +3370,7 @@ function lotChartCard(whole,pane='chart'){
     close.onclick=()=>closeLotPane(pane);
     actions.append(close);
   }
-  const side=chartSide(actions);
+  const side=chartSide(shortExports(actions));
   header.append(side);
   const scroll=el('div',null,'lot-plot-scroll');
   scroll.append(chart);
@@ -3436,24 +3536,71 @@ function measurementScale(min,max,mode){
     inverse:v=>Math.sign(v)*k*Math.expm1(Math.abs(v)*Math.LN10)};
 }
 
-const dbMap={lotKeys:new Set(),lots:[],selected:new Set(),cache:new Map(),revision:0,sources:[],series:[],result:null,order:[],
+const dbMap={lotKeys:new Set(),lots:[],selected:new Set(),cache:new Map(),details:new Map(),pending:new Map(),revision:0,sources:[],series:[],result:null,order:[],
   // How drawDbMap shows this page. The Analysis page has its own.
   pins:[],page:'maps',resetId:'db-reset-order',unit:()=>$('db-unit').value,host:()=>$('db-view'),put(...nodes){putMaps(...nodes);paintZoneReference('maps');}};
 // Kinds listed on this page. FBC is read from FCNTD in the ASC.
 const mapKinds={CURRENT:'Current',FBC:'FBC'};
+function mapJumpReason(query,sources){
+  if(!query||query.tno==null||!mapKinds[query.kind]||!sources?.length)
+    return 'Select a single Current or whole-chip Fail Bit Count item';
+  if(new Set(sources.map(lotStageLabel)).size>1)return 'Choose one Stage to open Wafer Maps';
+  if(new Set(sources.map(source=>source.version)).size>1)return 'Choose one Flow version';
+  return '';
+}
+$('lot-to-maps').onclick=safe(()=>jumpToMaps(lotState.query,lotState.sources));
+async function jumpToMaps(query,sources,die){
+  const reason=mapJumpReason(query,sources);
+  if(reason)return notice(reason,'failure');
+  const {kind,tno}=query,version=sources[0].version,stage=lotStageLabel(sources[0]);
+  const item=JSON.stringify([tno,kind]),unit=lotUnits[kind];
+  // Avoid loading an earlier selection while refreshing the Maps catalog.
+  if(s.shown.get('maps')!==s.stamp)dbMap.lotKeys.clear();
+  await navigate('maps',{own:true});
+  if(s.page!=='maps')return;
+  $('db-version').value=JSON.stringify(version);
+  if(!$('db-version').value)return notice('This Flow version is no longer available.','failure');
+  $('db-index').value=$('lot-index').value;
+  dbMap.lotKeys=new Set(sources.map(lotName));
+  dbMap.selected=new Set(sources.map(source=>source.id));
+  const rev=dbMap.revision+1;
+  await loadDbMap('lots',{stage,item,unit});
+  if(s.page!=='maps'||rev!==dbMap.revision)return;
+  linkedChoice.keep('maps');
+  if(!dbMap.result)return;
+  if(!die)return window.scrollTo(0,0);
+  const tile=$('db-view').querySelector('[data-source="'+sources[0].id+'"]');
+  const cell=tile?.querySelector('[data-die="'+die.x+','+die.y+'"]');
+  if(!cell)return notice('This die is not available on the selected map.','failure');
+  cell.scrollIntoView({block:'center',inline:'nearest'});
+  cell.dispatchEvent(new MouseEvent('mouseenter'));
+}
 const mapVersion=()=>JSON.parse($('db-version').value);
 const mapRuns=()=>dbMap.sources.filter(r=>lotStageLabel(r)===$('db-stage').value).sort(waferRunOrder);
 
 // Nothing is selected by default. Lots and wafers are chosen only with their buttons.
-async function loadDbMap(level){
+async function loadDbMap(level,jump){
   const rev=++dbMap.revision;
+  try{
+    await refreshMapSelection(level,rev,jump);
+  }catch(error){
+    if(rev!==dbMap.revision)return;
+    putMaps(null,el('p','Could not load measurements. Try selecting the Lot or wafer again.','card empty'));
+    throw error;
+  }
+}
+async function refreshMapSelection(level,rev,jump){
   dbMap.result=null;
+  if(dbMap.readingLots&&!['catalog','version'].includes(level))level='lots';
+  dbMap.readingLots=false;
   const empty=text=>putMaps(null,el('p',text,'card empty'));
   if(level==='catalog'){
-    putMaps(null,el('p','Loading measurements…'));
+    loadingMaps();
+    dbMap.cache.clear();
+    dbMap.details.clear();
+    dbMap.pending.clear();
     const [catalog]=await Promise.all([api('lot-catalog',{}),loadLotSplits()]);
     if(rev!==dbMap.revision)return;
-    dbMap.cache.clear();
     dbMap.lots=splitLotCards(catalog.lots.filter(c=>c.files));
     dbMap.tones=lotToneMap(dbMap.lots);
     const versions=[...new Set(dbMap.lots.map(c=>c.version))];
@@ -3469,36 +3616,48 @@ async function loadDbMap(level){
     dbMap.lotKeys=new Set([...dbMap.lotKeys].filter(lot=>known.has(lot)));
     dbMap.sources=[];
     dbMap.series=[];
-    paintMapPicker();
     if(zoneState.on)void refreshZoneWafer();
     if(dbMap.lotKeys.size){
-      putMaps(null,el('p','Loading measurements…'));
-      const detail=await api('lot-catalog',{keys:[...new Set(dbMap.lots.filter(c=>c.version===version&&dbMap.lotKeys.has(c.lot)).map(c=>c.realLot))],details_only:true});
-      if(rev!==dbMap.revision)return;
-      dbMap.sources=detail.sources.filter(r=>r.version===version&&dbMap.lotKeys.has(lotName(r)));
-      dbMap.series=detail.series;
+      const keys=new Set(dbMap.lots.filter(c=>c.version===version&&dbMap.lotKeys.has(c.lot)).map(c=>c.realLot));
+      const missing=[...keys].filter(key=>!dbMap.details.has(key));
+      if(missing.length){
+        paintMapPicker();
+        loadingMaps();
+        dbMap.readingLots=true;
+        const detail=await api('lot-catalog',{keys:missing,details_only:true});
+        if(rev!==dbMap.revision)return;
+        dbMap.readingLots=false;
+        cacheLotDetails(missing,detail,dbMap.details);
+      }
+      // Retain only a few closed Lots in addition to the current selection.
+      for(const key of dbMap.details.keys()){
+        if(dbMap.details.size<=keys.size+4)break;
+        if(!keys.has(key))dbMap.details.delete(key);
+      }
+      const details=[...keys].map(key=>dbMap.details.get(key));
+      dbMap.sources=details.flatMap(d=>d.sources).filter(r=>r.version===version&&dbMap.lotKeys.has(lotName(r)));
+      dbMap.series=[].concat(...details.map(d=>d.series));
     }
     const stages=[...new Set(dbMap.sources.map(lotStageLabel))].sort();
-    lotOptions($('db-stage'),stages.map(v=>[v,stageMenuText(v)]),$('db-stage').value);
+    lotOptions($('db-stage'),stages.map(v=>[v,stageMenuText(v)]),jump?.stage??$('db-stage').value);
     $('db-stage').parentElement.hidden=stages.length<2;
   }
   const runs=mapRuns();
-  paintMapPicker(runs);
+  if(level!=='item'&&level!=='index')paintMapPicker(runs);
   const missing=new Set();
-  if(level!=='item'){
+  if(level!=='item'&&level!=='wafers'){
     const flow=s.generalSaved?.[testVersionLabel(version)];
     const items=new Map((flow?.rows||[]).map((r,index)=>[Number(r.tno),{...r,index}])),catOf=testCats(flow),afm=afmSections(flow);
     const ids=new Set(runs.map(r=>r.id)),rows=new Map();
     const currents=new Set(dbMap.series.filter(r=>r.kind==='CURRENT').map(r=>r.source+'/'+r.tno));
+    dbMap.missingCurrents=[];
     for(const row of dbMap.series){
       if(!ids.has(row.source))continue;
       const entry=items.get(row.tno);
-      if(dbMap.selected.has(row.source)&&itemInfo(entry).isb&&!currents.has(row.source+'/'+row.tno))missing.add(row.tno);
+      if(!currents.has(row.source+'/'+row.tno)&&itemInfo(entry).isb)dbMap.missingCurrents.push(row);
       const key=JSON.stringify([row.tno,row.kind]);
       if(mapKinds[row.kind]&&!rows.has(key)&&matchesReading(row.kind,entry))rows.set(key,mapMeasurementLabel(row,entry));
     }
-    $('db-warning').hidden=!missing.size;
-    $('db-warning').textContent='No CURRENT reading indexed for ISB TNO '+[...missing].join(', ')+'. Check the raw measurement units. Pin voltages are excluded.';
     // Keep the chosen measurement while no Lot is selected.
     if(runs.length)fillItemMenu($('db-item'),groupedItems([...rows].map(([value,label])=>{
       // Titles name the kind only when one TNO has both readings.
@@ -3506,8 +3665,17 @@ async function loadDbMap(level){
       const both=Object.keys(mapKinds).every(k=>rows.has(JSON.stringify([tno,k])));
       return {...place,value,tno,kind,at:entry?.index??1e6,name:both?label+'  '+mapKinds[kind]:label,
         title:[text,supplyText(entry)].filter(Boolean).join('\n')};
-    }).filter(row=>inItemIndex($('db-index').value,row.kind,catOf(row.tno,row.kind))).sort(itemMenuOrder)),$('db-item').value);
+    }).filter(row=>inItemIndex($('db-index').value,row.kind,catOf(row.tno,row.kind))).sort(itemMenuOrder)),jump?.item??$('db-item').value);
     $('db-item').disabled=!runs.length;
+  }
+  if(level!=='item'){
+    for(const row of dbMap.missingCurrents??[])if(dbMap.selected.has(row.source))missing.add(row.tno);
+    $('db-warning').hidden=!missing.size;
+    $('db-warning').textContent='No CURRENT reading indexed for ISB TNO '+[...missing].sort((a,b)=>a-b).join(', ')+'. Check the raw measurement units. Pin voltages are excluded.';
+  }
+  if(jump&&($('db-stage').value!==jump.stage||$('db-item').value!==jump.item)){
+    $('db-item').selectedIndex=-1;
+    return empty('The selected Stage or Item is not available in Maps.');
   }
   $('db-item').title=$('db-item').selectedOptions[0]?.title||'';
   const [tno,kind]=JSON.parse($('db-item').value||'[]');
@@ -3515,16 +3683,16 @@ async function loadDbMap(level){
   if(!dbMap.lotKeys.size)return empty(pickHint);
   if(!kind)return empty($('db-index').value==='all'?'No indexed measurements for the selected Lots.':'No '+itemIndexes[$('db-index').value]+' for the selected Lots. Choose another Index.');
   if(!runs.some(run=>dbMap.selected.has(run.id)))return empty(pickHint);
-  putMaps(null,el('p','Loading measurements…'));
   const units=unitFactors[kind]||{};
-  lotOptions($('db-unit'),Object.keys(units).map(u=>[u,u]),$('db-unit').dataset.kind===kind?$('db-unit').value:null);
+  lotOptions($('db-unit'),Object.keys(units).map(u=>[u,u]),jump?jump.unit:$('db-unit').dataset.kind===kind?$('db-unit').value:null);
   $('db-unit').dataset.kind=kind;
   await compareMaps(version,tno,kind,rev);
 }
 
 function paintMapPicker(runs){
-  const cards=dbMap.lots.filter(c=>c.version===mapVersion()).map(card=>({...card,tone:dbMap.tones.get(card.lot)}));
-  paintRunPicker('maps',cards,lot=>runs?.filter(run=>lotName(run)===lot),{lots:dbMap.lotKeys,wafers:dbMap.selected},loadDbMap);
+  const version=mapVersion(),byLot=runs&&Map.groupBy(runs,lotName);
+  const cards=dbMap.lots.filter(c=>c.version===version).map(card=>({...card,tone:dbMap.tones.get(card.lot)}));
+  paintRunPicker('maps',cards,lot=>byLot?(byLot.get(lot)??[]):undefined,{lots:dbMap.lotKeys,wafers:dbMap.selected},loadDbMap);
 }
 
 // Edges between dies of different zones and around the wafer as [x1,y1,x2,y2]. Die X, Y covers X to X+1 and Y to Y+1.
@@ -3548,7 +3716,18 @@ async function mapZones(results){
 }
 let zoneRequest=0;
 // The scale stays above the zone controls, so the simulated wafer is next to the maps.
+function loadingMaps(){
+  const host=$('db-view');
+  if(host.hasAttribute('aria-busy'))return;
+  const height=host.offsetHeight+$('db-key').offsetHeight;
+  putMaps(null,el('p','Loading measurements…'));
+  host.setAttribute('aria-busy','true');
+  host.style.minHeight=height+'px';
+}
 function putMaps(key,...nodes){
+  const host=$('db-view');
+  host.removeAttribute('aria-busy');
+  host.style.minHeight='';
   put('db-key',...(key?[key]:[]));
   put('db-view',...nodes);
   if(!key)paintZoneReference('maps');
@@ -3559,11 +3738,51 @@ async function refreshMapZones(){
   const zones=await mapZones(result.results);
   if(request!==zoneRequest||result!==dbMap.result)return;
   result.zones=zones;
-  // Large maps scroll inside their tile. Keep that place while areas are drawn.
-  const pane=$('db-view').querySelector('.wm-pane'),at=pane&&[pane.scrollLeft,pane.scrollTop];
-  drawDbMap();
-  const next=$('db-view').querySelector('.wm-pane');
-  if(at&&next)[next.scrollLeft,next.scrollTop]=at;
+  paintMapZones();
+}
+function paintMapZones(){
+  const grid=$('db-view').querySelector('.wm-grid');
+  if(!grid?.paintZones)return drawDbMap();
+  grid.paintZones();
+  paintZoneReference('maps');
+}
+// Reuse outstanding requests across rapid changes. A catalog reload detaches old requests.
+async function readSelectedMaps(selected,tno,kind,rev){
+  const {pending,cache}=dbMap,results=new Array(selected.length);
+  let cursor=0,available,failed=false;
+  async function read(){
+    while(!failed&&rev===dbMap.revision&&cursor<selected.length){
+      const index=cursor++,source=selected[index],query={source:source.id,tno,kind},key=JSON.stringify(query);
+      let data=cache.get(key);
+      if(!data){
+        available??=new Set(dbMap.series.filter(r=>r.kind===kind&&r.tno===tno).map(r=>r.source));
+        if(available.has(source.id)){
+          loadingMaps();
+          while(!pending.has(key)&&pending.size>=2){
+            await Promise.race(pending.values()).catch(()=>{});
+            if(failed||rev!==dbMap.revision)return;
+          }
+          if(!pending.has(key)){
+            const request=api('wafer-map',query).finally(()=>{
+              if(pending.get(key)===request)pending.delete(key);
+            });
+            pending.set(key,request);
+          }
+          try{data=await pending.get(key);}
+          catch(error){failed=true;throw error;}
+          if(failed||rev!==dbMap.revision)return;
+        }
+      }
+      if(data){
+        cache.delete(key);
+        cache.set(key,data);
+        while(cache.size>Math.max(30,selected.length))cache.delete(cache.keys().next().value);
+      }
+      results[index]={source,...data};
+    }
+  }
+  await Promise.all([read(),read()]);
+  return results;
 }
 async function compareMaps(version,tno,kind,rev){
   const flow=s.generalSaved?.[testVersionLabel(version)];
@@ -3572,23 +3791,16 @@ async function compareMaps(version,tno,kind,rev){
   const item=$('db-item').selectedOptions[0].dataset.name.replace(/\s+/g,' ').trim(),heading=item.replace(/^TNO\d+ /,'');
   const label=[testVersionLabel(version),stageText($('db-stage').value),heading===item?'':'TNO'+tno,mapKinds[kind]].filter(Boolean).join(' · ');
   const selected=mapRuns().filter(r=>dbMap.selected.has(r.id));
-  const available=new Set(dbMap.series.filter(r=>r.kind===kind&&r.tno===tno).map(r=>r.source));
-  const results=[];
-  for(const source of selected){
-    if(rev!==dbMap.revision)return;
-    const query={source:source.id,tno,kind};
-    const key=JSON.stringify(query);
-    let data=dbMap.cache.get(key);
-    if(!data&&available.has(source.id)){
-      data=await api('wafer-map',query);
-      if(rev!==dbMap.revision)return;
-      dbMap.cache.set(key,data);
-      if(dbMap.cache.size>Math.max(30,selected.length))dbMap.cache.delete(dbMap.cache.keys().next().value);
-    }
-    results.push({source,...data});
-  }
-  const zones=await mapZones(results);
+  const results=await readSelectedMaps(selected,tno,kind,rev);
   if(rev!==dbMap.revision)return;
+  if(zoneQuery())loadingMaps();
+  // A switch click during loading has no grid to update yet. Use its latest setting.
+  let zones,request;
+  do{
+    request=zoneRequest;
+    zones=await mapZones(results);
+    if(rev!==dbMap.revision)return;
+  }while(request!==zoneRequest);
   dbMap.result={zones,results:arrangeMaps(results,dbMap),kind,label,heading,version,tno,folders:chartFolders(kind,entry,tno)};
   drawDbMap();
 }
@@ -3679,19 +3891,29 @@ function saveMapOrder(grid,own){
   settleMaps(grid,own);
 }
 let closeMapMenu=()=>{};
-function openMapMenu(event,pinned,toggle){
+// Each choice is [text, action].
+function openMapMenu(event,choices){
   event.preventDefault();
   closeMapMenu();
-  const menu=el('div',null,'map-menu'),item=el('button',pinned?'Unpin':'Pin to top');
+  const menu=el('div',null,'map-menu');
   menu.setAttribute('role','menu');
-  item.type='button';
-  item.setAttribute('role','menuitem');
-  item.onclick=()=>{closeMapMenu();toggle();};
-  menu.append(item);
+  for(const [text,run] of choices){
+    const item=el('button',text);
+    item.type='button';
+    item.setAttribute('role','menuitem');
+    item.onclick=()=>{closeMapMenu();run();};
+    menu.append(item);
+  }
+  menu.onkeydown=press=>{
+    if(!['ArrowUp','ArrowDown'].includes(press.key))return;
+    press.preventDefault();
+    const items=[...menu.children],step=press.key==='ArrowDown'?1:-1;
+    items[(items.indexOf(document.activeElement)+step+items.length)%items.length].focus();
+  };
   document.body.append(menu);
   menu.style.left=Math.min(event.clientX,innerWidth-menu.offsetWidth-8)+'px';
   menu.style.top=Math.min(event.clientY,innerHeight-menu.offsetHeight-8)+'px';
-  item.focus({preventScroll:true});
+  menu.firstChild.focus({preventScroll:true});
   const outside=press=>{if(!menu.contains(press.target))closeMapMenu();};
   const escape=press=>{if(['Escape','Tab'].includes(press.key))closeMapMenu();};
   addEventListener('pointerdown',outside,true);
@@ -3705,7 +3927,7 @@ function openMapMenu(event,pinned,toggle){
   };
   for(const name of ['scroll','blur','resize'])addEventListener(name,closeMapMenu);
 }
-function makePinnable(grid,tile,grip,own,key){
+function makePinnable(grid,tile,grip,own,key,dock){
   const pin=el('button','📌','wm-pin'),{state}=own;
   const toggle=()=>{
     state.pins=state.pins.includes(key)?state.pins.filter(id=>id!==key):[...state.pins,key];
@@ -3719,7 +3941,7 @@ function makePinnable(grid,tile,grip,own,key){
   pin.hidden=!state.pins.includes(key);
   pin.onclick=toggle;
   grip.before(pin);
-  tile.oncontextmenu=event=>openMapMenu(event,state.pins.includes(key),toggle);
+  tile.oncontextmenu=event=>openMapMenu(event,[[state.pins.includes(key)?'Unpin':'Pin to top',toggle],...dock?.menu()??[]]);
 }
 
 function mapGrip(name,count){
@@ -3882,13 +4104,62 @@ async function exportMapSheet(format,sheet){
   finally{host.remove();}
 }
 
+// Screen zoom is independent of the dimensions used for images and spreadsheets.
+const mapColumnsByView=new Map();
+function mapZoom(grid,key=grid.id){
+  if(grid.zoomControl)return grid.zoomControl;
+  const label=el('label','Zoom','map-zoom'),slider=el('input'),value=el('span');
+  slider.type='range';
+  slider.min='0';
+  slider.step='1';
+  slider.setAttribute('aria-label','Wafer map zoom');
+  slider.title='Move right for larger maps and fewer maps per row';
+  let capacity=5;
+  const show=()=>{
+    const columns=Math.min(capacity,mapColumnsByView.get(key)??5);
+    slider.max=String(capacity-1);
+    slider.value=String(capacity-columns);
+    slider.disabled=capacity===1;
+    const text=columns+' per row';
+    slider.setAttribute('aria-valuetext',text);
+    if(value.textContent!==text)value.textContent=text;
+    grid.dataset.mapColumns=String(columns);
+  };
+  slider.oninput=()=>{
+    const columns=capacity-Number(slider.value);
+    if(columns===capacity)mapColumnsByView.delete(key);
+    else mapColumnsByView.set(key,columns);
+    show();
+  };
+  label.append(slider,value);
+  grid.zoomControl=label;
+  show();
+  new ResizeObserver(([entry])=>{
+    const width=entry.contentRect.width;
+    if(!width)return;
+    const next=Math.max(1,Math.min(5,Math.floor((width+14)/220)));
+    if(next!==capacity){capacity=next;show();}
+  }).observe(grid);
+  return label;
+}
+for(const prefix of ['vm','fbm','cor','mar']){
+  $(prefix+'-map-tools').append(mapZoom($(prefix+'-maps')));
+}
+// The original grid rules apply only for the synchronous measurement, before the next paint.
+function withMapExportLayout(grid,read){
+  const columns=grid.dataset.mapColumns;
+  if(!columns)return read();
+  delete grid.dataset.mapColumns;
+  try{return read();}
+  finally{grid.dataset.mapColumns=columns;}
+}
 function mapSheetActions(sheet){
   const bar=el('div',null,'wm-sheet-actions');
   const reset=el('button','Reset order','quiet');
   reset.id=sheet.resetId;
   reset.hidden=!sheet.moved;
   reset.onclick=sheet.reset;
-  bar.append(reset);
+  bar.append(mapZoom(sheet.grid,sheet.resetId),reset);
   for(const format of ['svg','png']){
     bar.append(exportButton('Export all '+format.toUpperCase(),'Save every map on screen as one '+format.toUpperCase()+' image',
       ()=>exportMapSheet(format,sheet)));
@@ -3897,8 +4168,7 @@ function mapSheetActions(sheet){
   return bar;
 }
 
-// Wafers with more dies get larger cards: four in a row up to about 80 dies, three for 128, two for 256.
-// Each wafer is a list of [x,y,…]. A narrow window shows fewer cards in a row.
+// Preserve the original image layout and die geometry regardless of the screen zoom.
 function mapFit(wafers){
   let dies=1,x0=Infinity,x1=-Infinity;
   for(const wafer of wafers){
@@ -3913,9 +4183,52 @@ function fitMaps(grid,wafers){
   grid.style.setProperty('--map-across',across);
   grid.style.setProperty('--map-least',least+'px');
 }
+// Zone shapes stay direct children of the SVG, just as in the exported image.
+function mapZoneOverlay(card,pane,svg,{step,left,x0,y0,factor,level}){
+  const {chips,lot}=card.mapInfo;
+  let shapes=[],summary;
+  return (zones,lineLooks)=>{
+    for(const shape of shapes)shape.remove();
+    shapes=[];
+    summary?.remove();
+    summary=null;
+    delete card.mapInfo.zoneOf;
+    const zoneOf=zones?.lots[lot];
+    if(!zoneOf)return;
+    const layer=document.createDocumentFragment();
+    const add=(tag,attrs)=>{
+      const shape=exportSvgNode(tag,attrs);
+      shapes.push(shape);
+      layer.append(shape);
+    };
+    // A strip in the zone color along the bottom of each die.
+    const strip=Math.max(2,step*.1);
+    for(const [x,y] of chips)add('rect',{x:left+(x-x0)*step,y:32+(y-y0+1)*step-1-strip,width:step-1,height:strip,fill:zoneColors[zoneOf.get(x+','+y)],'pointer-events':'none'});
+    // Lines between dies of different zones and around the wafer.
+    const px=x=>left+(x-x0)*step-.5,py=y=>32+(y-y0)*step-.5;
+    const borders=zoneBorders(chips,zoneOf).map(([x1,y1,x2,y2])=>({x1:px(x1),y1:py(y1),x2:px(x2),y2:py(y2)}));
+    for(const [stroke,size] of lineLooks)
+      for(const border of borders)add('line',{...border,stroke,'stroke-width':size,'data-zone-line':'','stroke-linecap':'round','pointer-events':'none'});
+    svg.append(layer);
+    const row=el('div',null,'wm-zones');
+    zones.names.forEach((name,zone)=>{
+      const values=chips.filter(chip=>chip[2]!=null&&zoneOf.get(chip[0]+','+chip[1])===zone).map(chip=>chip[2]).sort((a,b)=>a-b);
+      const middle=values.length/2,item=el('span'),mark=el('i');
+      mark.style.background=zoneColors[zone];
+      item.title=values.length+' valid dies';
+      item.append(mark,name,el('b',values.length?fixedNumber((values[Math.floor(middle-.5)]+values[Math.floor(middle)])/2*factor,level):'—'));
+      row.append(item);
+    });
+    row.prepend('Median');
+    summary=row;
+    pane.after(row);
+    card.mapInfo.zoneOf=chip=>zones.names[zoneOf.get(chip[0]+','+chip[1])];
+  };
+}
 function drawDbMap(view=dbMap){
   if(!view.result)return;
-  const {results,kind,label,heading,tno,folders,zones,filename='TNO'+tno+' Wafer Maps',scopeSources}=view.result;
+  const result=view.result;
+  const {results,kind,label,heading,tno,folders,filename='TNO'+tno+' Wafer Maps',scopeSources}=view.result;
   const unit=view.unit()||results.find(r=>r.unit)?.unit||'';
   const factor=unitFactors[kind]?.[unit]||1;
   const key=mapColors(results,factor);
@@ -3951,6 +4264,7 @@ function drawDbMap(view=dbMap){
     }
   }
   const availableWidth=view.host().clientWidth||pageWidth();
+  view.drawnWidth=availableWidth;
   // A single wafer keeps the same size.
   const fit=mapFit(results.map(r=>r.chips||[]));
   const columns=Math.max(1,Math.min(fit.across,Math.floor((availableWidth+14)/(fit.least+14))));
@@ -3972,9 +4286,21 @@ function drawDbMap(view=dbMap){
     cell.setAttribute('stroke','#08182d');
     readout.textContent=text;
   }
-  // One line color for all maps on screen.
-  const lineLooks=zones&&zoneLineLooks(results.flatMap(r=>(r.chips||[]).map(chip=>colors[bin(chip[2],r.stats)])));
-  if(lineLooks)zoneLineOf(lineLooks);
+  // Keep the base SVG, event handlers, order and scroll positions when only zones change.
+  const overlays=[];
+  grid.paintZones=()=>{
+    const {zones}=result;
+    // Expanding the panel can move a different die under the pointer.
+    if(inspected){
+      inspected.cell.removeAttribute('stroke');
+      inspected.readout.textContent=dieHint;
+      inspected=null;
+    }
+    grid.classList.toggle('wm-solo',results.length===1&&(view!==dbMap||!zoneState.on));
+    const looks=zones&&zoneLineLooks(results.flatMap(r=>(r.chips||[]).map(chip=>colors[bin(chip[2],r.stats)])));
+    if(looks)zoneLineOf(looks);
+    for(const paint of overlays)paint(zones,looks);
+  };
   const usual=()=>{
     const place=view.rows?.().map(row=>row.id);
     return [...view.result.results].sort((a,b)=>place?place.indexOf(a.source.id)-place.indexOf(b.source.id):waferRunOrder(a.source,b.source));
@@ -3992,12 +4318,13 @@ function drawDbMap(view=dbMap){
     title.append(el('strong',lot+' '+wafer),el('span',stageText(lotStageLabel(source))+run));
     const grip=mapGrip(lot+' '+wafer,results.length);
     head.append(title,grip);card.append(head);grid.append(card);
-    makePinnable(grid,card,grip,own,source.id);
+    const dock=view===dbMap?zoneDock('maps',String(source.id)):undefined;
+    makePinnable(grid,card,grip,own,source.id,dock);
     card.dataset.source=source.id;
     card.mapInfo={lot,wafer:source.wafer,name:lot+' '+wafer+'  '+lotStageLabel(source)+run,summary:'No matching measurement',stage:lotStageLabel(source),chips,stats,ink:inks};
     const about=view.about?.(source);
     if(about?.badge)title.append(el('span',about.badge,'an-badge'));
-    makeDraggable(grid,card,head,grip,()=>saveMapOrder(grid,own),view===dbMap?zoneDock('maps',String(source.id)):undefined);
+    makeDraggable(grid,card,head,grip,()=>saveMapOrder(grid,own),dock);
     if(!chips?.length){card.append(el('p','No matching measurement for this run.','wm-readout'));continue;}
     const counts=colors.map(()=>0);
     const {svg,add}=lotSvg('Wafer map '+wafer,width,height);
@@ -4023,7 +4350,7 @@ function drawDbMap(view=dbMap){
       cell.onmouseenter=show;
       if(v!=null){
         cell.setAttribute('data-open','');
-        cell.onclick=safe(()=>openInLotDatabase({source:source.id,x,y,value:v,zone:zones?.lots[lot]?.get(x+','+y)},view));
+        cell.onclick=safe(()=>openInLotDatabase({source:source.id,x,y,value:v,zone:result.zones?.lots[lot]?.get(x+','+y)},view));
       }else cell.onclick=show;
       if(showValues){
         const value=dieLabel(v==null?null:v*factor,places);
@@ -4038,17 +4365,6 @@ function drawDbMap(view=dbMap){
         mark.setAttribute('data-die-value','');
       }
     }
-    const zoneOf=zones?.lots[lot];
-    if(zoneOf){
-      // A strip in the zone color along the bottom of each die.
-      const strip=Math.max(2,step*.1);
-      for(const [x,y] of chips)add('rect',{x:left+(x-x0)*step,y:32+(y-y0+1)*step-1-strip,width:step-1,height:strip,fill:zoneColors[zoneOf.get(x+','+y)],'pointer-events':'none'});
-      // Lines between dies of different zones and around the wafer.
-      const px=x=>left+(x-x0)*step-.5,py=y=>32+(y-y0)*step-.5;
-      const borders=zoneBorders(chips,zoneOf).map(([x1,y1,x2,y2])=>({x1:px(x1),y1:py(y1),x2:px(x2),y2:py(y2)}));
-      for(const [stroke,size] of lineLooks)
-        for(const border of borders)add('line',{...border,stroke,'stroke-width':size,'data-zone-line':'','stroke-linecap':'round','pointer-events':'none'});
-    }
     const median=stats?fixedNumber(stats.median*factor,level):'—';
     card.mapInfo.summary=(about?about.text+'  ':'')+'Median '+median+'  Low '+counts[n]+'  High '+counts[n+1];
     const metrics=el('div',null,'wm-stats');
@@ -4058,23 +4374,11 @@ function drawDbMap(view=dbMap){
     const pane=el('div',null,'wm-pane');
     pane.append(svg);
     card.append(metrics,pane);
-    if(zoneOf){
-      const row=el('div',null,'wm-zones');
-      zones.names.forEach((name,zone)=>{
-        const values=chips.filter(chip=>chip[2]!=null&&zoneOf.get(chip[0]+','+chip[1])===zone).map(chip=>chip[2]).sort((a,b)=>a-b);
-        const middle=values.length/2,item=el('span'),mark=el('i');
-        mark.style.background=zoneColors[zone];
-        item.title=values.length+' valid dies';
-        item.append(mark,name,el('b',values.length?fixedNumber((values[Math.floor(middle-.5)]+values[Math.floor(middle)])/2*factor,level):'—'));
-        row.append(item);
-      });
-      row.prepend('Median');
-      card.append(row);
-      card.mapInfo.zoneOf=chip=>zones.names[zoneOf.get(chip[0]+','+chip[1])];
-    }
+    overlays.push(mapZoneOverlay(card,pane,svg,{step,left,x0,y0,factor,level}));
     if(about)card.append(el('div',about.text,'an-about'));
     card.append(readout);
   }
+  grid.paintZones();
   const bar=mapKey(key,unit,results);
   const count=results.length+(results.length===1?' wafer':' wafers');
   const context=label+' · '+count+' · '+unit+' · '+scale.name+' · Outliers 1.5 × IQR per wafer';
@@ -4110,7 +4414,7 @@ const mapResize=new ResizeObserver(([entry])=>{
   clearTimeout(mapResizeTimer);
   mapResizeTimer=setTimeout(()=>{
     const view=s.page==='maps'?dbMap:s.page==='analysis'?analysisState:null;
-    if(view?.result&&$('db-values').checked&&(view===dbMap||view.query.page==='maps'))drawDbMap(view);
+    if(view?.result&&view.host().clientWidth!==view.drawnWidth&&$('db-values').checked&&(view===dbMap||view.query.page==='maps'))drawDbMap(view);
   },120);
 });
 for(const id of ['db-view','an-view'])mapResize.observe($(id));

@@ -24,24 +24,24 @@ yield:[
   ['First Fail Summary',['針對 BL=1 和 BL=0 的 Cat 不同的 die，統計第一個失效的 Pattern 和當時的 VDDC 電壓。']],
   ['尋找類似的失效',['選擇一片晶圓，或把它的 Map 拖進面板，再框選或點選 die；在相同的 die 上再做一次就會移除。會比對同版本、同站點的所有晶圓。','判定為類似的條件：區域內的失效率高於區域外，而且碰巧發生的機率低於 1%（Fisher 精確檢定）。位置相同不代表原因相同。']]],
 maps:[
-  ['看懂晶圓圖',['每顆 die 顯示它的讀值。灰色代表沒有讀值，或是狀態碼。點擊數值會在 Database 打開該片晶圓。','**Scale**、**Colors** 和 Map 上方的滑塊只改變顏色，不會改變數值。']],
-  ['晶圓分區',['打開 **Wafer zones** 可以把晶圓分區。Maps 和 Vmin info. 共用同一個設定。','**Center / Middle ring / Edge**：三個 die 數相同的環，可以用滑塊調整比例。**Quadrants**：分成 2 到 4 份，用圓形把手旋轉。','**Custom**：在模擬晶圓上框選或點選 die 來定義一個區域，再按 **+ Area** 新增下一個。在相同的 die 上再做一次就會移除。其餘的 die 自動成為最後一區。','**Saved zones** 可以替分區命名並保存在 Database。']],
+  ['看懂晶圓圖',['Maps 會重用已讀取的資料，快速切換時只顯示最後一次選擇的結果。每顆 die 顯示它的讀值。灰色代表沒有讀值，或是狀態碼。點擊數值會在 Database 打開該片晶圓。','**Scale** 和 **Colors** 只調整顏色。晶圓圖預設每列最多 5 張。將 **Zoom** 向右拖可放大，最少每列 1 張，向左拖可顯示更多張。縮放不影響匯出。']],
+  ['晶圓分區',['打開 **Wafer zones** 可以把晶圓分區。Maps 和 Vmin info. 共用同一個設定。在 Maps 開關分區時，晶圓順序和各圖內的捲動位置會保留。','**Center / Middle ring / Edge**：三個 die 數相同的環，可以用滑塊調整比例。**Quadrants**：分成 2 到 4 份，用圓形把手旋轉。','**Custom**：在模擬晶圓上框選或點選 die 來定義一個區域，再按 **+ Area** 新增下一個。在相同的 die 上再做一次就會移除。其餘的 die 自動成為最後一區。','**Saved zones** 可以替分區命名並保存在 Database。','在 Maps 或 Vmin info. 的晶圓圖上按右鍵，選 **Add to Wafer zones** 可以把它放到模擬晶圓旁邊，分區關閉時會自動打開。**Remove from Wafer zones** 可以移除。']],
   ['和模擬晶圓對照',['抓住 Map 的標題拖到分區面板，或在 **Compare with a wafer** 選擇晶圓。兩片晶圓上都可以畫區域。']],
   ['各分區的中位數',['每片晶圓一列。紅色是該列最高的分區。Gap 是最高和最低中位數的差，以及這個差占最低值的百分比。']]],
 lot:[
-  ['Box plot（箱型圖）',['箱子是 Q1 到 Q3，中間的線是中位數。鬚線延伸到 1.5 × IQR 以內最遠的讀值，紅點是離群值。點擊任一點可以查看該 chip 和數值。Q1、IQR、P95、平均和標準差等統計值列在 **Export Excel**。','中位數最低和最高的晶圓會特別標示。圖表上方可以開關標示和中位數標籤。']],
+  ['Box plot（箱型圖）',['選定單一 Stage 與電流或整顆晶片的 Fail Bit Count 測項，按 **Wafer Maps →** 可在 Maps 查看圖表中的晶圓。點擊資料點後，按明細列的 **Show die →** 可定位該片上的晶粒。箱子是 Q1 到 Q3，中間的線是中位數。鬚線延伸到 1.5 × IQR 以內最遠的讀值，紅點是離群值。點擊任一點可以查看該 chip 和數值。Q1、IQR、P95、平均和標準差等統計值列在 **Export Excel**。','中位數最低和最高的晶圓會特別標示。圖表上方可以開關標示和中位數標籤。']],
   ['直方圖與高斯分布',['長條是實際數量，所有資料使用相同的分組，每個 Lot 或分區一種顏色。Gaussian 會加上相同平均值和標準差的常態曲線，虛線是 ±σ。','CURRENT 至少要有 8 個數值，其中 4 個不同，才會畫曲線。FBC 是計數、Vmin 是階梯電壓，所以不畫曲線。']],
   ['ECDF（累積分布）',['小於或等於某個數值的讀值占多少百分比。曲線越靠左，讀值越低。','**Reach** 輸入一個累積百分比，圖上會標出每個 Lot 有這麼多比例的讀值小於或等於多少。滑鼠移到圖上可以讀其他百分比，點一下就會保留。']],
   ['Sigma',['常態機率圖。虛線通過 Q1 和 Q3，讀值貼著虛線代表接近常態分布，彎曲代表有尾端。**Sigma range** 設定尾端要畫到多遠。']],
   ['By wafer 與圖例',['**By wafer** 讓 **Gaussian**、**ECDF**、**Sigma** 每片晶圓各畫一條曲線，**By Lot** 是預設的畫法。滑鼠移到曲線或圖例的名稱上，該片就會突顯。ECDF 會標出 **Reach** 處最低與最高的晶圓。Gaussian 只畫曲線，Expected count 是常態曲線在 **Histogram** 一個分組裡應有的讀值數。','每片晶圓各有一種顏色，選多個 Lot 時每個 Lot 各用一段色系。**Sigma** 維持每個 Lot 一種色系。三種圖都會標示兩片：藍色的中位數最好，紅色最差。按 **Lower is better ⇄** 可以對調。名稱採簡寫：X000#01 是 FAX000 的 #01。簡寫後會重複的 Lot 會保留較長的名稱。**Legend** 可以隱藏或顯示圖例，匯出的圖片也一樣。這時 **Export Excel** 會逐片列出，並使用完整名稱。']],
   ['標記線',['**+ Mark line** 在指定的讀值畫一條線，例如 C1 和 C2 之間的電流界線。可以輸入數值或直接拖曳，並在旁邊寫註解。每條線會顯示有幾顆 chip 高於它、幾顆等於或低於它；超過 **Max value** 的讀值也算在內。註解會放在遮住最少資料的位置，點擊它就能修改文字。','**List chips** 列出線任一側 chip 的 X / Y。每個測項最多保留 4 條線，各種圖都看得到。匯出的圖片會包含標記線，**Export Excel** 會加上每片晶圓的顆數，以及每條線的 chip 清單。在 sweep 中，標記線計算所有開啟測項的讀值，清單會列出每個測項各有幾筆。']],
   ['兩張圖並排',['把圖表類型（例如 **Gaussian**）往下拖到左半邊或右半邊。拖曳中間的分隔線可以調整寬度，按 **✕** 關閉其中一張。']],
-  ['Index 與 Item',['**Item** 依測項名稱把相同類別放在一起，不受 Test Flow 群組限制，例如 Scan0、Scan1、pBL Write、Retention。電流排在最前面，分成 **ISB_VDDIT**、**ISB_VDD** 與 **ISB_VDDC**。每一列有編號、名稱、電壓與 Test Flow 群組。','Database 的 **Current sweep** 可同時看多個電流測項：同一測項的各個電壓，或同一電壓的各個 pattern。每個 Lot 的每個測項各有一個 box，以線連接中位數，下方可展開的表格列出數值。**By wafer** 改為顯示每片晶圓。點擊圖表上方的測項可以關閉或再打開，圖表、表格和匯出只包含開啟的測項。不同階段的測項（例如 After Function）各自成組。下方的 **Sweep** 群組以相同方式顯示同一 pattern 在各電壓的 Fail Bit Count，群組名稱與 FBM info. 相同，說明 AFM Reset 的情況。每個 box 是該測項自己的 FBC。','**Index** 可選 **Current**、**Fail Bit Count** 或兩者都列。分類來自 Test Flow 的 G 欄 **Test Cat.**，標為 -、Power pin、Vmin 的測項不列出。選 Fail bit 測項時，**Block** 可以從整顆 chip 切換成所有 block 或單一 BLK。','Maps 有相同的兩個選單，Split Analysis 的測項也用相同的分類。']]],
+  ['Index 與 Item',['**Item** 依測項名稱把相同類別放在一起，不受 Test Flow 群組限制，例如 Scan0、Scan1、pBL Write、Retention。電流排在最前面，分成 **ISB_VDDIT**、**ISB_VDD** 與 **ISB_VDDC**。每一列有編號、名稱、電壓與 Test Flow 群組。','Database 的 **Current sweep** 可同時看多個電流測項：同一測項的各個電壓，或同一電壓的各個 pattern。每個 Lot 的每個測項各有一個 box，以線連接中位數，下方可展開的表格列出數值。**By wafer** 改為顯示每片晶圓。點擊圖表上方的測項可以關閉或再打開，圖表、表格和匯出只包含開啟的測項。**Max value** 設定縱軸上限，避免少數離群值壓縮 box；超出的讀值以紅色 ▲ 標示。不同階段的測項（例如 After Function）各自成組。下方的 **Sweep** 群組以相同方式顯示同一 pattern 在各電壓的 Fail Bit Count，群組名稱與 FBM info. 相同，說明 AFM Reset 的情況。每個 box 是該測項自己的 FBC。','**Index** 可選 **Current**、**Fail Bit Count** 或兩者都列。分類來自 Test Flow 的 G 欄 **Test Cat.**，標為 -、Power pin、Vmin 的測項不列出。選 Fail bit 測項時，**Block** 可以從整顆 chip 切換成所有 block 或單一 BLK。','Maps 有相同的兩個選單，Split Analysis 的測項也用相同的分類。']]],
 analysis:[
   ['尋找類似的晶圓',['在 Maps 或 Vmin info. 打開 **Wafer zones**，把一片晶圓放到模擬晶圓旁邊，再按 **Find similar wafers**。會比對 Database 裡的所有晶圓，不限於目前選取的。']],
   ['Separation（分離度）',['從區域內和區域外各取一顆 die，區域內較高（或較低）的比例。50% 代表沒有差異。','判定為類似的條件：至少 67% 的配對偏向同一邊，而且碰巧發生的機率低於 1%（Mann-Whitney）。每片晶圓只和自己比較，所以整片都偏高的晶圓不會列入。','比較 Vmin 時，沒有失效和 ≤ 視為最低，在最高電壓就失效視為最高；**?** 和缺少的資料不計入。位置相同不代表原因相同。']]],
 margin:[
-  ['匯入 WAT',['**Import WAT** 可以選 Excel 或 CSV，欄位要有 Lot、Wafer、Site，以及 PU、PG、PD 的 Vt、Idsat、Ioff。Ion 會當作 Idsat 使用；**Cell model** 裡的 **Ion at Vg = Vd** 是量測時的電壓，預設 0.9 V，可以修改。單位請寫在欄名裡，例如 PU Vt (mV)。**Load example** 會匯入一份模擬資料。','左右元件必須先合併成一組 PU、PG、PD。同一片晶圓重新匯入時，會取代先前的 site。可以沒有 Ioff，這時改用 **Cell model** 裡的 swing。']],
+  ['匯入 WAT',['寬螢幕左側是 WAT and Mode，右側是位置圖。**Import WAT** 可以選 Excel 或 CSV，欄位要有 Lot、Wafer、Site，以及 PU、PG、PD 的 Vt、Idsat、Ioff。Ion 會當作 Idsat 使用；**Cell model** 裡的 **Ion at Vg = Vd** 是量測時的電壓，預設 0.9 V，可以修改。單位請寫在欄名裡，例如 PU Vt (mV)。**Load example** 會匯入一份模擬資料。','左右元件必須先合併成一組 PU、PG、PD。同一片晶圓重新匯入時，會取代先前的 site。可以沒有 Ioff，這時改用 **Cell model** 裡的 swing。']],
   ['在晶圓上設定 site',['**By site**：先選 site，再點選 chip，或框選 test key 附近的 chip。再選一次相同的 chip 就會取消。**Use X, Y of file** 用檔案的座標設定還沒標記的 site，**Undo** 回到上一步。每次修改都會立即儲存；還沒匯入 WAT 也可以先設定，用 **＋ Site** 增加 site。**Remove Site** 移除選取的 site，**Clear** 只清除 chip，**Reset map** 全部重置。','**Positions of**：預設 Map 適用於所有 Lot，一開始使用檔案的 X、Y。檔案沒有座標時，編號為 1 到 5、9 或 13 的 site 會套用內建配置，請和實際的 test key 位置核對。選擇某個 Lot 或某片晶圓，就可以設定它自己的 Map；**Use default map** 會取消這份設定。','**Mapping**：每個 WAT 點依檔案的 X、Y 對應到 chip。','**Chips around a site**：只標一顆 chip 的 site 會連同鄰近的 chip 一起計算；標了好幾顆時，就只用這幾顆。']],
   ['Read SNM 與 Write trip',['**Read SNM** 是讀取蝴蝶圖中最大的正方形，代表讀取時能承受多少雜訊。**Write trip** 是 word line 為 VDD 時，使 cell 翻轉的 bit line 電壓：越高越容易寫入，低於 0 就需要負的 bit line。','兩者都由模型算出，代表每個 site 的典型 cell，適合比較 site 和晶圓，不能用來 sign-off。最弱的 bit 由左右 mismatch 決定，這份 WAT 沒有這項資料。Cell VDD 請設在想看的 Vmin 附近。']],
   ['WAT Summary 與規格',['點擊參數，可以看它的趨勢、關聯和晶圓圖。**Edit limits** 可以輸入 LSL、Target、USL。Cpk 使用晶圓內的 σ，Ppk 使用全部 site 的 σ；Ioff 兩者都先取對數。']],
@@ -70,9 +70,10 @@ vmin:[
   ['ECDF（累積分布）',['Vmin 小於或等於各電壓的 chip 占多少百分比。沒有失效和 ≤ 的 chip 從最低一階開始計入，缺少或不完整的資料不計入。','**Reach** 會在指定的百分比畫一條線，並顯示每條曲線到達該比例時的電壓。']],
   ['0–n bit：圖表',['在一整段允許的 Fail bit 數內比較晶圓或 Lot。每條線代表能涵蓋 **Reach** 比例的 chip 的 Vmin 電壓。線與線之間稍微錯開，避免互相遮住。','範圍和 Reach 不受頁面最上方的 Vmin(FBC1) 影響。']],
   ['0–n bit：Level、Gap 與 Pairs',['**Level**：先算每顆 chip 在整段範圍內的平均電壓階，再取所有 chip 的中位數。第 1 階是最低電壓，所以越低越好。**≈ V** 是對應的電壓。','**Gap**：n bit 比 0 bit 低了幾階。Gap 大，代表 Vmin 是由少數弱 bit 決定。','**Pairs**：和參考組兩兩相比，一顆 chip（By Lot 時為一片晶圓）較高或較低的比例。']],
-  ['0–n bit：判定結果',['判定有差異必須同時符合：至少 67% 的配對偏向同一邊、碰巧發生的機率低於 1%（Mann-Whitney）、兩條線相差至少一階。By Lot 時每一邊需要 5 片晶圓。','同一張圖有多個 Pattern 時，每顆 chip 和自己比較：至少 67% 偏向同一邊、機率低於 1%（符號檢定），而且相差至少一階。By Lot 時需要 7 片晶圓。','只要有任何一個 bit 數無法判定，該 chip 就不列入。']],
+  ['0–n bit：判定結果',['判定有差異必須同時符合：至少 67% 的配對偏向同一邊、碰巧發生的機率低於 1%（Mann-Whitney）、兩條線相差至少一階。By Lot 時每一邊需要 5 片晶圓。','同一張圖有多個 Pattern 時，每顆 chip 和自己比較：至少 67% 偏向同一邊、機率低於 1%（符號檢定），而且相差至少一階。By Lot 時需要 7 片晶圓。','只要有任何一個 bit 數無法判定，該 chip 就不列入。','點欄位標題可排序：先由低到高，再由高到低，第三次回到頁面順序。表格上方的 **Higher Vmin**、**Lower Vmin** 與 **No clear difference** 只顯示該類結果與參考組。**Export Excel** 一律列出全部的列，並套用表格的顏色。']],
   ['每顆 chip 的 Vmin level',['每顆 chip 一個點，代表它在整段範圍內的平均電壓階。可以看出被中位數蓋掉的個別異常 chip。點擊任一點會打開它的 Chip Vmin Check。','這張圖和 Database 的 Box plot 相同：藍色是最好的晶圓，紅色是最差的。**Median labels** 顯示最接近中位數的電壓階。拖曳下緣可調整高度，兩頁共用同一個高度。']],
-  ['Sigma',['σ 的算法：所有 chip 的 Fail bit 總數 ÷ 測試的 bit 總數，再換算成單邊常態分位數。線越高越好。正常的 bit cell 會接近直線，彎曲或變平代表可能有缺陷。','空心符號代表沒有 Fail bit，所以實際的 σ 比符號更高。目標 σ 的電壓取自兩個測試電壓之間的直線。結果不受 Vmin(FBC1) 影響。','**Exclude outlier chips** 會排除 Fail bit 超過該片 Q3 + 3 × IQR，而且至少有 100 個 Fail bit 的 chip。']],
+  ['Sigma',['σ 的算法：所有 chip 的 Fail bit 總數 ÷ 測試的 bit 總數，再換算成單邊常態分位數。線越高越好。正常的 bit cell 會接近直線，彎曲或變平代表可能有缺陷。','空心符號代表沒有 Fail bit，所以實際的 σ 比符號更高。目標 σ 的電壓取自兩個測試電壓之間的直線。結果不受 Vmin(FBC1) 影響。','**Exclude outlier chips** 會排除 Fail bit 超過該片 Q3 + 3 × IQR，而且至少有 100 個 Fail bit 的 chip。','每個 bit 都有自己的 Vmin，合起來是一條鐘形曲線。σ 就是平均到測試電壓的距離，以標準差為單位。點擊圖可放大並調整數值。']],
+  ['Correlation（兩個 Monitor 的相關性）',['同一顆 chip 在兩個 Monitor 的 Vmin，通常是 R-Low pBL 和 W-Low pBL，可用 **X** 和 **Y** 選擇。**By chip**：每個 Lot 一張圖，以 Lot 為標題，軸和圓點比例都相同。**Worst** 標出該 Monitor 的 Vmin 中位數最高的 Lot。圓點越大，代表落在這組電壓的 chip 越多。顏色表示哪個 Monitor 的 Vmin 較高，也就是這顆 chip 受哪一邊限制。虛線上兩者相等。**By wafer**：每片晶圓一個點，位置是兩個中位數。','**r** 是排名相關係數，範圍 −1 到 +1。小於 0：讀較弱的 chip 寫較強，屬於讀寫取捨，例如 pass gate 強弱偏移。大於 0：兩邊一起變差，較像變異偏大或缺陷。接近 0：兩者應分開分析。','**r inside wafers** 只拿 chip 和同一片晶圓的 chip 比較，**r between wafers** 比較同一個 Lot 內各片的中位數。兩者可能不同，要分開看。chance 是碰巧發生的機率，只提供晶圓的，因為相鄰的 chip 並不獨立。','沒有失效和 ≤ 算最低的位置，在最高電壓就失效算最高的位置。任一個 Monitor 無法判定的 chip 不列入。相關不能證明原因，請到 Split Analysis 比較 recipe。']],
   ['Chip Vmin Check',['點擊 Map 上的 chip。第一張表列出 0 到 10 bit 的 Vmin。第二張表列出每個失效位址：P 是通過，F 是失效，深紅色是第一次失效，★ 是 Vmin。','**Fail Bit**：測試回報的失效數。**Recorded**：有列出位址的數量。**Total**：到該電壓為止，不重複的 Fail bit 總數。']],
   ['BLK Vmin Map',['該 chip 256 個 BLK 各自的 Vmin。BLK 0 在左上角，由上往下編號，排滿一欄再換右邊一欄。點擊任一 BLK 會列出它的失效位址。']]],
 fbm:[
@@ -108,7 +109,7 @@ settings:[
   ['站別溫度',['為 WT2、WT3、FT2、FT3、QT2、QT3 選擇 **High**（高溫）或 **Low**（低溫），再點一次已選的按鈕可取消。Raw data 沒有溫度資訊，所以未選擇時不會自行假設。','**Test data** 會和資料庫比對：該站有幾片晶圓；有資料但未選溫度時以紅字提醒。選好的溫度會顯示在 Flow / Stage 選單、Wafer Map 與圖表標題下方的站別後面，不影響任何計算結果。FT 與 QT 先保留設定，供日後使用。']],
   ['Address Failure Type',['**WL**：同一條 WL 上、跨所有 IO 的 Fail bit 數，不必連續。**BL**：同一個 IO、同一條 BL 上的 Fail bit 數，不必連續。','**Huge-Bits**：集中成一塊、互相連接的 Fail bit 數；細長的區域算 WL 或 BL。**Whole line**：整條線失效的比例，BL 以 1,024 bit、WL 以 256 bit 計算。','**IO**：一個 IO 的 BL15 和下一個 IO 的 BL0 是否算相鄰。欄位留空時使用灰色的預設值。']],
   ['各頁共用選片',['開啟時，頁面會沿用前一頁選取的 Lot 和晶圓。在別頁改過選取後才會再次沿用，因此某一頁另外選的晶圓會保留到那時。關閉時，每頁各自保留自己的選取。']],
-  ['動畫與玻璃效果',['開啟：播放所有動畫，玻璃有模糊效果。關閉：換頁、收折和圖表直接切換，玻璃改為純色，電腦的負擔最小。選擇會保存；還沒選過時，跟隨 Windows 或 macOS 的動畫設定。']]]};
+  ['動畫與玻璃效果',['開啟時，圖表短暫淡入，玻璃有模糊效果。大型表格只在前幾列播放進場動畫。關閉：換頁、收折和圖表直接切換，玻璃改為純色，電腦的負擔最小。選擇會保存；還沒選過時，跟隨 Windows 或 macOS 的動畫設定。']]]};
 // Words of the Guide itself and of its pictures. {0} is replaced by a number.
 const guideTerms={
   'Everywhere':'共通操作','All':'全部','Open page →':'開啟頁面 →','Search the Guide':'搜尋功能解說','{0} result':'{0} 筆結果','{0} results':'{0} 筆結果','Nothing found. Try another word.':'找不到，請換個關鍵字。',
@@ -123,7 +124,11 @@ const guideTerms={
   '{0} in one BLK':'一個 BLK 裡的 {0}','One IO, WL 0 to 1023: 1,024 bits':'單一 IO，WL 0 到 1023：1,024 bit','16 IO × 16 BL: 256 bits':'16 IO × 16 BL：256 bit',
   '≥ {0} connected bits, length < 2 × width, ≥ 40 % of the frame filled':'相連 ≥ {0} bit，長度 < 2 × 寬度，外框填滿 ≥ 40 %','Not: 3 lines':'不算：3 條線','Too long and narrow. Each line at its limit counts as 1':'太細長。每條達到門檻的線各算 1',
   'Not: BL + WL':'不算：BL + WL','Less than 40 % of the frame filled':'外框填滿不到 40 %','3 or more in a row, below the BL limit of {0}':'連續 3 個以上，但未達 BL 門檻 {0}','Corners and steps':'轉角和階梯形',
-  'Blocks other than 2 × 2, below {0} bits':'2 × 2 以外的方塊，未達 {0} bit','Not: 2 × 1-Bit':'不算：2 個 1-Bit','Touching at a corner is not connected':'角碰角不算相連'};
+  'Blocks other than 2 × 2, below {0} bits':'2 × 2 以外的方塊，未達 {0} bit','Not: 2 × 1-Bit':'不算：2 個 1-Bit','Touching at a corner is not connected':'角碰角不算相連',
+  'Click to enlarge and try the values':'點擊放大並調整數值','Bell curve of the bit Vmin':'Bit Vmin 的鐘形曲線','Close':'關閉','Wide':'較分散','Narrow':'較集中','Narrowest, but the mean is too high':'最集中，但平均太高',
+  'Mean {0} V':'平均 {0} V','Test voltage {0} V':'測試電壓 {0} V','Fail':'Fail 區','Distance':'距離','Share of fail bits':'Fail bit 比例','Fail bits per 64 Mbit chip':'每顆 64 Mbit chip 的平均 Fail bit',
+  'Mean Vmin':'平均 Vmin','Standard deviation':'標準差','Test voltage':'測試電壓',
+  'Example values, not your wafers. At 5σ only 1 bit in 3.5 million fails, too few to see at this scale.':'示範用的數值，不是你的晶圓資料。5σ 時約 350 萬個 bit 才有 1 個 Fail，在這個比例下看不到。'};
 // Until someone chooses a language in the Guide, the system decides.
 const guideLanguage=()=>pageStore.get('studio.guideLanguage')??(/^zh/i.test(navigator.language)?'zh':'en');
 const guideFill=(text,...values)=>text.replace(/\{(\d)\}/g,(_,i)=>values[i]);

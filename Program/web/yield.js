@@ -257,8 +257,7 @@ function drawMaps(rows){
  const box=grid.querySelector('.yt-map').viewBox.baseVal, count=plural(rows.length,'wafer');
  const heading='Yield Map '+bl, context=$('scope').value+' · '+count;
  bar.append(info,keys,mapSheetActions({grid,width:box.width,height:box.height,heading,context,panel:catPanel(legend),
-  // As many columns as the page shows now.
-  get columns(){return getComputedStyle(grid).gridTemplateColumns.split(' ').length;},
+  get columns(){return withMapExportLayout(grid,()=>getComputedStyle(grid).gridTemplateColumns.split(' ').length);},
   tables:()=>mapSheets(heading,context),
   resetId:'yt-reset-order',moved:mapsMoved(placed),reset(){placed.order=[];placed.pins=[];render();},
   scope:{lot_scopes:lotScopes(rows),category:'Yield',item:bl,filename:heading+' '+count}}));

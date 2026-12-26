@@ -42,7 +42,8 @@ body,.nav {--mark:var(--film)}
 
 /* Soft light behind the glass, in the tint of the page. */
 body {color:var(--ink);background:var(--page)}
-body::before {content:"";position:fixed;inset:0;z-index:-1;--glow:var(--film);transition:--glow .7s var(--ease);background:
+/* Paint the full-window gradients once per page change. */
+body::before {content:"";position:fixed;inset:0;z-index:-1;--glow:var(--film);background:
   radial-gradient(58vw 62vh at -4% 4%,color-mix(in oklab,var(--glow) 44%,transparent),transparent 72%),
   radial-gradient(52vw 40vh at 78% -10%,color-mix(in oklab,var(--glow) 30%,transparent),transparent 74%),
   radial-gradient(46vw 60vh at 2% 108%,color-mix(in oklab,var(--glow) 26%,#7fb2ff66),transparent 70%)}
@@ -189,8 +190,8 @@ tr[aria-selected=true] :is(th,td),#page-yield .yt-find tr[aria-selected=true] td
 .fbm-table td.fbm-now {background:color-mix(in srgb,var(--film) 14%,var(--paper))}
 
 /* A page comes in once when it is opened. Its content then stands still. */
-.page:not([hidden]) {animation:enter .5s var(--ease)}
-@keyframes enter {from {opacity:0;transform:translateY(14px)}}
+.page:not([hidden]) {animation:enter .22s var(--ease)}
+@keyframes enter {from {opacity:0;transform:translateY(6px)}}
 @keyframes pop {from {opacity:0;transform:scale(.86)}}
 @keyframes drop {from {opacity:0;transform:translateY(-12px)}}
 .calm :is(.page,.map-menu,dialog,#notice) {animation:none!important}
@@ -270,8 +271,19 @@ input.lot-label-edit.lot-label-edit.lot-label-edit {background:#fff;color:#1d243
 .lot-label-edit {position:fixed;z-index:60;height:30px;text-align:center;font-weight:700;box-shadow:0 6px 22px #0005}
 
 /* Database: the chart takes the room, its texts share one line. */
-.lot-plot .toolbar {padding:8px 12px;gap:6px 14px}
-.chart-side {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 14px;margin-left:auto}
+.lot-plot .toolbar {padding:8px 12px;gap:6px 10px}
+.chart-side {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 10px;margin-left:auto}
+.lot-plot .toolbar .chips {margin-right:0}
+.page .lot-plot .toolbar .chips button {padding:0 9px}
+.lot-plot .toolbar label {gap:5px}
+.lot-plot .toolbar .chart-width input {width:56px}
+.lot-plot .toolbar .chart-height input {width:66px}
+.lot-plot .toolbar .chart-max input {width:72px}
+.lot-plot .toolbar input[type=range] {width:76px}
+.lot-plot .toolbar .chart-export-actions {flex-wrap:nowrap;align-items:center;gap:4px}
+.chart-export-actions.short::before {content:'Export';color:var(--muted);font-size:13px}
+.lot-plot .toolbar .chart-export-actions.short button.quiet {padding-inline:9px}
+.export-word {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre}
 .lot-chart-heading {align-items:center;padding:8px 14px 2px;gap:10px}
 .lot-chart-heading>div:first-child {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;min-width:0;flex:1}
 .lot-chart-subtitle {margin:0;font-size:12.5px}
@@ -298,6 +310,26 @@ details[open]::details-content {height:auto}
 .picker-fields {display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:6px 0;min-height:30px}
 .picker-fields label {display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}
 .picker-fields select {min-width:72px;max-width:min(100%,620px);text-overflow:ellipsis}
+/* Respond to the workspace width, including when the sidebar folds. */
+.mar-workspace {container:wat / inline-size;display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+#page-margin .mar-workspace>.fbm-card {box-sizing:border-box;margin:0;min-width:0;flex:1 1 100%}
+.mar-workspace .vm-map-heading,.mar-wafer .zone-actions {flex-wrap:wrap}
+.mar-wafer .zone-side {min-width:0}
+.zone-switch input[type=checkbox],.zone-switch input[type=checkbox]::before {transition-duration:.14s}
+@container wat (min-width:1120px) {
+  #page-margin .mar-workspace>.mar-setup {flex:0 0 clamp(336px,27cqw,420px)}
+  #page-margin .mar-workspace>.fbm-card:last-child {flex:1 1 0}
+  .mar-setup .vm-map-heading {row-gap:12px}
+  .mar-setup>.picker-fields {display:grid;gap:12px}
+  .mar-setup #mar-mode {justify-self:start}
+  .mar-setup>.picker-fields label {width:100%}
+  .mar-setup>.picker-fields :is(select,input) {margin-left:auto}
+  .mar-setup #mar-target {max-width:calc(100% - 104px)}
+  .mar-setup .mar-model {margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+  .mar-wafer>svg {width:min(440px,48%)}
+  .mar-wafer .zone-side {max-width:680px}
+  .mar-wafer .mar-sites {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .picker-row {display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 0;border-top:1px solid var(--border);--accent:var(--film)}
 .picker-row>b:first-child {min-width:74px;font-size:13px;text-align:center}
 .picker-row>b:not(.pill) {text-align:left!important}
@@ -361,6 +393,36 @@ body[data-page=guide] #look {margin-left:auto}
 @media (max-width:1150px) {#fbm-rules {grid-template-columns:repeat(3,minmax(0,1fr))}}
 #fbm-rules b {color:var(--ink)}
 #fbm-rules svg {width:96px;height:96px;border-radius:8px}
+#page-guide #guide-bell {display:block;width:min(100%,560px);margin:8px 0 2px;padding:10px 14px 12px;border:1px solid var(--border);border-radius:18px;background:var(--paper);color:var(--muted);text-align:center;cursor:zoom-in}
+#page-guide #guide-bell:hover {border-color:var(--film)}
+:is(#guide-bell,#bell-box) svg {display:block;width:100%;height:auto;font-family:var(--face)}
+:is(#guide-bell,#bell-box) svg text {fill:var(--muted);font-size:13px;font-weight:600}
+:is(#guide-bell,#bell-box) svg .bell-strong {fill:var(--ink);font-size:15px;font-weight:700}
+.bell-fail {fill:#e0393e;opacity:.15}
+.bell-area {fill:#2f7de0;opacity:.2}
+.bell-curve {fill:none;stroke:#2f7de0;stroke-width:2.5}
+.bell-axis {stroke:var(--muted)}
+.bell-mean {stroke:var(--muted);stroke-dasharray:4 3}
+.bell-volt {stroke:#e0393e;stroke-width:2}
+.bell-gap {fill:none;stroke:var(--ink);stroke-width:1.5}
+#bell-box {--film:#5a5fd6;box-sizing:border-box;width:min(920px,calc(100vw - 48px),max(600px,calc((100vh - 400px)*2.3)));padding:20px 26px 22px;background:var(--solid)}
+#bell-box[open] {animation:none}
+#bell-box::backdrop {background:#08090fc7;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:bell-fade .4s var(--ease)}
+#bell-box.bell-leaving::backdrop {opacity:0;transition:opacity .26s}
+@keyframes bell-fade {from {opacity:0}}
+.calm #bell-box::backdrop {-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
+.bell-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.bell-head h2 {margin:0;font-size:19px}
+#bell-box .chips {width:fit-content;max-width:100%;flex-wrap:wrap}
+.bell-plot {margin:12px 0}
+.bell-numbers {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.bell-numbers div {padding:10px 14px;border-radius:16px;background:var(--track)}
+.bell-numbers span {display:block;font-size:13px;color:var(--muted)}
+.bell-numbers b {font-size:22px;font-variant-numeric:tabular-nums}
+.bell-fields {display:grid;gap:8px;margin:16px 0 12px}
+.bell-fields label {display:grid;grid-template-columns:130px minmax(0,1fr) 64px;align-items:center;gap:12px}
+.bell-fields b {color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+#bell-box p {margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
 ::highlight(guide) {background:#ffd84d;color:#1d1d25}
 
 /* Dark mode: colors with a meaning keep their hue. */
@@ -375,6 +437,7 @@ body[data-page=guide] #look {margin-left:auto}
 .dark .vm-audit-table .vm-pass {background:#1b3020;color:#a4dc8c}
 .dark .vm-audit-table .vm-star,.dark .vm-range-better {color:#7db2ff}
 .dark .vm-audit-table .vm-first-fail>.vm-star {color:#ffe04d}
+.dark .vm-range-none {color:#a9aab8}
 .dark .vm-range-worse,.dark #page-yield td.yt-top,.dark :is(.vm-error,.flow-error,.split-error,.fbm-not b) {color:#ff7f86}
 .dark #page-yield :is(td,th).nat {background:#15301f}
 .dark #page-yield :is(td,th).rep {background:#3a2611;color:#ffc48a}
@@ -450,6 +513,30 @@ body[data-page=guide] #look {margin-left:auto}
 /* Setting: animations and glass turned off. The glass then is a plain tint. */
 .calm :is(.sidebar,.top,.map-menu,#split-parts,.guide-find) {-webkit-backdrop-filter:none;backdrop-filter:none}
 .calm :is(.top,#split-parts,.map-menu,.guide-find) {background:color-mix(in srgb,var(--film) 7%,var(--solid))}
+/* Zoom resizes existing cards without rebuilding the charts. */
+.map-zoom {display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap}
+.map-zoom input[type=range] {width:clamp(90px,8vw,136px);margin:0;cursor:pointer}
+.map-zoom span {min-width:65px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wm-sheet-actions {flex-wrap:wrap;align-items:center}
+.wm-sheet-actions .map-zoom,#mar-map-tools .map-zoom {margin-right:10px}
+[data-map-columns="5"] {--zoom-count:5}
+[data-map-columns="4"] {--zoom-count:4}
+[data-map-columns="3"] {--zoom-count:3}
+[data-map-columns="2"] {--zoom-count:2}
+[data-map-columns="1"] {--zoom-count:1}
+[data-map-columns] {grid-template-columns:repeat(var(--zoom-count),minmax(0,1fr))!important}
+[data-map-columns]>article {min-width:0;container-type:inline-size;--map-cell-limit:144px;--map-cell-min:16px}
+[data-map-columns] :is(.wm-pane svg,svg.yt-map) {max-width:none!important}
+[data-map-columns] :is(.wm-tile-head,.vm-map-heading)>div:first-child {min-width:0;overflow-wrap:anywhere}
+[data-map-columns] .wm-stats {flex-wrap:wrap}
+@container (max-width:290px) {
+  [data-map-columns] .wm-tile-head {padding:9px 10px;gap:4px}
+  [data-map-columns] .wm-tile-head strong {font-size:16px}
+  [data-map-columns] .wm-stats {padding:7px 10px;gap:5px 10px}
+  [data-map-columns] .wm-stats b {font-size:13px}
+  [data-map-columns] .wm-stats span {font-size:11px}
+  [data-map-columns] .wm-readout {padding:8px 10px}
+}
 /* Maps below the window are laid out when they come near it. */
 :is(#db-view,#vm-maps,#fbm-maps,#cor-maps,#an-view) :is(article.wm-tile,article.vm-map-card) {content-visibility:auto;contain-intrinsic-size:auto 480px}
 #split-cmp-monitor,.picker-fields select:is(#fbm-monitor,#db-item,#lot-series) {max-width:min(460px,60vw);text-overflow:ellipsis}

@@ -475,7 +475,7 @@ function drawnPage(node){
   return svg;
 }
 async function exportPageImage(node,label,context,scope,format){
-  const svg=drawnPage(node),host=el('div',null,'wm-export-host');
+  const svg=withMapExportLayout(node,()=>drawnPage(node)),host=el('div',null,'wm-export-host');
   Object.assign(svg.dataset,{lotContext:context,lotExport:JSON.stringify(scope)});
   // Computed styles exist only while the drawing is in the page.
   host.append(svg);
@@ -638,28 +638,30 @@ function titleEditor(key,usual,changed){
 
 // Legend entries line up in columns, below each other: between the rows of several legends,
 // and within one legend that needs more than one row.
-function alignLegends(legends){
+function alignLegends(legends,together){
   legends=legends.filter(legend=>legend.offsetWidth&&legend.children.length);
   const items=legends.map(legend=>[...legend.children]);
   for(const item of items.flat())item.style.minWidth='';
   const width=item=>Math.ceil(item.getBoundingClientRect().width);
-  if(items.length>1){
+  if(together&&items.length>1){
     const columns=[];
     for(const row of items)row.forEach((item,i)=>{columns[i]=Math.max(columns[i]??0,width(item));});
     for(const row of items)row.forEach((item,i)=>{item.style.minWidth=columns[i]+'px';});
-  }else if(items.length&&items[0].at(-1).offsetTop>items[0][0].offsetTop+4){
-    const widest=Math.max(...items[0].map(width));
-    for(const item of items[0])item.style.minWidth=widest+'px';
+  }else{
+    // Measure both panes before changing either one's layout.
+    const widths=items.map(row=>row.at(-1).offsetTop>row[0].offsetTop+4?Math.max(...row.map(width)):0);
+    items.forEach((row,i)=>{
+      if(widths[i])for(const item of row)item.style.minWidth=widths[i]+'px';
+    });
   }
 }
 // Charts side by side are aligned on their own, charts below each other together.
 function keepLegendsAligned(host,together){
-  const align=()=>{
-    const legends=[...host.querySelectorAll('.chart-legend')];
-    if(together)alignLegends(legends);
-    else for(const legend of legends)alignLegends([legend]);
-  };
-  new MutationObserver(align).observe(host,{childList:true,subtree:true});
+  const align=()=>alignLegends([...host.querySelectorAll('.chart-legend')],together);
+  new MutationObserver(changes=>{
+    // Curve, marker and cursor updates leave the HTML legends in place.
+    if(changes.some(change=>!change.target.closest('svg')))align();
+  }).observe(host,{childList:true,subtree:true});
   new ResizeObserver(align).observe(host);
 }
 

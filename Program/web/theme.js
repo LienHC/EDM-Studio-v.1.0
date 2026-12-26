@@ -74,7 +74,7 @@ const spring=getComputedStyle(document.documentElement).getPropertyValue('--spri
     const wide=side.offsetWidth,left=main.offsetLeft;
     fold();
     if(calm()||!wide||!side.offsetWidth)return;
-    const timing={duration:480,easing:'cubic-bezier(.2,.8,.2,1)'};
+    const timing={duration:280,easing:'cubic-bezier(.2,.8,.2,1)'};
     document.body.style.overflowX='clip';
     side.animate([{width:wide+'px'},{width:side.offsetWidth+'px'}],timing);
     main.animate([{transform:'translateX('+(left-main.offsetLeft)+'px)'},{transform:'none'}],timing).onfinish=()=>{document.body.style.overflowX='';};
@@ -89,10 +89,10 @@ const spring=getComputedStyle(document.documentElement).getPropertyValue('--spri
   addEventListener('click',event=>{before=event.target.closest?.(button)&&!calm()?new Map(cellsOf().map(cell=>[cell,cell.getBoundingClientRect()])):null;},true);
   addEventListener('click',()=>{
     if(!before)return;
-    const timing={duration:420,easing:'cubic-bezier(.2,.8,.2,1)'};
+    const timing={duration:260,easing:'cubic-bezier(.2,.8,.2,1)'};
     const moves=cellsOf().map(cell=>[cell,cell.getBoundingClientRect(),before.get(cell)]);
     for(const [cell,now,old] of moves){
-      if(!now.width)continue;
+      if(!now.width||now.right<=0||now.left>=innerWidth)continue;
       if(!old?.width)cell.animate([{opacity:0,transform:'translateX(-24px)'},{opacity:1,transform:'none'}],timing);
       else if(Math.abs(old.left-now.left)>1)cell.animate([{transform:'translateX('+(old.left-now.left)+'px)'},{transform:'none'}],timing);
     }
@@ -105,7 +105,8 @@ const spring=getComputedStyle(document.documentElement).getPropertyValue('--spri
   const boxes='#yt-find,#yt-table,#yt-first-fail,.card';
   addEventListener('click',event=>{
     const fold=event.target.closest?.(folds),box=fold?.closest(boxes);
-    if(!box||calm())return;
+    // Leave the maps below pickers and zone controls out of per-frame height changes.
+    if(!box||box.matches('.picker,.zone-card')||calm())return;
     const before=box.offsetHeight;
     // The observer runs before the next picture is painted, so the new height never flashes up.
     const watch=new ResizeObserver(()=>{
@@ -130,10 +131,10 @@ const spring=getComputedStyle(document.documentElement).getPropertyValue('--spri
   for(const name of ['pointerup','pointercancel','blur'])addEventListener(name,()=>{held=false;},true);
   addEventListener('input',event=>{if(['range','number','text'].includes(event.target.type))busy=performance.now();},true);
   const still=()=>calm()||held||performance.now()-busy<900;
-  const onScreen=node=>{const box=node.getBoundingClientRect();return box.width&&box.top<innerHeight&&box.bottom>0;};
-  const arrive=(nodes,frames,{step=30,most=420,...timing}={})=>nodes.forEach((node,i)=>
-    node.animate(frames,{duration:480,easing:ease,fill:'backwards',...timing,delay:(timing.delay??0)+Math.min(i*step,most)}));
-  const rise=[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}];
+  const onScreen=node=>{const box=node.getBoundingClientRect();return box.width&&box.right>0&&box.left<innerWidth&&box.top<innerHeight&&box.bottom>0;};
+  const arrive=(nodes,frames,{step=24,most=120,...timing}={})=>nodes.forEach((node,i)=>
+    node.animate(frames,{duration:280,easing:ease,fill:'backwards',...timing,delay:(timing.delay??0)+Math.min(i*step,most)}));
+  const rise=[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}];
 
   // Wafer maps: a new one opens from its center, the others glide to their new places.
   function mapsOf(page){
@@ -147,17 +148,17 @@ const spring=getComputedStyle(document.documentElement).getPropertyValue('--spri
     const spot=card=>[card.offsetLeft,card.offsetTop];
     pages.set(page,{places:new Map(cards.map(card=>[card.parentNode.id+nameOf(card),spot(card)]))});
     if(still())return;
-    const fresh=[];
+    const fresh=[],moves=[];
     for(const card of cards){
       const from=known.get(card.parentNode.id+nameOf(card));
       if(!onScreen(card))continue;
       if(!from){fresh.push(card);continue;}
       const [x,y]=spot(card),dx=from[0]-x,dy=from[1]-y;
-      if((dx||dy)&&Math.abs(dy)<innerHeight)card.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:520,easing:ease});
+      if((dx||dy)&&Math.abs(dy)<innerHeight)moves.push({card,dx,dy});
     }
-    arrive(fresh,[{opacity:0,transform:'translateY(22px) scale(.93)'},{opacity:1,transform:'none'}],{step:45,duration:620,easing:spring});
-    arrive(fresh.map(card=>card.querySelector('.wm-pane,.vm-plane')).filter(Boolean),
-      [{clipPath:'circle(0% at 50% 50%)'},{clipPath:'circle(75% at 50% 50%)'}],{step:45,delay:90,duration:760});
+    for(const {card,dx,dy} of moves)card.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:300,easing:ease});
+    // One composited entrance per card, without clipping every die on every frame.
+    arrive(fresh,rise,{step:30});
   }
 
   // Lots and Monitors that were not in their box before.
@@ -169,39 +170,70 @@ const spring=getComputedStyle(document.documentElement).getPropertyValue('--spri
     if(still())return;
     const fresh=nodes.filter(node=>!known.has(text(node))&&onScreen(node));
     if(list.classList.contains('vm-drop'))arrive(fresh,[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{easing:spring,duration:520});
-    else arrive(fresh,[{opacity:0,transform:'translateX(-18px)'},{opacity:1,transform:'none'}]);
+    else arrive(fresh,[{opacity:0,transform:'translateX(-6px)'},{opacity:1,transform:'none'}],{duration:140,step:8,most:40});
   }
 
   const charts='.lot-plot-scroll,.vm-box-frame,.vm-curve-frame,.vm-chart-frame,.split-cmp-chart,#fbm-spread';
-  const tables='table:not(.split-table)';
-  const inside=(node,selector)=>node.matches(selector)?[node]:[...node.querySelectorAll(selector)];
+  const tables='table:not(.split-table,[data-still])';
+  const targets=[maps,charts,tables,'.vm-blk-grid','.yt-count-bar'].join(',');
   new MutationObserver(changes=>{
+    const animate=!still();
     const mapPages=new Set(),changed=new Set(),frames=new Set(),sheets=new Set(),grids=new Set(),bars=new Set();
-    for(const {target,addedNodes} of changes){
-      const page=target.closest?.('.page');
+    for(const {target,addedNodes,removedNodes} of changes){
+      // SVG primitives cannot introduce HTML cards, tables or legends.
+      if(target instanceof SVGElement)continue;
+      const page=target.closest('.page');
       if(!page||page.hidden)continue;
-      mapPages.add(page);
-      const list=target.closest(lists);
-      if(list===target)changed.add(list);
+      if(target.matches(lists))changed.add(target);
+      // Keep map positions current even during a drag. Only a card change needs a scan.
+      for(const node of removedNodes){
+        if(mapPages.has(page))break;
+        if(node.nodeType===1&&!(node instanceof SVGElement)&&(node.matches(maps)||node.querySelector(maps)))mapPages.add(page);
+      }
       for(const node of addedNodes){
         if(node.nodeType!==1)continue;
-        const frame=target.closest(charts);
-        if(frame&&node.matches('svg'))frames.add(node);
-        for(const box of inside(node,charts))for(const svg of box.querySelectorAll('svg'))frames.add(svg);
-        for(const table of inside(node,tables))sheets.add(table);
-        if(node.matches('tr')&&target.closest(tables))sheets.add(target.closest(tables));
-        for(const grid of inside(node,'.vm-blk-grid'))grids.add(grid);
+        if(node instanceof SVGElement){
+          if(animate&&node.matches('svg')&&target.closest(charts))frames.add(node);
+          continue;
+        }
+        if(!animate){
+          if(!mapPages.has(page)&&(node.matches(maps)||node.querySelector(maps)))mapPages.add(page);
+          continue;
+        }
+        if(node.matches('tr')){
+          const table=target.closest(tables);
+          if(table)sheets.add(table);
+        }
         if(target.matches('.vm-blk-grid'))grids.add(target);
-        for(const bar of inside(node,'.yt-count-bar'))bars.add(bar);
+        // Traverse each new subtree once, including the root itself.
+        const collect=box=>{
+          if(box.matches(maps))mapPages.add(page);
+          else if(box.matches(charts))for(const svg of box.querySelectorAll('svg'))frames.add(svg);
+          else if(box.matches(tables))sheets.add(box);
+          else if(box.matches('.vm-blk-grid'))grids.add(box);
+          else bars.add(box);
+        };
+        if(node.matches(targets))collect(node);
+        if(node.childElementCount)node.querySelectorAll(targets).forEach(collect);
       }
     }
-    for(const page of mapPages)if(changes.some(change=>page.contains(change.target)&&!change.target.closest('table,svg')))mapsOf(page);
+    mapPages.forEach(mapsOf);
     changed.forEach(listOf);
-    if(still())return;
+    if(!animate)return;
     const seen=set=>[...set].filter(node=>node.isConnected&&onScreen(node));
-    arrive(seen(frames),[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:850,step:90});
-    for(const table of seen(sheets))arrive([...table.querySelectorAll('tbody tr')].slice(0,30),rise,{step:22,duration:360});
-    arrive(seen(grids),[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:800});
-    arrive(seen(bars),[{transform:'scaleY(0)',transformOrigin:'50% 100%'},{transform:'none',transformOrigin:'50% 100%'}],{duration:620,easing:spring});
+    const visibleFrames=seen(frames),visibleGrids=seen(grids),visibleBars=seen(bars);
+    // Bound row work even for a table with thousands of readings.
+    const rows=[];
+    for(const table of seen(sheets)){
+      for(const body of table.tBodies){
+        for(let i=0;i<12&&body.rows[i]&&rows.length<24;i++)rows.push(body.rows[i]);
+        if(rows.length>=24)break;
+      }
+      if(rows.length>=24)break;
+    }
+    arrive(visibleFrames,[{opacity:0},{opacity:1}],{step:40});
+    arrive(rows,rise,{step:14,duration:220});
+    arrive(visibleGrids,rise);
+    arrive(visibleBars,[{transform:'scaleY(0)',transformOrigin:'50% 100%'},{transform:'none',transformOrigin:'50% 100%'}],{duration:320,easing:spring});
   }).observe(document.body,{childList:true,subtree:true});
 }

@@ -24,24 +24,24 @@ const guidePages=[
   ['First Fail Summary',['Counts the first failing Pattern and its VDDC voltage for dies whose Cat differs between BL=1 and BL=0.'],'首個 失效 電壓 圖案'],
   ['Find similar fails',['Choose a wafer or drag its map into the panel, then draw a box or click dies. Repeat on the same dies to remove them. Every wafer of the same version and stage is compared.','Similar: the fail rate in the area is higher than outside, with less than 1% probability of happening by chance (Fisher exact test). The same position does not mean the same cause.'],'類似 相似 尋找 區域 框選']]],
 ['maps','Maps',[
-  ['Read a map',['Every die shows its reading. A grey die has no reading or a status code. Click a value to open its wafer in Database.','**Scale**, **Colors** and the slider above the maps change the colors only, never the numbers.'],'晶圓圖 數值 顏色 色階 灰色 點擊'],
-  ['Wafer zones',['Turn on **Wafer zones** to divide the wafer. The setting is shared by Maps and Vmin info.','**Center / Middle ring / Edge**: three rings of equal die count; the sliders change their share. **Quadrants**: two to four parts, turned with the round handle.','**Custom**: draw a box or click dies on the simulated wafer to define an area, then **+ Area**. Repeat on the same dies to remove them. All other dies form the last area.','**Saved zones** keeps a division in Database under a name.'],'分區 區域 象限 中心 邊緣 自訂 框選 旋轉 存檔'],
+  ['Read a map',['Maps reuses loaded readings. When you switch quickly, only the latest selection is displayed. Every die shows its reading. A grey die has no reading or a status code. Click a value to open its wafer in Database.','**Scale** and **Colors** change the colors only. Wafer map grids show up to 5 maps per row. Move **Zoom** right for larger maps, down to 1 per row. Move it left to fit more. Zoom does not change exports.'],'晶圓圖 數值 顏色 色階 灰色 點擊'],
+  ['Wafer zones',['Turn on **Wafer zones** to divide the wafer. The setting is shared by Maps and Vmin info. In Maps, switching zones on or off keeps the wafer order and scroll position within each map.','**Center / Middle ring / Edge**: three rings of equal die count; the sliders change their share. **Quadrants**: two to four parts, turned with the round handle.','**Custom**: draw a box or click dies on the simulated wafer to define an area, then **+ Area**. Repeat on the same dies to remove them. All other dies form the last area.','**Saved zones** keeps a division in Database under a name.','In Maps and Vmin info., right-click a wafer map and choose **Add to Wafer zones** to put it next to the simulated wafer. The zones turn on if they were off. **Remove from Wafer zones** takes it away.'],'分區 區域 象限 中心 邊緣 自訂 框選 旋轉 存檔'],
   ['Compare with the simulated wafer',['Drag a map by its heading onto the zone panel, or choose it in **Compare with a wafer**. An area can be drawn on either wafer.'],'模擬 對照 拖曳'],
   ['Median by wafer zone',['One row per wafer. Red: the highest zone of the row. Gap: highest minus lowest median, and its percent of the lowest.'],'中位數 分區 差距 紅色']]],
 ['lot','Database',[
-  ['Box plot',['Box: Q1 to Q3 with the median. Whiskers: farthest readings within 1.5 × IQR. Red dots: outliers. Click a dot to see its chip and value.','The lowest and highest median are marked. **Export Excel** lists every statistic, such as Q1, IQR, P95, mean and SD. Turn the marks and median labels on or off above the chart.'],'箱型圖 中位數 離群 四分位 紅點'],
+  ['Box plot',['Use **Wafer Maps →** to open the chart wafers for a single Current or whole-chip Fail Bit Count item and one Stage. Click a point, then **Show die →** in a row to locate that die on its wafer. Box: Q1 to Q3 with the median. Whiskers: farthest readings within 1.5 × IQR. Red dots: outliers. Click a dot to see its chip and value.','The lowest and highest median are marked. **Export Excel** lists every statistic, such as Q1, IQR, P95, mean and SD. Turn the marks and median labels on or off above the chart.'],'箱型圖 中位數 離群 四分位 紅點'],
   ['Histogram and Gaussian',['Bars show observed counts on shared bins, one color per Lot or zone. Gaussian adds the normal curve with the same mean and SD; dashed lines mark ±σ.','CURRENT needs at least eight values, four of them different, for a curve. FBC counts and stepped Vmin have none.'],'直方圖 高斯 常態 分布 標準差'],
   ['ECDF',['Percent of readings at or below each value. A curve further left has lower readings.','**Reach** marks a percentage and shows the value that this share of readings is at or below, for every Lot. Point at the chart to read any other percentage; click to keep it.'],'reach 對應 累積 百分比 分布'],
   ['Sigma',['Normal probability plot. Readings on the dashed line through Q1 and Q3 are close to normal; a bend shows a tail. **Sigma range** sets how much of the tails is drawn.'],'常態機率圖 西格瑪 尾端'],
   ['By wafer and Legend',['**By wafer** gives **Gaussian**, **ECDF** and **Sigma** one curve per wafer. **By Lot** is the usual view. Point at a curve or at its name in the legend to bring it out. ECDF names the lowest and the highest wafer at **Reach**. Gaussian draws the curves only: Expected count is the number of readings the normal curve puts in one bin of **Histogram**.','Every wafer has a color of its own; with several Lots each Lot has its own range of colors. **Sigma** keeps one color per Lot. In all three charts two wafers stand out: blue has the best median, red the worst. **Lower is better ⇄** swaps them. Names are short: X000#01 is wafer #01 of FAX000. Lots that would read the same keep more of their name. **Legend** hides or shows the legend, also in exported pictures. **Export Excel** then lists every wafer with its whole name.'],'每片 晶圓 分片 圖例 簡稱 曲線'],
   ['Mark lines',['**+ Mark line** draws a line at a reading, for example the current limit between C1 and C2. Type its value or drag the line, and write a note beside it. Each line shows how many chips are above it and how many are at or below it. Every reading counts, also those beyond **Max value**. The note is placed where it covers the least data; click it to edit the text.','**List chips** lists the X / Y of the chips on either side. An item keeps up to 4 lines in every chart kind. Exported pictures show the lines, and **Export Excel** adds the counts of every wafer and the chips of each line. In a sweep the lines count the readings of all items that are on, and the list tells how many each item has.'],'標記線 直線 門檻 界線 註解 備註 以上 以下 C1 C2 ISB'],
   ['Two charts side by side',['Drag a chart type, such as **Gaussian**, down to the left or right half. Drag the bar between them to change the widths, or press **✕** to close one.'],'並排 兩張圖 比較 同時'],
-  ['Index and Item',['**Item** puts tests of one kind together by their name, whatever their group in the Test Flow: Scan0, Scan1, pBL Write, Retention and so on. Currents come first, as **ISB_VDDIT**, **ISB_VDD** and **ISB_VDDC**. Each line has number, name, voltage and the group of the Test Flow.','**Current sweep** in Database shows several currents at once: the same test over its voltages, or the patterns at one voltage. Every Lot has one box per test, a line joins the medians, and the folded table below lists them. **By wafer** shows each wafer. Click an item above the chart to turn it off or on again; the chart, the table and the export show only the items that are on. Tests of another stage, such as after Function, have their own sweep. The **Sweep** groups below it do the same with the fail bit counts of one pattern; their names tell what an AFM Reset leaves, as in FBM info. Each box holds the count of its own test.','**Index** shows **Current**, **Fail Bit Count** or both. The kinds come from **Test Cat.**, column G of the Test Flow; tests marked -, Power pin or Vmin are not listed. For a fail bit test, **Block** switches from the whole chip to all blocks or one BLK.','Maps has the same two menus, and Split Analysis sorts its tests in the same way.'],'測項 群組 電流 量測']]],
+  ['Index and Item',['**Item** puts tests of one kind together by their name, whatever their group in the Test Flow: Scan0, Scan1, pBL Write, Retention and so on. Currents come first, as **ISB_VDDIT**, **ISB_VDD** and **ISB_VDDC**. Each line has number, name, voltage and the group of the Test Flow.','**Current sweep** in Database shows several currents at once: the same test over its voltages, or the patterns at one voltage. Every Lot has one box per test, a line joins the medians, and the folded table below lists them. **By wafer** shows each wafer. Click an item above the chart to turn it off or on again; the chart, the table and the export show only the items that are on. **Max value** sets the top of the axis, so far outliers do not flatten the boxes; a red ▲ marks readings above it. Tests of another stage, such as after Function, have their own sweep. The **Sweep** groups below it do the same with the fail bit counts of one pattern; their names tell what an AFM Reset leaves, as in FBM info. Each box holds the count of its own test.','**Index** shows **Current**, **Fail Bit Count** or both. The kinds come from **Test Cat.**, column G of the Test Flow; tests marked -, Power pin or Vmin are not listed. For a fail bit test, **Block** switches from the whole chip to all blocks or one BLK.','Maps has the same two menus, and Split Analysis sorts its tests in the same way.'],'測項 群組 電流 量測']]],
 ['analysis','Similar Wafers',[
   ['Find similar wafers',['Turn on **Wafer zones** on Maps or Vmin info., put a wafer next to the simulated wafer and press **Find similar wafers**. Every wafer in the Database is compared, not only the selected ones.'],'類似 相似 尋找 資料庫'],
   ['Separation',['Take one die in the area and one outside: how often is the one in the area higher (or lower)? 50% is no difference.','Similar: at least 67% of these pairs and less than 1% probability by chance (Mann-Whitney). A wafer is only compared with itself, so one that is high everywhere is not listed.','For Vmin, no fail and ≤ count as the lowest and a fail at the highest step as the highest. **?** and missing data are left out. The same position does not mean the same cause.'],'分離 比例 檢定 判斷 機率']]],
 ['margin','WAT Analysis',[
-  ['Import the WAT',['**Import WAT** takes Excel or CSV with the columns Lot, Wafer, Site and the Vt, Idsat and Ioff of PU, PG and PD. Ion is taken as Idsat; **Ion at Vg = Vd** under **Cell model** is the voltage it was measured at, 0.9 V unless you change it. Write the unit into the column name, such as PU Vt (mV). **Load example** imports a simulated file.','Left and right devices must be merged into one PU, PG and PD. A wafer that is imported again replaces its earlier sites. Ioff may be missing: then the swing under **Cell model** is used.'],'WAT 匯入 Vt Idsat Ion Ioff device 元件 單位'],
+  ['Import the WAT',['On wide screens, WAT and Mode is on the left and the site or point map is on the right. **Import WAT** takes Excel or CSV with the columns Lot, Wafer, Site and the Vt, Idsat and Ioff of PU, PG and PD. Ion is taken as Idsat; **Ion at Vg = Vd** under **Cell model** is the voltage it was measured at, 0.9 V unless you change it. Write the unit into the column name, such as PU Vt (mV). **Load example** imports a simulated file.','Left and right devices must be merged into one PU, PG and PD. A wafer that is imported again replaces its earlier sites. Ioff may be missing: then the swing under **Cell model** is used.'],'WAT 匯入 Vt Idsat Ion Ioff device 元件 單位'],
   ['Set the sites on the wafer',['**By site**: choose a site, then click a chip or drag a box around the chips next to its test key. The same chips again take them out. **Use X, Y of file** sets the open sites from the file, **Undo** goes one step back. Every change is saved at once, and works before a WAT file is imported: add the sites with **＋ Site**. **Remove Site** takes out the chosen site, **Clear** only the chips, **Reset map** everything.','**Positions of**: the default map counts for all Lots. It starts with the X and Y of the file. Without them, sites numbered 1 to 5, 9 or 13 get a built-in layout; check it against your test keys. Choose a Lot or a wafer to give it its own map; **Use default map** takes it away again.','**Mapping**: every WAT point belongs to the chip at the X and Y of the file.','**Chips around a site**: a site with one marked chip takes its neighbours along. Several marked chips are used as they are.'],'點位 站點 框選 點選 mapping 座標 site'],
   ['Read SNM and Write trip',['**Read SNM** is the largest square in the read butterfly: how much noise the cell stands while it is read. **Write trip** is the bit line voltage at which the cell flips with the word line at VDD. Higher is easier to write; below 0 it needs a negative bit line.','Both come from a model of the typical cell of each site. Use them to compare sites and wafers, not for sign-off. Mismatch between left and right, which decides the weakest bits, is not in this WAT. Set the cell VDD near the Vmin you look at.'],'SNM 讀取 寫入 雜訊 蝴蝶圖 butterfly write margin'],
   ['WAT Summary and limits',['Click a parameter to see its trend, its correlation and its wafer maps. **Edit limits** opens LSL, Target and USL. Cpk uses the σ within the wafers, Ppk the σ of all sites. For Ioff both use its logarithm.'],'規格 Cpk Ppk 統計 報表 LSL USL'],
@@ -70,9 +70,10 @@ const guidePages=[
   ['ECDF',['Percent of chips whose Vmin is at or below each voltage. No fail and ≤ count from the lowest step. Missing or incomplete data are left out.','**Reach** draws a line at a percentage and shows the voltage where each curve gets there.'],'累積 達到 百分比'],
   ['0–n bit: the chart',['Compares wafers or Lots over a whole range of allowed fail bits. Each line is the voltage that covers the Vmin of the **Reach** share of chips. Lines are drawn slightly apart so none hides another.','Range and Reach do not depend on the Vmin(FBC1) at the top of the page.'],'範圍 允許 線 達到'],
   ['0–n bit: Level, Gap and Pairs',['**Level**: the mean voltage step of a chip over the range, then the median of all chips. Step 1 is the lowest voltage, so lower is better. **≈ V** is the matching voltage.','**Gap**: how many steps n bit saves over 0 bit. A large Gap means a few weak bits decide the Vmin.','**Pairs**: how often a chip (By Lot: a wafer) is above or below one of the reference.'],'階數 差距 比較 配對 表格 中位數'],
-  ['0–n bit: Result',['A difference needs at least 67% of the pairs, less than 1% chance (Mann-Whitney) and lines at least one step apart. By Lot needs 5 wafers on each side.','With several Patterns in one chart, every chip is compared with itself: at least 67% on one side, less than 1% chance (sign test) and one step. By Lot needs 7 wafers.','Chips that cannot be judged at every bit number are left out.'],'結果 檢定 顯著 較高 較低 機率'],
+  ['0–n bit: Result',['A difference needs at least 67% of the pairs, less than 1% chance (Mann-Whitney) and lines at least one step apart. By Lot needs 5 wafers on each side.','With several Patterns in one chart, every chip is compared with itself: at least 67% on one side, less than 1% chance (sign test) and one step. By Lot needs 7 wafers.','Chips that cannot be judged at every bit number are left out.','Click a column heading to sort the table: lowest first, then highest first, then the order of the page. **Higher Vmin**, **Lower Vmin** and **No clear difference** above the table show only those rows and the reference. **Export Excel** always lists all rows, in the colors of the table.'],'排序 篩選 結果 檢定 顯著 較高 較低 機率'],
   ['Vmin level of every chip',['One dot per chip: its mean voltage step over the range. Shows single bad chips that a median hides. Click a dot to open its Chip Vmin Check.','It is the box plot of the Database: blue is the best wafer, red the worst. **Median labels** shows the voltage step nearest to each median. Drag the lower edge for the height, which both pages share.'],'每顆 分布 離群'],
-  ['Sigma',['σ: fail bits of all chips together ÷ tested bits, as a one-sided normal quantile. A higher line is better. Normal bit cells give a nearly straight line; a bend or a flat part suggests defects.','Hollow marks: no fail bit, so σ is above the mark. The voltage at the target σ is read on the straight line between two tested voltages. It does not depend on Vmin(FBC1).','**Exclude outlier chips** leaves out chips over Q3 + 3 × IQR of their wafer with at least 100 fail bits.'],'西格瑪 良率 目標 位元 失效率 離群'],
+  ['Sigma',['σ: fail bits of all chips together ÷ tested bits, as a one-sided normal quantile. A higher line is better. Normal bit cells give a nearly straight line; a bend or a flat part suggests defects.','Hollow marks: no fail bit, so σ is above the mark. The voltage at the target σ is read on the straight line between two tested voltages. It does not depend on Vmin(FBC1).','**Exclude outlier chips** leaves out chips over Q3 + 3 × IQR of their wafer with at least 100 fail bits.','Every bit has a Vmin of its own. Together they form a bell curve, and σ is the distance from its mean to the test voltage, counted in standard deviations. Click the picture to enlarge it and move the values.'],'西格瑪 良率 目標 位元 失效率 離群 常態分布 鐘形 標準差 分位數','guide-bell','bell'],
+  ['Correlation',['The Vmin of the same chip in two Monitors, usually R-Low pBL and W-Low pBL. **X** and **Y** choose them. **By chip**: one chart per Lot with the Lot as its title, on the same axes and dot scale. **Worst** marks the Lot with the highest median Vmin of a Monitor. The larger the dot, the more chips are at that pair of voltages. The color names the Monitor with the higher Vmin, the one that limits the chip. On the dashed line both are equal. **By wafer**: one dot per wafer at its two medians.','**r** is the rank correlation, from −1 to +1. Below 0, chips that are weak in Read are strong in Write: a trade-off, such as a shift of the pass gate. Above 0, both get worse together: more variation or defects. Near 0, look at each on its own.','**r inside wafers** compares a chip only with chips of its own wafer, **r between wafers** the medians of the wafers of a Lot. The two can differ, so read them apart. The chance is that of an accident, and is given for wafers only, because neighboring chips are not independent.','No fail and ≤ count as the lowest place, a fail at the highest step as the highest. Chips that cannot be judged in both Monitors are left out. A relation is no proof of a cause: compare the recipes in Split Analysis.'],'讀寫 讀取 寫入 散布圖 散佈圖 相關性 取捨 關聯 correlation scatter trade-off spearman'],
   ['Chip Vmin Check',['Click a chip on a map. The first table gives its Vmin at 0 to 10 bit. The second lists every fail address: P pass, F fail, dark red the first fail, ★ the Vmin.','**Fail Bit**: fails reported by the test. **Recorded**: addresses listed. **Total**: different fail bits so far.'],'查看 位址 星號 單顆'],
   ['BLK Vmin Map',['The Vmin of each of the 256 BLKs of the chip. BLK 0 is at the top left, and the numbers go down each column. Click a BLK to list its fail addresses.'],'區塊 分布']]],
 ['fbm','FBM info.',[
@@ -108,7 +109,7 @@ const guidePages=[
   ['Stage Temperature',['Choose **High** or **Low** for WT2, WT3, FT2, FT3, QT2 and QT3. Click the chosen one again to take it away. The raw data hold no temperature, so nothing is assumed.','**Test data** compares the choice with the database: how many wafers a stage has, or a red note when it has wafers but no temperature. The choice stands behind the stage in the Flow / Stage menus, the wafer maps and the lines under the chart titles. It changes no result. FT and QT are kept for later.'],'高溫 低溫 溫度 站別'],
   ['Address Failure Type',['**WL**: fail bits on one WL through all IOs, consecutive or not. **BL**: fail bits on one BL of one IO, consecutive or not.','**Huge-Bits**: connected fail bits in one compact area. Long, thin areas count as WL or BL. **Whole line**: share of the 1,024 bits of a BL or the 256 bits of a WL that fail.','**IO**: whether BL15 of one IO touches BL0 of the next. An empty field uses the default in grey.'],'門檻 設定 連續 整條 預設'],
   ['Same choice on all pages',['On: a page takes over the Lots and wafers of the page you come from. It takes them again only after you changed them elsewhere, so a different choice on one page stays until then. Off: every page keeps its own choice.'],'共用 選片 同步 Lot 晶圓 各頁 獨立'],
-  ['Animations and glass effect',['On: every animation and the blurred glass. Off: pages, folding and charts change at once and the glass is a plain tint, which is the lightest for the computer. The choice is saved. Until you choose, the program follows the animation setting of Windows or macOS.'],'動畫 效果 開關 效能 變慢 卡頓 玻璃']]]];
+  ['Animations and glass effect',['When enabled, charts fade in briefly and the glass is blurred. Large tables animate only the first few rows. Off: pages, folding and charts change at once and the glass is a plain tint, which is the lightest for the computer. The choice is saved. Until you choose, the program follows the animation setting of Windows or macOS.'],'動畫 效果 開關 效能 變慢 卡頓 玻璃']]]];
 const openGuide=(()=>{
   let page='';
   const field=$('guide-search'),view=$('guide-view'),tabs=$('guide-pages');
@@ -131,7 +132,7 @@ const openGuide=(()=>{
     }
     entries.forEach(([title,lines,words,host,tag],i)=>{
       const card=el('article',null,'card'+(host?' guide-wide':''));
-      const picture=host&&el(tag),chinese=guideChinese[id][i];
+      const picture=host&&(tag==='bell'?bellPicture():el(tag)),chinese=guideChinese[id][i];
       if(host)picture.id=host;
       list.append(card);
       cards.push({card,page:id,words:words.split(' '),text:[name,title,...lines,chinese[0],...chinese[1]].join(' ').replaceAll('**','').toLowerCase(),
@@ -164,6 +165,7 @@ const openGuide=(()=>{
     $('page-guide').lang=language==='zh'?'zh-Hant':'en';
     for(const [node,text] of headings)node.textContent=guideSay(text);
     for(const item of cards)item.write(item.editions[language]);
+    $('guide-bell').speak();
     for(const button of languages)button.classList.toggle('active',button.dataset.language===language);
     field.placeholder=guideSay('Search the Guide');
     field.setAttribute('aria-label',field.placeholder);
@@ -213,3 +215,109 @@ const openGuide=(()=>{
   speak();
   return paint;
 })();
+// The bell curve behind Bit Fail Sigma: a small picture in the Guide, and a large one to try the values.
+function bellPicture(){
+  const say=guideSay,values={mean:.5,spread:.06,volt:.8},usual={...values},x=volt=>40+(volt-.2)/.8*600;
+  const examples=[[.5,.06,()=>say('Wide')],[.5,.05,()=>say('Narrow')],[.7,.02,()=>say('Narrowest, but the mean is too high')]];
+  const density=z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+  // The area of the curve above z, summed in thin strips.
+  const areaAbove=z=>{let sum=0;for(let at=z+.001;at<z+9;at+=.002)sum+=density(at)*.002;return sum;};
+  const shareText=share=>{
+    if(share>=.001)return (share*100).toFixed(2)+'%';
+    const power=Math.floor(Math.log10(share));
+    return (share/10**power).toFixed(1)+' × 10⁻'+[...String(-power)].map(digit=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[digit]).join('');
+  };
+  const countText=count=>count>=100?Math.round(count).toLocaleString('en-US'):count>=.01?String(Number(count.toPrecision(2))):'< 0.01';
+  function drawing({mean,spread,volt}){
+    const svg=exportSvgNode('svg',{viewBox:'0 0 680 306',role:'img'}),add=(tag,attributes,text)=>svg.append(exportSvgNode(tag,attributes,text)),z=((volt-mean)/spread).toFixed(1);
+    svg.setAttribute('aria-label',say('Mean {0} V',mean.toFixed(2))+' · '+say('Test voltage {0} V',volt.toFixed(2))+' · '+z+'σ');
+    const curve=Array.from({length:401},(_,i)=>{const at=.2+i*.002;return (i?'L':'M')+x(at).toFixed(1)+' '+(240-density((at-mean)/spread)/spread*9.8).toFixed(1);}).join('');
+    add('rect',{class:'bell-fail',x:x(volt),y:34,width:640-x(volt),height:206});
+    add('path',{class:'bell-area',d:curve+'L640 240L40 240Z'});
+    add('path',{class:'bell-curve',d:curve});
+    add('line',{class:'bell-axis',x1:40,x2:640,y1:240,y2:240});
+    for(let i=2;i<=10;i++)add('text',{x:x(i/10),y:257,'text-anchor':'middle'},(i/10).toFixed(1));
+    // The lines leave the numbers of the axis free.
+    for(const [look,at] of [['bell-mean',mean],['bell-volt',volt]])for(const [y1,y2] of [[34,240],[264,284]])add('line',{class:look,x1:x(at),x2:x(at),y1,y2});
+    add('text',{x:x(mean)+4,y:24,'text-anchor':'end'},say('Mean {0} V',mean.toFixed(2)));
+    add('text',{x:x(volt)-4,y:24},say('Test voltage {0} V',volt.toFixed(2)));
+    add('text',{class:'bell-strong',x:630,y:56,'text-anchor':'end'},say('Fail'));
+    const from=x(mean)+3,to=x(volt)-3;
+    add('path',{class:'bell-gap',d:'M'+from+' 274H'+to+'M'+(from+6)+' 270L'+from+' 274L'+(from+6)+' 278M'+(to-6)+' 270L'+to+' 274L'+(to-6)+' 278'});
+    add('text',{class:'bell-strong',x:(from+to)/2,y:298,'text-anchor':'middle'},z+'σ');
+    return svg;
+  }
+  const small=el('button'),box=el('dialog'),head=el('div',null,'bell-head'),title=el('h2'),close=el('button',null,'secondary'),picks=el('div',null,'chips'),plot=el('div',null,'bell-plot'),
+    numbers=el('div',null,'bell-numbers'),fields=el('div',null,'bell-fields'),note=el('p');
+  small.type=close.type='button';
+  box.id='bell-box';
+  box.setAttribute('aria-labelledby','bell-title');title.id='bell-title';
+  numbers.setAttribute('aria-live','polite');
+  head.append(title,close);
+  box.append(head,picks,plot,numbers,fields,note);
+  document.body.append(box);
+  const choices=examples.map(([mean,spread,name])=>{
+    const pick=el('button');
+    pick.type='button';
+    pick.onclick=()=>{Object.assign(values,{mean,spread,volt:usual.volt});paint();};
+    picks.append(pick);
+    return {pick,name,on:()=>values.mean===mean&&values.spread===spread&&values.volt===usual.volt};
+  });
+  const results=[[()=>say('Distance'),z=>z.toFixed(1)+'σ'],[()=>say('Share of fail bits'),(z,share)=>shareText(share)],[()=>say('Fail bits per 64 Mbit chip'),(z,share)=>countText(share*64*1048576)]].map(([name,text])=>{
+    const cell=el('div'),label=el('span'),value=el('b');
+    cell.append(label,value);numbers.append(cell);
+    return {label,name,value,text};
+  });
+  const sliders=[['mean',.4,.7,.01,2,()=>say('Mean Vmin')],['spread',.02,.1,.005,3,()=>say('Standard deviation')],['volt',.75,.85,.01,2,()=>say('Test voltage')]].map(([key,min,max,step,places,name])=>{
+    const label=el('label'),text=el('span'),input=el('input'),value=el('b');
+    Object.assign(input,{type:'range',min,max,step});
+    input.oninput=()=>{values[key]=Number(input.value);paint();};
+    label.append(text,input,value);fields.append(label);
+    return {text,name,input,value,key,places};
+  });
+  function paint(){
+    const z=(values.volt-values.mean)/values.spread,share=areaAbove(z);
+    plot.replaceChildren(drawing(values));
+    for(const {pick,on} of choices){pick.classList.toggle('active',on());pick.setAttribute('aria-pressed',on());}
+    for(const {value,text} of results)value.textContent=text(z,share);
+    for(const {input,value,key,places} of sliders){input.value=values[key];value.textContent=values[key].toFixed(places)+' V';}
+  }
+  // The large picture grows out of the small one and goes back to it, while the page behind it fades.
+  const calm=()=>document.documentElement.classList.contains('calm');
+  const fromSmall=()=>{
+    const a=small.getBoundingClientRect(),b=box.getBoundingClientRect();
+    return {opacity:0,transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width})`};
+  };
+  const leave=()=>{
+    if(!box.open||box.classList.contains('bell-leaving'))return;
+    if(calm())return box.close();
+    box.classList.add('bell-leaving');
+    const move=box.animate([{opacity:1,transform:'none'},fromSmall()],{duration:260,easing:'ease-in',fill:'forwards'});
+    // Not onfinish: it can come late while the window is covered.
+    setTimeout(()=>{box.close();box.classList.remove('bell-leaving');move.cancel();},260);
+  };
+  small.onclick=()=>{
+    Object.assign(values,usual);
+    paint();
+    box.showModal();
+    if(!calm())box.animate([fromSmall(),{opacity:1,transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'});
+  };
+  close.onclick=leave;
+  box.oncancel=event=>{event.preventDefault();leave();};
+  box.onclick=event=>{  // Beside the picture.
+    const {left,right,top,bottom}=box.getBoundingClientRect();
+    if(event.target===box&&(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom))leave();
+  };
+  small.speak=()=>{
+    box.lang=guideLanguage()==='zh'?'zh-Hant':'en';
+    small.replaceChildren(drawing(usual),el('span',say('Click to enlarge and try the values')));
+    title.textContent=say('Bell curve of the bit Vmin');
+    close.textContent=say('Close');
+    note.textContent=say('Example values, not your wafers. At 5σ only 1 bit in 3.5 million fails, too few to see at this scale.');
+    for(const {pick,name} of choices)pick.textContent=name();
+    for(const {label,name} of results)label.textContent=name();
+    for(const {text,name} of sliders)text.textContent=name();
+    paint();
+  };
+  return small;
+}

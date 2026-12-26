@@ -44,6 +44,20 @@ class SplitOverviewTest(unittest.TestCase):
             self.assertEqual([cell["result"] for cell in row["cells"][1:]], ["no-data", "no-data"])
         self.assertIsNone(found["pairs"][1]["r"])
 
+    def test_chips_are_related_inside_their_wafer(self):
+        # Write falls while Read rises in every wafer, but the whole second wafer is higher in both.
+        one = [[step % 10, 9 - step % 10] for step in range(40)]
+        wafers = [{"lot": "FAX000", "pairs": [[x + 20 * n, y + 20 * n] for x, y in one]} for n in range(8)]
+        found = so.chip_relation([*wafers, {"lot": "FAX000", "pairs": [[1, 1], [2, 2]]}, {"lot": "FAX000", "pairs": []}])
+        self.assertLess(found["inside"]["r"], -.95)
+        self.assertEqual(found["inside"]["chips"], 322)
+        self.assertGreater(found["between"]["r"], .9)
+        self.assertEqual(found["between"]["wafers"], 9)
+        self.assertEqual([value is None for value in found["own"]], [False] * 8 + [True, True])
+        # Nothing to compare, or all chips at the same step.
+        self.assertIsNone(so.chip_relation([])["inside"]["r"])
+        self.assertIsNone(so.chip_relation([{"lot": "FAX000", "pairs": [[0, 3]] * 30}])["inside"]["r"])
+
     def test_relation_stays_inside_the_lots(self):
         rising = {("L1", n): n for n in range(8)} | {("L2", n): 100 + n for n in range(8)}
         falling = {("L1", n): -n for n in range(8)} | {("L2", n): 100 - n for n in range(8)}

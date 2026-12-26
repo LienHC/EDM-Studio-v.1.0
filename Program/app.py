@@ -666,6 +666,8 @@ class DesktopAPI:
                 return LOT_DB.wafer_map(data)
             if action == "similar-wafers":
                 return similar_wafers.find(LOT_DB, data, flow_profiles(get_settings()))
+            if action == "vmin-relation":
+                return split_overview.chip_relation(data["wafers"])
             if action == "vmin-compare" and "pairs" in data:
                 return {"results": [similar_wafers.paired(group) if group else None for group in data["pairs"]],
                         "separation": similar_wafers.SEPARATION, "chance": similar_wafers.CHANCE}

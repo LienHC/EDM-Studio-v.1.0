@@ -118,6 +118,9 @@
 .vm-reach[hidden] {display:none}
 .vm-reach input[type=range] {width:180px}
 .vm-reach input[type=number] {width:66px;padding:5px 6px;cursor:auto}
+.vm-pair-axes {display:inline-flex;flex-wrap:wrap;gap:8px 14px}
+#page-vmin .vm-map-heading .an-badge.vm-pair-worst {background:#b3261e;color:#fff;margin-left:0}
+.vm-pair-axes[hidden] {display:none}
 .vm-curve-side {display:flex;align-items:center;gap:12px;white-space:nowrap}
 .vm-curve-frame {position:relative;margin-top:10px;padding:4px 18px 6px 0;border:1px solid #cbd8e1;border-radius:8px;background:#fff;max-width:100%}
 .vm-curve-frame svg {display:block;width:100%;height:auto;font-variant-numeric:tabular-nums}
@@ -175,6 +178,11 @@
 .vm-range-reference th {box-shadow:inset 3px 0 #143550}
 .vm-range-worse {color:#c92636;font-weight:750}
 .vm-range-better {color:#1257c9;font-weight:750}
+.vm-range-none {color:#5d7182}
+#page-vmin button.vm-range-sort {border:0;border-radius:4px;background:none;box-shadow:none;color:inherit;font-weight:650;min-height:0;padding:2px 4px;white-space:nowrap;cursor:pointer}
+#page-vmin button.vm-range-sort:is(:hover,:focus-visible) {outline:2px solid currentColor}
+.vm-range-sort[data-way=down]::after {content:' ▼';font-size:10px}
+.vm-range-sort[data-way=up]::after {content:' ▲';font-size:10px}
 .vm-range-focus .vm-range-line:not(.vm-range-on) {opacity:.16}
 .vm-range-chips {margin-top:16px;padding-top:12px;border-top:1px solid #dbe5ec}
 .vm-range-chips .vm-range-focus .vm-range-line:not(.vm-range-on) {opacity:.45}

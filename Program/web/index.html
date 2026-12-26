@@ -315,6 +315,7 @@
       <div class="picker-list" id="mar-lots" role="group" aria-label="Lots"></div><span class="picker-count" id="mar-selection-count">0 lots · 0 wafers</span></div>
     <div id="mar-wafers" class="picker-rows" role="group" aria-label="Wafers"></div>
   </section>
+  <div class="mar-workspace">
   <section class="card fbm-card mar-setup">
     <div class="vm-map-heading"><div><h3>WAT and Mode</h3><p id="mar-wat"></p></div>
       <span class="vm-exports"><button type="button" id="mar-import" title="Excel or CSV with Lot, Wafer, Site and the Vt, Idsat (or Ion) and Ioff of PU, PG and PD">Import WAT</button><button type="button" id="mar-demo" title="Import the simulated WAT of Lot FAX000">Load example</button></span></div>
@@ -345,6 +346,7 @@
       <label title="The default map counts for every wafer. A Lot or a wafer can have its own.">Positions of <select id="mar-place"></select></label></div>
     <div id="mar-sites" class="mar-wafer"></div>
   </section>
+  </div>
   <p id="mar-status" role="status"></p>
   <div id="mar-result" hidden>
     <section class="card fbm-card">
@@ -479,6 +481,7 @@
       <label>Item <select id="lot-series"></select></label>
       <label id="lot-pin-label" hidden>Pin <select id="lot-pin"></select></label>
       <label id="lot-blk-label" hidden>Block <select id="lot-blk"></select></label>
+      <button type="button" class="secondary" id="lot-to-maps" disabled title="Select a Current or whole-chip Fail Bit Count item">Wafer Maps →</button>
       <span id="lot-chart-updating" role="status" hidden>Updating chart…</span>
     </div>
     <div class="picker-row"><b>Lots</b><button type="button" id="lot-all-lots"></button><button type="button" id="lot-no-lots"></button>
